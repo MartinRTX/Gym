@@ -40,10 +40,12 @@ const X = '<b data-inyectado="1">X</b>';
     await p.evaluate(() => tecladoTrote('min')); await p.waitForTimeout(150);
     ok('Teclado del trote: botones y teclas como elementos', await p.locator('#kpSheet .quick button').count() === 4 && await p.locator('#kpSheet .keys button').count() === 12);
     await p.evaluate(() => cerrarTeclado());
-    // Coach
-    await p.evaluate(() => { MEM_ABIERTA = true; verTab('Coach'); }); await p.waitForTimeout(300);
-    ok('Coach: burbujas, memoria y negritas como elementos', await p.locator('#vCoach .msg').count() === 2 && await p.locator('#vCoach .mem li').count() === 1 && await p.locator('#vCoach .msg.coach b').count() === 1);
-    ok('Coach: nada de afuera se vuelve HTML y no salen etiquetas como texto', !(await inyectados()) && !(await etiquetasSueltas('#vCoach')).length, await etiquetasSueltas('#vCoach'));
+    // v11.0: sin chat; lo que el coach aprendió de ti está en Ajustes y la plática vieja se borró al abrir
+    ok('Sin chat: no hay pestaña Coach y la plática vieja se borró', !(await p.locator('#nCoach').count()) && await p.evaluate(() => localStorage.getItem('gym_chat') === null));
+    await p.evaluate(() => abrirMemoria()); await p.waitForTimeout(200);
+    ok('Memoria: un renglón con su ✕', await p.locator('#sheet .memlista li').count() === 1 && await p.locator('#sheet .memlista li button').count() === 1);
+    ok('Memoria: nada de afuera se vuelve HTML y no salen etiquetas como texto', !(await inyectados()) && !(await etiquetasSueltas('#sheet')).length, await etiquetasSueltas('#sheet'));
+    await p.evaluate(() => cerrarModal());
     // Resumen de la sesión y descanso
     await p.evaluate(() => { verTab('Entrenar'); const s = sesion(), e = DATA.exercises[0]; s.start = Date.now() - 40 * 60000;
       s.log = [{ name: e.name, ej: e.ejercicio + '<b data-inyectado="1">X</b>', unit: 'lb', vol: 1000, sets: [{ w: 60, r: 8 }], prs: ['peso'] }]; guardarSesion(s); terminarSesion(); });

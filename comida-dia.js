@@ -596,3 +596,9 @@ async function dictar(id, alTerminar) {
   VOZ = { id: id, rec: rec }; marcarMic(id, true); hap('tecla');
   try { rec.start(); } catch (e) { VOZ = null; marcarMic(id, false); toast('No pude usar el micrófono'); }
 }
+function quitarProt(i) {
+  asegurarProt();
+  const dia = diaComida(), t = etiquetas(dia, prot.length);
+  prot.splice(i, 1); t.splice(i, 1); LS.set('gym_protmeal_' + dia, t);
+  cambiarProt();
+}

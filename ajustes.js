@@ -76,13 +76,15 @@ function abrirAjustes() {
   const fallas = LS.get('gym_jserr', []).length + LS.get('gym_errores', []).length;
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Ajustes</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     tog('animaciones', true, 'Animación de cada ejercicio', 'Una figura hace el movimiento con su equipo y su tempo; el músculo que trabaja en naranja', AIC.flechas, 'pri') +
-    tog('sencillo', false, 'Modo sencillo', 'Para quien empieza: «Hoy te toca» en 3 pasos, una instrucción por serie y menos pestañas (sin Músculos ni Coach)', AIC.chispa, 'ok') +
+    tog('sencillo', false, 'Modo sencillo', 'Para quien empieza: «Hoy te toca» en 3 pasos, una instrucción por serie y menos pestañas (sin Músculos ni Reloj)', AIC.chispa, 'ok') +
     tarjeta('opt tarj', AIC.flechas, 'pri', 'Tour de la app', '4 pasos: dónde pesarte, elegir el día, anotar series y la comida', html`<button class="btn ghost sm" ${on('iniciarTour')}>Ver</button>`) +
     tog('pantalla', true, 'Pantalla encendida en la sesión', 'Para que el descanso suene y no tengas que desbloquear', AIC.cel, 'cyan') +
     tog('reloj', NATIVO, 'Avisar al terminar el descanso', NATIVO ? 'Notificación con vibración aunque la pantalla esté bloqueada; llega a tu reloj' : 'Notificación al terminar (solo si la app está abierta; en el APK llega aunque bloquees)', AIC.campana, 'acc') +
     tog('autoDescanso', false, 'Iniciar el descanso solo', 'Si está apagado, solo te sugiere tiempos al marcar una serie', AIC.reloj, 'ok') +
-    tog('iaPlan', true, 'Plan del día con IA', 'Al abrir Entrenar: un foco para la sesión y una meta por ejercicio', AIC.chispa, 'pri') +
-    tog('ia', true, 'La IA afina el consejo entre series', 'El motor te dice al instante qué hacer en la siguiente serie (sin señal); con señal, Gemini elige entre sus opciones y te explica por qué', AIC.cerebro, 'pri') +
+    tog('iaPlan', true, 'Foco del día con IA', 'Al abrir Entrenar: una idea para la sesión según cómo vienes. Los pesos y reps los pone el motor', AIC.chispa, 'pri') +
+    tog('iaSerie', false, 'La IA revisa cada serie', 'Apagado: el motor decide la siguiente serie al instante con tus reps y tu esfuerzo (sin señal y sin gastar). Prendido, Gemini vuelve a elegir entre las mismas opciones unos segundos después', AIC.cerebro, 'pri') +
+    tarjeta('opt tarj', AIC.cerebro, 'pri', 'Lo que tu coach aprendió de ti', ((DATA.memoria || []).length || 'Nada') + ((DATA.memoria || []).length === 1 ? ' cosa' : (DATA.memoria || []).length ? ' cosas' : ' todavía') + ': lo usa en el foco del día y en el resumen al terminar',
+      (DATA.memoria || []).length ? html`<button class="btn ghost sm" ${on('abrirMemoria')}>Ver</button>` : '') +
     (!scriptAlDia() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza tu script a la ' + SCRIPT_ESPERADO,
         'Tu hoja tiene la ' + (DATA.scriptVersion || 'anterior a la 7.4') + '. La app funciona, pero sin las mejoras nuevas del script (te lo manda tu coach).')
       : !motorAlDia() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza Progresion.gs en tu script',
@@ -118,7 +120,7 @@ function abrirAjustes() {
     html`<input type="date" id="carFecha" aria-label="Fecha de la carrera" min="${hoy()}" value="${c ? c.fecha : ''}">` +
     html`<div class="pills c-red" style="display:grid;grid-template-columns:repeat(4,1fr);margin:0">${[5, 10, 21].map(k => html`<button class="${c && c.km === k ? 'on' : ''}" ${on('guardarCarrera', k)}>${k} km</button>`)}` +
     html`<button ${on('guardarCarrera', 0)}>Ninguna</button></div></div>` +
-    tarjeta('opt tarj', AIC.reloj, 'cyan', 'Reloj Garmin', garminListo() ? 'Conectado: sueño, HRV, Body Battery y actividades en Progreso › Reloj' : 'Tus datos del reloj (solo lectura) desde tu hoja "Garmin 2026"',
+    tarjeta('opt tarj', AIC.reloj, 'cyan', 'Reloj Garmin', garminListo() ? 'Conectado: todo lo del reloj en la pestaña Reloj, y tus carreras en Trote' : 'Tus datos del reloj (solo lectura) desde tu hoja "Garmin 2026"',
       html`<button class="btn ghost sm" ${on('abrirGarmin')}>${garminListo() ? 'Cambiar' : 'Conectar'}</button>`) +
     tarjeta('opt tarj', AIC.nube, 'ok', 'Respaldo', 'Descarga lo que tiene la app en este celular', html`<button class="btn sm verde" ${on('descargarRespaldo')}>⬇ Descargar</button>`) +
     tarjeta('opt tarj', AIC.cerebro, 'acc', 'Lo que falló',
@@ -291,4 +293,20 @@ function descargarRespaldo() {
   const a = document.createElement('a'); a.href = url; a.download = 'gym-respaldo-' + hoy() + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+// Lo que tu coach aprendió de ti (lo anota al terminar cada sesión): se puede borrar una por una
+function abrirMemoria() {
+  const mem = DATA.memoria || [];
+  $('sheet').innerHTML = html`<div class="row between"><div class="t2">Lo que tu coach aprendió de ti</div><button class="btn ghost sm" ${on('abrirAjustes')}>←</button></div>` +
+    html`<div class="muted" style="margin:4px 0 10px">Lo anota en el resumen al terminar cada sesión y lo usa en el foco del día. Toca ✕ para que lo olvide.</div>` +
+    (mem.length ? html`<ul class="memlista">${mem.map((m, i) => html`<li><span>${m}</span><button ${on('borrarMemoria', i)} aria-label="Olvidar esto">✕</button></li>`)}</ul>`
+      : html`<div class="muted">Todavía nada.</div>`);
+  abrirModal();
+}
+async function borrarMemoria(i) {
+  if (!navigator.onLine) return toast('Necesitas señal');
+  const antes = DATA.memoria.slice(); DATA.memoria.splice(i, 1); abrirMemoria();
+  try { DATA.memoria = await apiPost('memoria', [{ borrar: i }]); LS.set('gym_data', DATA); toast('Listo, lo olvidó'); }
+  catch (e) { DATA.memoria = antes; toast('No se pudo: ' + e.message.slice(0, 60)); }
+  if ($('modal').classList.contains('show') && $('sheet').querySelector('.memlista')) abrirMemoria();
 }

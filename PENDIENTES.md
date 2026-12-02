@@ -1,6 +1,6 @@
 # Pendientes y contexto (para seguir en un chat nuevo)
 
-Actualizado: 26/11/2026. Pega este archivo (o su link) al empezar un chat nuevo.
+Actualizado: 02/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 
 ## Dónde está todo
 
@@ -10,7 +10,7 @@ Actualizado: 26/11/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 | Rama de trabajo | `claude/fitness-app-visual-design-x9iz7n` | Publicar = adelantar `main` a esta rama, **solo cuando Martin diga "publica"** |
 | APK Gym | carpeta `apk/` (Capacitor, carga la URL de Pages) | Compilación 21, firma verificada por el workflow |
 | Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.0** (11/11): pruebas del servidor, acción `panel`, límite de intentos y `_nutricion` |
-| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | **v10.9 en la rama `claude/reloj-garmin`**, sin publicar |
+| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | v10.9 publicada; **v11.0 (rama de trabajo, sin publicar)**: pestaña Reloj abajo a la derecha y carreras a Trote |
 | Panel | repo público `MartinRTX/Panel` (Pages /Panel/, APK propia) | **1.8 publicada** (11/11): Gym en una llamada (`panel`) e identificador del celular |
 
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
@@ -40,6 +40,33 @@ NODE_PATH=/opt/node-tools/node_modules node herramientas/galeria-animaciones.js 
 En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (desde `main`) y Pages.
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
+
+## v11.0 (02/12, en la rama, sin publicar): Reloj en vez de Coach, sin brincos, traspaso en pareja
+
+Lo pidió Martin: "solo uso comida y ejercicio", el chat nunca lo usó, la pantalla brincaba al anotar y el trote nunca lo anota.
+- **Chat con el coach: fuera** (`coach.js` borrado; la plática vieja se borra del celular al abrir). Se quedan: el foco del día
+  (1 llamada al día), el resumen al terminar la sesión (se ve en su ventana, `verResumenCoach`) y "Lo que tu coach aprendió de
+  ti" en Ajustes (`abrirMemoria`, con ✕ para borrar).
+- **Pestaña Reloj** (donde estaba Coach; solo con el reloj conectado): carátula con Body Battery (aro cian) y pasos vs tu meta
+  (aro verde), ‹ › para ir de día en día, sueño por etapas, corazón (FC reposo/máx, HRV noche/7 noches/estado), energía y
+  estrés, actividad (pasos, pisos, minutos intensos, kcal), respiración y SpO2, VO2 max y peso; 30 días del dato que elijas
+  y todas las actividades con km, ritmo, FC prom/máx, kcal, efecto aeróbico/anaeróbico y carga. Progreso vuelve a 4 pestañas.
+  Garmin.gs no cambió (desnivel y cadencia de cada actividad se guardan en la hoja pero `resumen_` no los manda: si Martin
+  los quiere, es la 1.2 de Garmin.gs y hay que pegarla a mano en su hoja Garmin).
+- **Trote lee del reloj** (`importarTrotesReloj`): cada carrera (running/treadmill/trail, ≤ 9:30/km) de 14 días se manda como
+  trote `ga-<id>` con pulso; el script no la duplica y si ya llegó de Health Connect completa esa fila con el pulso. Arriba sale
+  la última carrera en grande; "Anotar un trote a mano" queda plegado. Sin reloj (Aaron), Trote queda igual.
+- **Sin brincos al anotar**: (1) la figura del ejercicio nacía 37 px más chica y luego crecía: cada serie marcada empujaba todo
+  (ya trae su altura final); (2) `ANCLA` (entrenar.js): al volver a dibujar Entrenar, el botón que tocaste (o su tarjeta) se
+  queda en el mismo lugar de la pantalla aunque la tarjeta suba a "Ahora" o aparezca la barra de la sesión.
+- **«✓ Guardado»** 0.6 s sobre la tarjeta al terminar un ejercicio, y luego se va a "Hechos" y se abre el siguiente.
+- **Traspaso en pareja**: al marcar cómo terminó tu serie (o al guardar tu ejercicio) la tarjeta pasa a la pestaña de Aaron con
+  «Turno de Aaron» (y al revés, «Tu turno»). No pasa si él no lo hace hoy, ya lo terminó o va a la mitad de otro ejercicio.
+- **IA por serie: apagada de entrada** (`iaSerie`, Ajustes). El motor ya calcula la siguiente serie con tus reps y tu esfuerzo; la
+  IA solo volvía a elegir entre las mismas opciones 1–4 s después (de ahí que "el número cambiaba") y repintaba la pantalla. La
+  meta por ejercicio del plan con IA ya no se muestra: la meta es la del motor, con los mismos números de las series.
+- Pruebas: `tests/e2e/v110.prueba.js` (12: el ✓ no se mueve, sin llamada a la IA, «Guardado», traspaso de ida y vuelta y
+  cuando Aaron va en otro ejercicio) y `garmin-v109` reescrita (24, con el trote del reloj).
 
 ## Animaciones (v10.7, 26/11)
 

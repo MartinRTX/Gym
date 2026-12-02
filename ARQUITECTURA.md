@@ -28,16 +28,15 @@ eso hay revisiones que cuidan nombres repetidos, mal escritos y de más (abajo).
 | `comida-foto.js` | comida 3/3: cámara, etiqueta, código de barras y "Revisa el producto" |
 | `animaciones.js` | **puro**: la figura que hace cada ejercicio |
 | `app.js` | el núcleo: utilidades, plantilla `html\`…\``, eventos `on()`, `LS` y `ALMACEN`, API y cola sin señal, arranque |
-| `entrenar.js` | pantalla de Entrenar: pareja, hoy, peso, cintura, tarjeta del ejercicio |
-| `series.js` | series: plan del día, teclado, guardar, cambios de equipo, superserie |
+| `entrenar.js` | pantalla de Entrenar: pareja, hoy, peso, cintura, tarjeta del ejercicio; `ANCLA`: lo que tocaste no se mueve al volver a dibujar |
+| `series.js` | series: foco del día, teclado, guardar («✓ Guardado»), traspaso en pareja, cambios de equipo, superserie |
 | `sesion.js` | resumen de la sesión, recorrido, botón atrás, descanso |
-| `trote.js` | trotes y plan de carrera |
+| `trote.js` | trotes y plan de carrera (las carreras del reloj llegan solas; a mano, plegado) |
 | `comida-dia.js` | pantalla de Comida: proteína por comida, avisos, pasos, comida con IA, dictado |
-| `coach.js` | chat con la IA |
 | `progreso.js` | progreso 1/3: ritmo de peso, mapa muscular, fotos y gráficas |
 | `maquina.js` | progreso 2/3: foto de una máquina → qué ejercicio es |
 | `ruta.js` | progreso 3/3: ruta de hoy, descarga anticipada, quién hace qué en pareja, músculos de hoy |
-| `garmin.js` | Progreso › Reloj: datos del reloj desde la hoja "Garmin 2026" (`script/Garmin.gs`, Personal API oficial, solo lectura) |
+| `garmin.js` | pestaña Reloj (barra de abajo, a la derecha): todo lo del reloj desde la hoja "Garmin 2026" (`script/Garmin.gs`, Personal API oficial, solo lectura); manda sus carreras a Trotes |
 | `ajustes.js` | bienvenida, ajustes y diagnóstico |
 | `inicio.js` | botones sueltos y arranque (va al último) |
 

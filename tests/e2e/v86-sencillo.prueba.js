@@ -40,7 +40,7 @@ const ayer = '2026-10-26';
   // 2) Modo sencillo
   p = await pagina(b, { ls: { gym_tour: true, gym_cfg_sencillo: true } });
   ok('Hoy te toca en vez de mosaicos', await p.locator('.hoytoca li').count() === 3 && await p.locator('.mosaicos').count() === 0);
-  ok('Sin Músculos ni Coach en la barra', !(await p.locator('#nMusculos').isVisible()));
+  ok('Sin Músculos ni Reloj en la barra', !(await p.locator('#nMusculos').isVisible()));
   ok('Sin Ruta de hoy', await p.locator('.ruta').count() === 0);
   await p.screenshot({ path: TMP + '/sencillo-hoy.png' });
   await p.locator('.hoytoca li').nth(1).locator('button').click(); await p.waitForTimeout(500);

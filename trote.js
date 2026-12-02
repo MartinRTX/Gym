@@ -175,13 +175,28 @@ function sesionesPlan() {
   });
   return ses;
 }
+// v11.0: tu última carrera del reloj, arriba y en grande (llega sola: no hay que anotarla)
+function tarjetaUltimaReloj() {
+  if (!garminListo() || FECHA) return '';
+  const a = carrerasReloj(60).sort((x, y) => (y.f + y.h).localeCompare(x.f + x.h))[0];
+  if (!a) return html`<div class="card"><div class="t1">Tus carreras llegan solas del reloj</div><div class="muted" style="margin-top:4px">${
+    GARMIN_CARGANDO ? 'Revisando tu reloj…' : 'Aún no hay carreras en los últimos 60 días. Sal a correr con tu Garmin y aparece aquí.'}</div></div>`;
+  const t = { km: a.km, min: a.min, fc: a.fc, tipo: '' }, i = intensidad(t), ya = troteIgual(a.f, a.km);
+  const dato = (v, l) => html`<div><b class="num">${v}</b><span>${l}</span></div>`;
+  return crudo(html`<div class="card ultreloj"><div class="row between"><div class="t1">⌚ ${difDias(a.f, hoy()) === 0 ? 'Hoy' : difDias(a.f, hoy()) === 1 ? 'Ayer' : diaCorto(a.f)} · ${a.nom || 'Carrera'}</div>` +
+    (i ? html`<span class="pill ${i === 'facil' ? 'ok' : 'acc'}">${i === 'facil' ? 'Fácil' : 'Intenso'}</span>` : '') + '</div>' +
+    html`<div class="datos4">${dato(a.km, 'km')}${dato(mmss(a.min * 60), 'tiempo')}${dato(a.ritmo || mmss(a.min * 60 / a.km), 'min/km')}${dato(a.fc ? Math.round(a.fc) : '—', 'ppm prom.')}</div>` +
+    html`<div class="muted" style="font-size:12.5px">${[a.fcm ? 'FC máx ' + Math.round(a.fcm) : '', a.aer ? 'efecto aeróbico ' + a.aer.toFixed(1) : '', a.carga ? 'carga ' + Math.round(a.carga) : '', a.kcal ? Math.round(a.kcal) + ' kcal' : ''].filter(Boolean).join(' · ')}` +
+    html`${ya ? (ya.uid && trotesPendientes().some(p => p.uid === ya.uid) ? ' · se sube a tu hoja con señal' : ' · ya está en tus trotes ✓') : ''}</div></div>`);
+}
 function vistaTrote() {
   const pend = trotesPendientes();
-  const lista = pend.map(t => ({ d: ddmm(claveDia(new Date(t.ts))), km: t.km, min: t.min, fc: t.fc, uid: t.uid, tipo: t.tipo, pend: true })).concat(DATA.trotes.ultimos);
+  const lista = pend.map(t => ({ d: ddmm(claveDia(new Date(t.ts))), km: t.km, min: t.min, fc: t.fc, uid: t.uid, tipo: t.tipo, pend: true, reloj: !!t.reloj }))
+    .concat(DATA.trotes.ultimos.map(t => Object.assign({ reloj: /^ga-/.test(String(t.uid || '')) || /Reloj Garmin/.test(t.notas || '') }, t)));
   const km7 = DATA.trotes.km7 + pend.filter(t => difDias(claveDia(new Date(t.ts)), hoy()) < 7).reduce((a, t) => a + Number(t.km), 0);
   const p = DATA.plan, ses = sesionesPlan();
   if (TROTE.tipo === null) { const sig = ses && ses.find(s => !s.hecho); TROTE.tipo = sig ? sig.tipo : 'Libre'; }
-  let h = tarjetaMantenimiento();   // la de "¿qué sigue?" ya sale arriba, con las demás tarjetas de Entrenar
+  let h = tarjetaUltimaReloj() + tarjetaMantenimiento();   // la de "¿qué sigue?" ya sale arriba, con las demás tarjetas de Entrenar
   if (p) {
     h += html`<div class="card plan5k"><div class="row between" style="align-items:flex-start"><div><div class="count num">${p.faltan}<span> día${p.faltan === 1 ? '' : 's'} para tu ${p.carrera.nombre}</span></div>` +
       html`<div class="muted">Fecha objetivo: <b style="color:var(--red)">${diaCorto(p.carrera.fecha)}</b></div></div>` +
@@ -204,6 +219,9 @@ function vistaTrote() {
   if (hid && !FECHA) h += html`<div class="tip" style="margin:0 0 12px">💧 ${hid}</div>`;
   // Un dato del registro (km, minutos, pulso): el botón abre el teclado; vacío enseña la unidad en gris
   const dato = (campo, nombre, vacio, valor) => html`<div style="flex:1"><div class="muted">${nombre}</div><button class="val num${TROTE[campo] === '' ? ' vacio' : ''}" style="margin-top:4px" ${on('tecladoTrote', campo)}>${TROTE[campo] === '' ? vacio : valor}</button></div>`;
+  const plegado = garminListo() && !FECHA;
+  if (plegado) h += html`<details class="sec mano"${PLEG.troteMano || TROTE.km !== '' || TROTE.leyendo || TROTE.ia ? ' open' : ''} ${ev('toggle', 'plegar', 'troteMano', ABIERTO)}>` +
+    html`<summary>Anotar un trote a mano</summary>`;
   h += html`<div class="card trote"><div class="row between" style="margin-bottom:12px"><div class="cap-t">Registrar trote${FECHA ? ' · ' + diaCorto(FECHA) : ''}</div>${
     DATA.ia ? html`<span class="sincro">⚡ Sync auto</span>` : ''}</div>${
     DATA.ia ? html`<button class="cap" ${on('elegirCapturas')}${TROTE.leyendo ? ' disabled' : ''}>${crudo(ICO_CAM)} Leer captura de Samsung Health</button>` : ''}${tarjetaLectura()}` +
@@ -215,6 +233,7 @@ function vistaTrote() {
       ? html`<div class="tip acc" style="margin:4px 0 8px">⚠️ Tu siguiente día de gym es Legs. Si es mañana, hoy mejor una salida fácil: la larga o la de calidad te dejan las piernas cansadas para Legs.</div>` : '') +
     html`<input class="buscar" id="troteNotas" placeholder="Notas (opcional)" style="margin:4px 0 10px" value="${BORR.troteNotas || ''}" ${ev('input', 'borrador', 'troteNotas', VALOR)}>` +
     html`<button class="btn block" ${on('guardarTrote')}>Guardar trote</button></div>`;
+  if (plegado) h += html`<div class="muted" style="font-size:12.5px;margin:-4px 4px 12px">Solo si corriste sin el reloj: lo del reloj llega solo.</div></details>`;
   h += tarjetaPolar();
   // Récords de trote (incluye lo que no se ha subido)
   let mejor = DATA.trotes.mejorRitmo ? Object.assign({}, DATA.trotes.mejorRitmo) : null, larga = DATA.trotes.masLarga ? Object.assign({}, DATA.trotes.masLarga) : null;
@@ -230,7 +249,7 @@ function vistaTrote() {
     const int = intensidad(t) === 'intenso';
     return html`<div class="rec"><div class="medal ${int ? 'int' : 'fac'}">${crudo(ICO.pausa)}</div><div style="flex:1"><div class="t1 num" style="font-size:15px">${t.km} km${
       t.min ? html` · ${mmss(t.min * 60)} · <span class="${int ? 'rojo' : 'cian'}">${mmss(t.min * 60 / t.km)}/km</span>` : ''}</div><div class="muted">${t.d}${t.tipo ? ' · ' + t.tipo : ''}${
-      t.fc ? ' · ' + t.fc + ' ppm' + (intensidad(t) === 'facil' ? ' (fácil)' : ' (intenso)') : ''}${t.pend ? ' · sin subir' : ''}</div></div>${
+      t.fc ? ' · ' + t.fc + ' ppm' + (intensidad(t) === 'facil' ? ' (fácil)' : ' (intenso)') : ''}${t.reloj ? ' · ⌚ reloj' : ''}${t.pend ? ' · sin subir' : ''}</div></div>${
       t.uid ? html`<button class="btn ghost sm" ${on('borrarTrote', t.uid)}>Borrar</button>` : ''}</div>`;
   })}</div>`;
   return h;

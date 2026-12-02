@@ -15,7 +15,7 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
     const p = await ctx.newPage(); await p.goto(BASE); await p.waitForTimeout(1300);
     const pantallas = [['Entrenar', () => { verTab('Entrenar'); }], ['Ejercicio', () => { const e = DATA.exercises.find(x => x.group === GRUPO); OPEN = null; abrir(e.name); }],
       ['Comida', () => verTab('Comida')], ['Progreso', () => verTab('Progreso')], ['Fuerza', () => verPTab('Fuerza')], ['Cuerpo', () => verPTab('Cuerpo')], ['Logros', () => verPTab('Logros')],
-      ['Músculos', () => verTab('Musculos')], ['Coach', () => verTab('Coach')], ['Ajustes', () => abrirAjustes()]];
+      ['Músculos', () => verTab('Musculos')], ['Ajustes', () => abrirAjustes()]];
     for (const [n, f] of pantallas) {
       await p.evaluate(f); await p.waitForTimeout(350);
       const r = await p.evaluate(() => {

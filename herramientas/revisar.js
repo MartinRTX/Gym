@@ -71,8 +71,8 @@ if (conCodigo.length) { errores++; console.error('✗ código en el HTML (on…=
 else console.log('✓ sin on…="…" en el HTML');
 
 // 8. La plantilla: una vez que todo pasó a html`…`, que nadie regrese a armar HTML a mano
-//    esc() se permite en app.js (la plantilla misma) y en coach.js (el formato del chat escapa primero y luego pone negritas)
-const ESC_OK = ['app.js', 'coach.js'];
+//    esc() se permite solo en app.js (la plantilla misma)
+const ESC_OK = ['app.js'];
 const plantilla = [];
 scripts.forEach(f => {
   const lineas = fs.readFileSync(path.join(RAIZ, f), 'utf8').split('\n');

@@ -58,7 +58,7 @@ async function pagina(b, hora, extra) {
     document.querySelector('.mosaicos button').click(); const kp = $('kp').classList.contains('show') || getComputedStyle($('kp')).display !== 'none'; cerrarTeclado();
     return { n: m.length, et: m.map(x => x.querySelector('.et').textContent), borde: bt, tab, kp }; });
   ok('Mosaicos: sin borde, Proteína → Comida, Peso → teclado', r.borde === '0px' && r.tab === 'Comida' && r.kp, r);
-  // 10. Barra inferior: la pestaña activa crece; 5 pestañas con Coach
+  // 10. Barra inferior: la pestaña activa crece (5 pestañas con el reloj conectado)
   r = await p.evaluate(() => { verTab('Progreso'); const t = (id) => $(id) && $(id).querySelector('.bola').getBoundingClientRect().width; return new Promise(res => setTimeout(() => res({ n: document.querySelectorAll('#nav button').length, prog: t('nProgreso'), ent: t('nEntrenar') }), 600)); });
   ok('Barra inferior: la activa mide 56 y las demás 40', r.prog === 56 && r.ent === 40, r);
   // 11. Comida: los botones de Agregar entran en la primera pantalla

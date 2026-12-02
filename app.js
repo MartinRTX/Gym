@@ -2,7 +2,7 @@
  * Lee y escribe la hoja de Google a través del script de Apps Script (la "API").
  * Todo lo que guardas se queda primero en el celular y se sube en cuanto hay señal.
  * Este archivo es el núcleo (utilidades, APK, configuración, cola y arranque). El resto va en un archivo por tema,
- * en este orden (index.html y sw.js): app.js, entrenar.js, series.js, sesion.js, trote.js, comida-dia.js, coach.js, progreso.js, ajustes.js, inicio.js. Los estilos van en app.css.
+ * en este orden (index.html y sw.js): app.js, entrenar.js, series.js, sesion.js, trote.js, comida-dia.js, progreso.js, ajustes.js, inicio.js. Los estilos van en app.css.
  */
 
 /* ===================== Utilidades ===================== */
@@ -52,8 +52,9 @@ const ALMACEN = {
   // Reloj Garmin (tu hoja "Garmin 2026"; ver garmin.js)
   gym_garmin_api: 'URL /exec de tu hoja Garmin 2026', gym_garmin_key: 'la clave de tu hoja Garmin 2026', gym_garmin_data: 'lo último que mandó tu hoja de Garmin',
   gym_garmin_hora: 'cuándo llegó lo último de Garmin',
-  // Coach
-  gym_chat: 'la plática de hoy con el coach', gym_chat_ant: 'la plática de ayer'
+  gym_garmin_trotes: 'carreras del reloj que ya se mandaron a Trotes (uid ga-…)',
+  // v11.0: el chat con el coach se quitó; se borra lo que quedó guardado (ver arrancar en inicio.js)
+  gym_chat: 'la plática con el coach (ya no se usa: se borra al abrir)', gym_chat_ant: 'la plática anterior (ya no se usa: se borra al abrir)'
 };
 // Lo de cada día (sesión, comida, peso, borradores…) lleva la fecha en la clave; lo de hace semanas ya está en tu hoja
 function limpiarDiasViejos(dias) {
@@ -590,6 +591,7 @@ function pedirGuardadoPersistente() {
 }
 function arrancar() {
   aplicarSencillo(); cargarFotosMaq(); pedirGuardadoPersistente();
+  LS.del('gym_chat'); LS.del('gym_chat_ant');   // v11.0: el chat con el coach se quitó
   // Link de configuración: ?api=…&k=… o #api=…&k=… (también acepta key=)
   const p = new URLSearchParams(location.search), ph = new URLSearchParams(location.hash.slice(1));
   const linkApi = (p.get('api') || ph.get('api') || '').trim(), linkKey = (p.get('k') || p.get('key') || ph.get('k') || ph.get('key') || '').trim();
@@ -655,7 +657,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v10.9';
+const VERSION_APP = 'v11.0';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '8.5';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

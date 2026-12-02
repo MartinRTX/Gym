@@ -163,7 +163,8 @@ function pintarTodo() {
   if (OPEN === null || (OPEN && !exDe(OPEN))) OPEN = siguiente(GRUPO, '');
   if (COMIDA_DIA && COMIDA_DIA !== sumarDias(hoy(), -1)) COMIDA_DIA = null;   // pasó la medianoche
   usarProt(diaComida());
-  asegurarTabCoach();
+  asegurarTabReloj();
+  if (garminListo()) { importarTrotesReloj(); setTimeout(() => garminActualizar(false), 1500); }   // tus carreras del reloj llegan solas a Trote
   $('brand').innerHTML = html`GYM <span>${DATA.dueno ? 'MB' : (DATA.nombre || '').toUpperCase()}</span>`;
   document.title = 'Gym' + (DATA.nombre ? ' ' + DATA.nombre : '');
   pintarFecha();
@@ -216,9 +217,9 @@ function pintarFecha() {
 
 function verTab(t) {
   if (t !== 'Comida' && COMIDA_DIA) { COMIDA_DIA = null; usarProt(hoy()); }
-  TAB = t;
+  TAB = t; ANCLA = null;
   document.body.dataset.tab = t;
-  ['Entrenar', 'Comida', 'Progreso', 'Musculos', 'Coach'].forEach(x => {
+  ['Entrenar', 'Comida', 'Progreso', 'Musculos', 'Reloj'].forEach(x => {
     if (!$('v' + x)) return;
     $('v' + x).classList.toggle('hide', x !== t);
     $('n' + x).classList.toggle('on', x === t);
@@ -232,7 +233,7 @@ function pintarTab() {
   if (TAB === 'Entrenar') pintarEntrenar();
   else if (TAB === 'Comida') pintarComida();
   else if (TAB === 'Musculos') pintarMusculos();
-  else if (TAB === 'Coach') { if ($('vCoach')) pintarCoach(); else verTab('Entrenar'); }
+  else if (TAB === 'Reloj') { if ($('vReloj')) pintarReloj(); else verTab('Entrenar'); }
   else pintarProgreso();
 }
 
@@ -414,7 +415,7 @@ function pintarEntrenar() {
   });
   if (!FECHA && DATA.exercises.some(e => (e.zonas || []).length)) h += html`<button class="musbtn" ${on('elegirMusculo')}>🎯 ¿Quieres trabajar un músculo? <span>Te digo qué hacer hoy</span></button>`;
   ponerEntrenar(h + pieFecha(), corte);
-  ANIM_ABRE = ANIM_SET = ANIM_IA = null; ANIM_PLAN = false;
+  ANIM_ABRE = ANIM_SET = ANIM_IA = null; ANIM_PLAN = false; TRASPASO = null;
   if (!planHoy() && !PLAN_CARGANDO) setTimeout(pedirPlan, 0);
 }
 function pieFecha() {
@@ -425,7 +426,43 @@ function pieFecha() {
 let SOLO_CUERPO = false;
 function ponerEntrenar(html, corte) {
   if (SOLO_CUERPO && $('buscar') && $('entCuerpo')) { $('entCuerpo').innerHTML = html.slice(corte); return; }
+  const fijo = medirAncla();
   $('vEntrenar').innerHTML = html.slice(0, corte) + '<div id="entCuerpo">' + html.slice(corte) + '</div>';
+  if (fijo) volverAncla(fijo);
+}
+/* ----- v11.0: lo que tocaste se queda donde estaba -----
+   Entrenar se vuelve a dibujar entero (al marcar una serie, al llegar el consejo, al subir la tarjeta a "Ahora" o al aparecer la
+   barra de la sesión arriba). Antes la pantalla brincaba y perdías dónde ibas. Ahora se recuerda el botón que tocaste (o su
+   tarjeta) y, después de dibujar, la pantalla se corre lo justo para que quede en el mismo lugar bajo tu dedo. */
+let ANCLA = null;   // { card: 'ex-…', click, args } del último toque dentro de Entrenar
+document.addEventListener('click', e => {
+  const t = /** @type {any} */ (e.target);
+  if (!t || !t.closest || !t.closest('#vEntrenar')) return;   // el teclado y las ventanas no cambian el ancla
+  const card = t.closest('.ex[id]'), b = t.closest('[data-click]');
+  ANCLA = card ? { card: card.id, click: b ? b.getAttribute('data-click') : '', args: b ? b.getAttribute('data-click-a') || '' : '' } : null;
+}, true);
+function anclaEl(a) {
+  const card = document.getElementById(a.card);
+  if (!card) return null;
+  if (a.click) {
+    const b = Array.prototype.find.call(card.querySelectorAll('[data-click="' + a.click + '"]'), x => (x.getAttribute('data-click-a') || '') === a.args);
+    if (b && b.getClientRects().length) return b;
+  }
+  return card.getClientRects().length ? card : null;
+}
+function medirAncla() {
+  if (!ANCLA || TAB !== 'Entrenar' || $('vEntrenar').classList.contains('hide')) return null;
+  const el = anclaEl(ANCLA), card = document.getElementById(ANCLA.card);
+  if (!el || !card) return null;
+  const y = el.getBoundingClientRect().top;
+  return y > -40 && y < window.innerHeight ? { a: ANCLA, y: y, cy: card.getBoundingClientRect().top } : null;   // solo si lo estás viendo
+}
+// Si el botón ya no existe (pasó a la pestaña del otro, la serie cambió), se fija la tarjeta a la misma altura que tenía
+function volverAncla(f) {
+  const el = anclaEl(f.a);
+  if (!el) return;
+  const d = el.getBoundingClientRect().top - (el.id === f.a.card ? f.cy : f.y);
+  if (Math.abs(d) > 1) window.scrollBy(0, d);
 }
 let BUSCA_ABIERTA = false;
 const ICO_LUPA = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>';
@@ -523,13 +560,11 @@ function anillo(hechas, total, done) {
     pct ? html`<circle cx="19" cy="19" r="${R}" fill="none" stroke="${done ? 'var(--ok)' : 'var(--acc)'}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>` : ''}</svg>`;
 }
 const tarjetaVisible = b => OPEN === b || (enMarcha(b) && !CERRADAS[b]);
-// La tarjeta cambia de lugar (sube a "Ahora" al marcar su primera serie, o regresa): se desliza a su nuevo lugar y la pantalla la sigue
+// La tarjeta cambia de lugar (sube a "Ahora" al marcar su primera serie, o regresa): se desliza a su nuevo lugar y la pantalla
+// la sigue, de modo que el botón que tocaste no se mueve de debajo de tu dedo (v11.0: ver ANCLA)
 function moverTarjeta(base) {
-  conTransicion(() => {
-    pintarEntrenar();
-    const el = document.getElementById('ex-' + base);
-    if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - (sesionActiva() && !FECHA ? 76 : 12)));
-  });
+  if (!ANCLA || ANCLA.card !== 'ex-' + base) ANCLA = { card: 'ex-' + base, click: '', args: '' };
+  conTransicion(pintarEntrenar);
 }
 function abiertaTarjeta(name) {
   if (state[name].done) return false;
@@ -779,7 +814,7 @@ const RIR_DE_RPE = { 10: 0, 8.5: 1.5, 7: 3 };
 async function resumenCoach(s) {
   $('sheet').innerHTML = html`<div class="debrief"><div class="t2">✨ Tu coach está revisando la sesión</div>` +
     html`<div class="brillo linea-esq" style="width:95%;margin-top:14px"></div><div class="brillo linea-esq" style="width:80%"></div><div class="brillo linea-esq" style="width:88%"></div>` +
-    html`<div class="muted" style="margin-top:10px;font-size:13px">Compara cada ejercicio con la vez pasada y anota lo que aprende de ti. Puedes cerrar: te lo deja en la pestaña Coach.</div>` +
+    html`<div class="muted" style="margin-top:10px;font-size:13px">Compara cada ejercicio con la vez pasada y anota lo que aprende de ti. Puedes cerrar: te aviso cuando esté.</div>` +
     html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Cerrar</button></div></div>`;
   abrirModal();
   const memAntes = (DATA.memoria || []).length;
@@ -797,13 +832,17 @@ async function resumenCoach(s) {
   LS.set('gym_debrief_' + hoy(), r);
   DATA.memoria = r.memoria || DATA.memoria; LS.set('gym_data', DATA);
   const nuevas = Math.max(0, (DATA.memoria || []).length - memAntes);
-  const texto = '**' + r.titulo + '**\n' + r.resumen + '\n\n**Aprende:** ' + r.leccion + '\n\n**Próxima vez:** ' + r.proxima;
-  const lista = chatLista(); lista.push({ rol: 'coach', texto: texto, ts: Date.now(), resumen: true }); LS.set('gym_chat', lista.slice(-40));
-  if ($('modal').classList.contains('show') && $('sheet').querySelector('.debrief')) {
-    $('sheet').innerHTML = html`<div class="debrief"><div class="t2">✨ ${r.titulo}</div><div style="margin-top:8px;line-height:1.45">${r.resumen}</div>` +
-      html`<div class="sec2"><b>Aprende</b>${r.leccion}</div><div class="sec2"><b>Próxima vez</b>${r.proxima}</div>` +
-      (nuevas ? html`<div class="muted" style="margin-top:12px;font-size:13px">🧠 Aprendió ${nuevas}${nuevas === 1 ? ' cosa nueva' : ' cosas nuevas'} de ti</div>` : '') +
-      html`<div class="acts">${$('nCoach') ? html`<button class="btn ghost" ${on('cerrarY', 'verTab', 'Coach')}>Ver en Coach</button>` : ''}<button class="btn" ${on('cerrarModal')}>Listo</button></div></div>`;
-    hap('ok');
-  } else toast('Tu coach dejó el resumen de la sesión', '', { txt: 'Ver', fn: () => verTab('Coach') });
+  r.nuevas = nuevas; LS.set('gym_debrief_' + hoy(), r);
+  if ($('modal').classList.contains('show') && $('sheet').querySelector('.debrief')) { verResumenCoach(); hap('ok'); }
+  else toast('Tu coach dejó el resumen de la sesión', '', { txt: 'Ver', fn: verResumenCoach });
+}
+// El resumen de la sesión de hoy (se guarda en el celular; antes también iba al chat, que ya no existe)
+function verResumenCoach() {
+  const r = LS.get('gym_debrief_' + hoy(), null);
+  if (!r || !r.titulo) return;
+  $('sheet').innerHTML = html`<div class="debrief"><div class="t2">✨ ${r.titulo}</div><div style="margin-top:8px;line-height:1.45">${r.resumen}</div>` +
+    html`<div class="sec2"><b>Aprende</b>${r.leccion}</div><div class="sec2"><b>Próxima vez</b>${r.proxima}</div>` +
+    (r.nuevas ? html`<div class="muted" style="margin-top:12px;font-size:13px">🧠 Aprendió ${r.nuevas}${r.nuevas === 1 ? ' cosa nueva' : ' cosas nuevas'} de ti</div>` : '') +
+    html`<div class="acts"><button class="btn" ${on('cerrarModal')}>Listo</button></div></div>`;
+  abrirModal();
 }

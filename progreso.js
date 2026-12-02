@@ -1,6 +1,6 @@
 // Progreso (1 de 3): ritmo de peso, mapa muscular, metas por zona, extras de hoy, fotos de progreso y gráficas.
 // La foto de máquina está en maquina.js y lo de "qué hacer hoy" (ruta, descarga, pareja, músculos de hoy) en ruta.js.
-// (Parte de la app: se carga después de coach.js; ver el orden en index.html)
+// (Parte de la app: se carga después de comida-dia.js; ver el orden en index.html)
 
 /* ===================== PROGRESO ===================== */
 let EJ_GRAF = null;
@@ -11,11 +11,10 @@ function fmt(v, signo) {
 }
 const kpi = (v, l, d, good) => html`<div class="kpi"><div class="v num">${v}</div><div class="l">${l}</div>${d ? html`<div class="d${good ? ' good' : ''}">${d}</div>` : ''}</div>`;
 function pintarProgreso() {
-  const tabs = ['Semana', 'Fuerza', 'Cuerpo', 'Logros'].concat(garminListo() ? ['Reloj'] : []);
+  const tabs = ['Semana', 'Fuerza', 'Cuerpo', 'Logros'];
   if (!tabs.includes(PTAB)) PTAB = 'Semana';
-  let h = html`<div class="seg s4${tabs.length > 4 ? ' s5' : ''}">${tabs.map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
-  if (PTAB === 'Reloj') h += progresoGarmin();
-  else if (PTAB === 'Semana') h += progresoSemana();
+  let h = html`<div class="seg s4">${tabs.map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
+  if (PTAB === 'Semana') h += progresoSemana();
   else if (PTAB === 'Fuerza') h += tarjetaFuerza() + tarjetaMusculos(DATA.resumen.musculos || []);
   else if (PTAB === 'Logros') h += progresoLogros();
   else h += progresoCuerpo();

@@ -130,7 +130,9 @@ function tarjetaPareja(ex) {
     (abierto && !hecho ? html`<button class="swapbtn" ${on('elegirCambio', base)} aria-label="Máquina ocupada: cambiar ejercicio">⇄</button>` : '') +
     (abierto && exV && !st.done ? html`<button class="menubtn" ${on('menuEjercicio', k)} aria-label="Más opciones">⋮</button>` : '') + '</div>';
   if (!abierto) return h + '</div>';
-  h += html`<div class="ex-body${ANIM_ABRE === base ? ' entra' : ''}"><div class="quien">` +
+  const tras = TRASPASO && TRASPASO.base === base ? TRASPASO : null;
+  h += html`<div class="ex-body${ANIM_ABRE === base && !tras ? ' entra' : ''}${tras ? ' relevo ' + (tras.lado === 'par' ? 'a-par' : 'a-yo') : ''}">` +
+    (tras ? html`<div class="relevo-aviso" aria-live="polite">${tras.lado === 'par' ? 'Turno de ' + PAR.nombre : 'Tu turno'}</div>` : '') + html`<div class="quien">` +
     html`<button class="${lado === 'yo' ? 'on' : ''}" ${on('verLado', base, 'yo')}>Tú · ${prog(yo, cy, 'yo')}</button>` +
     html`<button class="${lado === 'par' ? 'on' : ''}" ${on('verLado', base, 'par')}>${PAR.nombre} · ${prog(pa, cp, 'par')}</button></div>`;
   // Cada quien puede no hacer este ejercicio: así no se registra nada a su nombre y la tarjeta se puede completar
@@ -161,9 +163,9 @@ function cuerpoEjercicio(ex, st) {
     html`<div class="unit">${['lb', 'kg'].map(u => html`<button class="${st.unit === u ? 'on' : ''}" ${on('setUnit', ex.name, String(u))}>${u}</button>`)}</div></div>`;
   const trabAnt = ex.anterior.filter(a => a.t !== 'C');
   const pesoAnt = trabAnt.length ? Math.max.apply(null, trabAnt.map(a => Number(a.w) || 0)) : null;
-  const meta = !esPar(ex.name) && planHoy() ? (planHoy().ej || {})[ex.name] : null;
+  // v11.0: la meta de hoy es la del motor (los mismos números que ya están en las series). La meta por ejercicio del plan
+  // con IA ya no se muestra: a veces decía otro peso y luego el consejo entre series no coincidía con ninguno de los dos
   if (facil) h += html`<div class="facil">${instruccionFacil(ex, st)}</div>`;
-  else if (meta) h += html`<div class="tip plan">🎯 ${meta}</div>`;
   else if (ex.up && !FECHA && !esPar(ex.name) && descargaActiva()) h += html`<div class="tip">Semana de descarga: estas series ya vienen con −10 % y la mitad. Sin llegar al fallo.</div>`;
   else if (ex.up) h += html`<div class="tip acc">${crudo(ICO.up)}${ex.hint}</div>`;
   else if (ex.prog && ex.hint) h += html`<div class="tip${ex.prog.accion === 'bajar' ? ' baja' : ''}">${ex.prog.accion === 'bajar' ? '↓ ' : ''}${ex.hint}</div>`;
@@ -300,15 +302,34 @@ function ultimaMarcada(st) { for (let k = st.sets.length - 1; k >= 0; k--) if (s
 function setRir(name, v) {
   const st = state[name], k = ultimaMarcada(st);
   if (k < 0) { st.rir = st.rir === v ? '' : v; return cambio(name); }
-  const s = st.sets[k];
+  const s = st.sets[k], yaTenia = !!s.e;
   s.e = s.e === v ? '' : v;
   st.rir = s.e;
   // Con todas las series hechas, elegir el esfuerzo es el último paso: guarda y pasa al siguiente
   if (s.e && terminado(st) && !st.done) { cambio(name, false); return setTimeout(() => guardar(name, true), 250); }
   if (s.t !== 'C') decidirSerie(name, k);
   cambio(name);
-  if (s.e && s.t !== 'C') { clearTimeout(IA_TIMER[name]); consejoIA(name, k); }
-  // En pareja ya no se cambia de pestaña solo: el otro puede estar en otro ejercicio o no hacer este
+  if (s.e && s.t !== 'C' && iaSerie()) { clearTimeout(IA_TIMER[name]); consejoIA(name, k); }
+  // v11.0 En pareja: al decir cómo terminó tu serie, le toca al otro (si hace este ejercicio y no va a la mitad de otro)
+  if (s.e && !yaTenia && s.t !== 'C') turnoDelOtro(name);
+}
+/* ----- v11.0: traspaso en pareja: al terminar tu serie (o tu ejercicio) la tarjeta pasa a la pestaña del otro ----- */
+let TRASPASO = null;   // { base, lado } mientras se dibuja la animación
+// ¿El otro va a la mitad de OTRO ejercicio? Entonces no se le pasa el turno en este
+function ocupadoEnOtro(lado, k) {
+  return Object.keys(state).some(x => x !== k && esPar(x) === (lado === 'par') && !!state[x] && !state[x].done && state[x].sets.some(s => s.ok));
+}
+function turnoDelOtro(name) {
+  if (!parOn() || FECHA) return false;
+  const base = baseVista(name), lado = esPar(name) ? 'yo' : 'par', k = lado === 'par' ? parKey(base) : base, so = state[k];
+  if (!so || so.done || saltado(base, lado) || !exDe(k) || ocupadoEnOtro(lado, k)) return false;
+  pasarTurno(base, lado);
+  return true;
+}
+function pasarTurno(base, lado) {
+  QUIEN[base] = lado; OPEN = base; TRASPASO = { base: base, lado: lado };
+  hap('tecla');
+  pintarEntrenar();
 }
 // Terminado = todas las series de TRABAJO palomeadas: un calentamiento que no marcaste no lo frena
 function terminado(st) {
@@ -627,11 +648,11 @@ function marcar(name, i) {
   pinta();
   // Última serie: la tarjeta se queda abierta para que marques cómo terminó; al tocar el esfuerzo se guarda
   if (terminado(st)) {
-    setTimeout(() => { const el = document.querySelector('[id="ex-' + baseVista(name) + '"] .rirx'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    setTimeout(() => { const el = document.querySelector('[id="ex-' + baseVista(name) + '"] .rirx'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
     return;
   }
   // Coach IA: espera unos segundos por si marcas el esfuerzo de esta serie; si lo marcas, pregunta al momento
-  if (s.t !== 'C' && st.ia && !st.ia.pideRir) IA_TIMER[name] = setTimeout(() => consejoIA(name, i), 4000);
+  if (s.t !== 'C' && st.ia && !st.ia.pideRir && iaSerie()) IA_TIMER[name] = setTimeout(() => consejoIA(name, i), 4000);
   if (s.t === 'C' || FECHA) return;
   const p = companero(name);
   if (p && !state[p].done) {
@@ -647,6 +668,10 @@ function marcar(name, i) {
 const RIR_DE = { 'Al fallo': 0, 'Casi (1–2 más)': 1.5, 'Sobraban 3+': 3 };
 const ETQ_E = { 'Al fallo': 'AL FALLO', 'Casi (1–2 más)': 'QUEDABAN 1–2', 'Sobraban 3+': 'SOBRABAN 3+' };
 const IA_TIMER = {};
+/* v11.0: la IA por serie va apagada de entrada. El motor ya decide con tus reps y tu esfuerzo, al instante y sin señal;
+   la IA solo volvía a elegir entre las MISMAS opciones del motor 1–4 s después, así que el número a veces cambiaba frente a
+   ti y la pantalla se volvía a dibujar. Se puede prender en Ajustes (iaSerie). */
+const iaSerie = () => ajuste('iaSerie', false) && !!DATA.ia;
 let IA_AVISADO = false;
 // i = índice de la serie que acabas de marcar en state[name].sets
 function payloadIA(name, i) {
@@ -716,7 +741,7 @@ async function consejoIA(name, i) {
   if (!st || st.done || FECHA || terminado(st)) return;
   decidirSerie(name, i);
   if (TAB === 'Entrenar' && tarjetaVisible(baseVista(name))) pintarEntrenar();
-  if (!st.ia || st.ia.pideRir || !ajuste('ia', true) || !navigator.onLine || !DATA.ia) return;
+  if (!st.ia || st.ia.pideRir || !iaSerie() || !navigator.onLine) return;
   const seq = ++IA_SEQ, m = st.ia.motor;
   st.ia.afinando = true;
   try {
@@ -801,19 +826,25 @@ function guardar(name, auto, silencioso) {
   const p = companero(name);
   if (p && state[p].done) LS.del('gym_super_' + diaReg());
   if (silencioso) return;
-  // En pareja: al guardar uno, la tarjeta sigue abierta en la pestaña del otro si le falta
+  // En pareja: al terminar uno, la tarjeta pasa a la pestaña del otro si a él le falta este ejercicio (traspaso)
   if (parOn()) {
-    const base = baseVista(name), otro = esPar(name) ? base : parKey(base);
-    const so = state[otro], ladoOtro = esPar(name) ? 'yo' : 'par';
-    // Solo se queda abierta en la pestaña del otro si él ya va a la mitad de este ejercicio
-    if (so && !so.done && !saltado(base, ladoOtro) && so.sets.some(x => x.ok)) { QUIEN[base] = ladoOtro; OPEN = base; conTransicion(pintarEntrenar); irA(base); return; }
-    delete QUIEN[base];
-    name = base;
+    if (turnoDelOtro(name)) return;
+    delete QUIEN[baseVista(name)];
+    name = baseVista(name);
   }
   if (auto && p && !state[p].done) OPEN = p;
   else OPEN = auto && ex.group === GRUPO && !BUSCA ? siguiente(GRUPO, name) : '';
-  conTransicion(pintarEntrenar);
-  if (OPEN) irA(OPEN);
+  despedirTarjeta(baseVista(name), () => { conTransicion(pintarEntrenar); if (OPEN) irA(OPEN); });
+}
+// v11.0: antes la tarjeta se cerraba y la pantalla saltaba a la siguiente al instante ("¿y lo que anoté?"). Ahora enseña
+// «✓ Guardado» un momento y luego se va a "Hechos" mientras la siguiente se abre
+function despedirTarjeta(base, luego) {
+  const el = document.getElementById('ex-' + base), quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ANCLA = null;
+  if (!el || TAB !== 'Entrenar' || $('vEntrenar').classList.contains('hide')) return luego();
+  el.classList.add('guardada');
+  el.insertAdjacentHTML('beforeend', String(html`<div class="sello" aria-live="polite"><div><span>${crudo(ICO.check)}</span>Guardado</div></div>`));
+  setTimeout(luego, quieto ? 300 : 600);
 }
 // La tarjeta terminada se desliza a "Completados" en vez de saltar (Chrome; sin efecto si no lo soporta)
 function conTransicion(fn) {

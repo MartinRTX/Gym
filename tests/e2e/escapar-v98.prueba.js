@@ -32,7 +32,7 @@ const X = '<b data-inyectado="1">X</b>';
     ['Menú', () => menuEjercicio(OPEN)], ['Cambiar', () => { cerrarModal(); elegirCambio(OPEN); }], ['Técnica', () => { cerrarModal(); verTecnica(OPEN); }],
     ['Comida', () => { cerrarModal(); verTab('Comida'); }], ['Buscador', () => abrirBuscador({ q: 'taco' })], ['Metas', () => { cerrarModal(); abrirMetas(); }],
     ['Progreso', () => { cerrarModal(); verTab('Progreso'); }], ['Fuerza', () => verPTab('Fuerza')], ['Cuerpo', () => verPTab('Cuerpo')], ['Logros', () => verPTab('Logros')],
-    ['Músculos', () => verTab('Musculos')], ['Coach', () => verTab('Coach')], ['Ajustes', () => abrirAjustes()]
+    ['Músculos', () => verTab('Musculos')], ['Ajustes', () => abrirAjustes()]
   ];
   for (const [n, f] of pasos) { try { await p.evaluate(f); await p.waitForTimeout(300); await revisar(n); } catch (e) { malos.push(n + ': ' + e.message.split('\n')[0]); } }
   // Respuestas de la IA: comida (con ingredientes), etiqueta y coach

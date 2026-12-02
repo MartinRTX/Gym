@@ -149,11 +149,11 @@ details.hechos > summary { color: var(--ok); }
 .pasoq div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
 .pasoq button { border: 1.5px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; padding: 8px 0; font-weight: 700; }
 .pasoq button.on { border-color: var(--pri); color: var(--pri); }
-/* v5.6: esfuerzo por serie, comida con IA, chat con el coach */
+/* v5.6: esfuerzo por serie y comida con IA */
 .set .e { font-size: 10px; font-weight: 800; color: inherit; opacity: .85; display: block; line-height: 1; margin-top: 2px; }
-.iacard textarea, .chatin textarea { width: 100%; min-height: 64px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px;
+.iacard textarea { width: 100%; min-height: 64px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px;
   background: var(--card2); color: var(--text); font: inherit; font-size: 15px; resize: vertical; }
-.iacard textarea:focus, .chatin textarea:focus { outline: none; border-color: var(--pri); }
+.iacard textarea:focus { outline: none; border-color: var(--pri); }
 .iitem { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .iitem:last-of-type { border-bottom: 0; }
 .iitem .nm { flex: 1; min-width: 0; }
@@ -164,18 +164,6 @@ details.hechos > summary { color: var(--ok); }
 .iitem.off .nm, .iitem.off .g { opacity: .4; text-decoration: line-through; }
 .food.fav b::after { content: ' ⭐'; font-size: 11px; }
 .food.quitar { border-color: var(--acc); }
-.chat { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 12px; }
-.msg { max-width: 88%; padding: 10px 13px; border-radius: 16px; font-size: 15px; line-height: 1.45; white-space: normal; word-wrap: break-word; }
-.msg.yo { align-self: flex-end; background: var(--pri); color: var(--on-pri); border-bottom-right-radius: 5px; }
-.msg.coach { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
-.msg.err { border-color: var(--acc); color: var(--muted); }
-.msg.pensando span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: bote 1.2s infinite; }
-.msg.pensando span:nth-child(2) { animation-delay: .15s; } .msg.pensando span:nth-child(3) { animation-delay: .3s; }
-@keyframes bote { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
-.sugs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
-.sugs button { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 8px 12px; font-size: 13.5px; text-align: left; }
-.chatin { display: flex; gap: 8px; align-items: flex-end; }
-.chatin textarea { min-height: 46px; }
 @media (prefers-reduced-motion: no-preference) { ::view-transition-group(*) { animation-duration: .28s; } }
 /* v5.7: RIR en línea, pareja, técnica y video */
 .rirx { margin: -2px 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--card2); }
@@ -246,13 +234,10 @@ body.descansando .ex.open .set.sig .tipo { color: var(--pri); }
 .media.img { min-height: 180px; position: relative; }
 .media.img.ok { min-height: 0; }
 .media.jugando .thumb, .media.jugando .play { display: none; }
-.mem { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin: 4px 0 12px; }
-.mem summary { font-weight: 700; list-style: none; }
-.mem ul { list-style: none; padding: 0; margin: 8px 0 4px; }
-.mem li { display: flex; gap: 8px; align-items: flex-start; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.mem li span { flex: 1; }
-.mem li button { border: 0; background: transparent; color: var(--muted); font-size: 16px; padding: 0 4px; }
-.msg .aprendio { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.memlista { list-style: none; padding: 0; margin: 8px 0 4px; }
+.memlista li { display: flex; gap: 8px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.memlista li span { flex: 1; }
+.memlista li button { border: 0; background: transparent; color: var(--muted); font-size: 16px; min-width: 44px; min-height: 36px; }
 .debrief .sec2 { margin: 12px 0 0; }
 .debrief .sec2 b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 3px; }
 .zbar { display: inline-block; flex: 1; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; min-width: 40px; vertical-align: middle; }
@@ -333,12 +318,12 @@ body[data-rut=Trote] { --rut: var(--red); --rut-g: var(--g-red); --rut-weak: var
 
 /* Encabezado */
 .top { margin-top: 8px; }
-/* GYM MB: "MB" toma el color de la sección (Entrenar rojo, Comida ámbar, Progreso cian-verde, Músculos verde, Coach morado) */
+/* GYM MB: "MB" toma el color de la sección (Entrenar rojo, Comida ámbar, Progreso cian-verde, Músculos verde, Reloj cian) */
 :root { --marca: var(--g-red); }
 body[data-tab=Comida] { --marca: linear-gradient(90deg, var(--acc), #FACC15); }
 body[data-tab=Progreso] { --marca: var(--g-cg); }
 body[data-tab=Musculos] { --marca: linear-gradient(90deg, var(--ok), #A3E635); }
-body[data-tab=Coach] { --marca: var(--g-pri); }
+body[data-tab=Reloj] { --marca: var(--g-cg); }
 .brand { font-size: 25px; font-weight: 900; letter-spacing: -.01em; }
 .brand span { background: var(--marca); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 2px; }
 .sync { font-weight: 700; padding: 5px 11px; }
@@ -348,7 +333,7 @@ body[data-tab=Coach] { --marca: var(--g-pri); }
 .sub .link { color: var(--cyan) !important; }
 
 /* Tarjetas con profundidad sutil */
-.card, .ex, .kpi, .med, .mem, .parbtn { border-radius: 20px; box-shadow: var(--shadow); }
+.card, .ex, .kpi, .med, .parbtn { border-radius: 20px; box-shadow: var(--shadow); }
 .card { padding: 18px; }
 h2 { letter-spacing: .1em; font-size: 11.5px; margin-top: 22px; }
 .t2 { letter-spacing: -.02em; }
@@ -493,12 +478,6 @@ select { border-width: 1px; border-radius: 14px; }
 .med .mb div { background: var(--g-pri); }
 .mz1 { fill: var(--acc); } .mz2 { fill: var(--ok); } .mz3 { fill: var(--red); }
 
-/* Coach: el nombre se queda arriba y la caja de texto abajo, como en una app de mensajes */
-body[data-tab=Coach] .top { position: sticky; top: var(--sat); z-index: 16; background: var(--bg); margin: 0 -16px; padding: 8px 16px;
-  box-shadow: 0 calc(-1 * var(--sat)) 0 var(--bg), 0 12px 16px -14px rgba(0, 0, 0, .5); }
-body[data-tab=Coach] .chatin { position: sticky; bottom: calc(var(--nav-h) + var(--sab) + 6px); z-index: 14; background: var(--bg); padding: 8px 0; }
-.chatmas { display: block; width: 100%; border: 1px dashed var(--line); background: none; color: var(--muted); border-radius: 14px; padding: 9px; margin: 4px 0 10px; font-size: 13.5px; font-weight: 600; }
-.chat.anterior { opacity: .6; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 /* Músculos de hoy */
 .hoycard .cuerpo { margin-top: 10px; }
 .zfila { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -548,7 +527,7 @@ body[data-tab=Coach] .chatin { position: sticky; bottom: calc(var(--nav-h) + var
 .nav { background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); }
 .nav .in2 { align-items: stretch; }
 .nav button { position: relative; font-size: 11.5px; font-weight: 700; letter-spacing: .01em; }
-#nComida { order: 1; } #nProgreso { order: 2; } #nEntrenar { order: 3; } #nMusculos { order: 4; } #nCoach { order: 5; }
+#nComida { order: 1; } #nProgreso { order: 2; } #nEntrenar { order: 3; } #nMusculos { order: 4; } #nReloj { order: 5; }
 .nav button.on::before { content: ''; position: absolute; top: 0; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 4px 4px; background: currentColor; }
 #nEntrenar::before { display: none; }
 #nEntrenar .bola { display: grid; place-items: center; width: 58px; height: 58px; margin-top: -26px; border-radius: 20px; color: #fff; background: var(--rut-g);
@@ -733,7 +712,7 @@ html { touch-action: manipulation; }
 .hechos span { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--ok); border-radius: 99px; padding: 4px 10px; font-size: 12.5px; font-weight: 600; }
 
 /* ===== v8.6 ===== */
-body.sencillo #nMusculos, body.sencillo #nCoach { display: none; }
+body.sencillo #nMusculos, body.sencillo #nReloj { display: none; }
 body.sencillo #nEntrenar { order: 2; } body.sencillo #nProgreso { order: 3; }
 .chip .cht { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
 .chip .cht small { font-size: 11px; font-weight: 600; opacity: .75; margin-top: 2px; white-space: nowrap; }
@@ -766,8 +745,10 @@ body.sencillo #nEntrenar { order: 2; } body.sencillo #nProgreso { order: 3; }
 /* ===== v8.9 ===== */
 .anim-ej { --persona: var(--pri); --persona2: var(--pri-2, var(--pri)); --musculo: var(--acc); --maq: color-mix(in srgb, var(--muted) 70%, var(--card));
   --maq2: color-mix(in srgb, var(--muted) 32%, var(--card)); --peso: color-mix(in srgb, var(--text) 62%, var(--card)); --piso: var(--line); --guia: var(--muted);
-  background: var(--card2); border-radius: 14px; padding: 4px 6px 6px; min-height: 120px; }
+  background: var(--card2); border-radius: 14px; padding: 4px 6px 6px; min-height: 157px; }
+/* v11.0: la altura final desde antes de dibujar la figura (4 + 130 + 17 + 6): si no, las series brincaban ~37 px al marcar */
 .anim-ej svg { display: block; width: 100%; height: 130px; }
+.anim-ej.grande { min-height: 237px; }
 .anim-ej.grande svg { height: 210px; }
 .anim-ej .anim-fase { text-align: center; font-size: 12.5px; color: var(--muted); min-height: 17px; }
 .exvis { margin-bottom: 10px; } .exvis.dos { display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px; align-items: stretch; }
@@ -846,11 +827,71 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .link::after, .vidbtn::after { content: ''; position: absolute; inset: -12px -4px; }
 .vidbtn::after { inset: -11px -9px -11px -5px; }
 
-/* ===== v10.9: Reloj Garmin (Progreso › Reloj) ===== */
-.seg.s5 { grid-template-columns: repeat(5, 1fr); }
-.seg.s5 button { font-size: 12px; padding-left: 2px; padding-right: 2px; }
-.seg.s5 button:nth-child(5) { --c: var(--red); }
-.garmin-hoy .kpis { grid-template-columns: repeat(3, 1fr); }
-.garmin-hoy .kpi .v { font-size: 22px; }
+/* ===== v11.0: pestaña Reloj (Garmin). La carátula es oscura en los dos temas, como la pantalla del reloj ===== */
+.reloj-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 6px; margin: 8px 0 4px; }
+.flecha { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font-size: 26px; line-height: 1; padding: 0 0 3px; }
+.flecha:disabled { opacity: .3; }
+.cara { position: relative; width: min(236px, 62vw); aspect-ratio: 1; margin: 0 auto; border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #2A2633, #0E0D12 72%);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--text) 16%, var(--bg)), 0 0 0 8px var(--line), 0 14px 30px rgba(0, 0, 0, .3); }
+.cara svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.aro-f { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 9; }
+.aro-bb { fill: none; stroke: #22C3E6; stroke-width: 9; stroke-linecap: round; }
+.aro-pasos { fill: none; stroke: #4ADE80; stroke-width: 9; stroke-linecap: round; }
+.cara .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #F2EEFA; }
+.cara .centro small { font-size: 12.5px; color: #B9B2CF; font-weight: 600; }
+.cara .centro b { font-size: 60px; font-weight: 800; line-height: 1; margin: 2px 0; color: #FFFFFF; }
+.cara .centro span { font-size: 12.5px; font-weight: 700; color: #22C3E6; }
+.cara .centro em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #4ADE80; margin-top: 6px; }
+.reloj-sinc { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 12.5px; color: var(--muted); margin: 12px 0; }
+.comps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.comp-r { background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+.comp-r > span:first-child { display: block; font-size: 12.5px; color: var(--muted); }
+.comp-r b { display: block; font-size: 23px; font-weight: 800; margin: 2px 0 1px; }
+.vs { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.vs.bien { color: var(--ok); } .vs.mal { color: var(--acc); }
+.rsec .t1 { margin-bottom: 2px; }
+.rf { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rsec .t1 + .rf { border-top: 0; }
+.rf > span:first-child { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; }
+.rf b { font-size: 15.5px; }
+.etapas { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0 8px; }
+.e1 { background: var(--pri); } .e2 { background: var(--cyan); } .e3 { background: #C026D3; } .e4 { background: var(--acc); }
+.reloj-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 0 -16px 10px; padding: 0 16px 4px; scrollbar-width: none; }
+.reloj-pills button { flex: none; white-space: nowrap; }
 .garmin-act { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .garmin-act:last-child { border-bottom: 0; }
+
+/* ===== v11.0: traspaso en pareja y «✓ Guardado» al terminar un ejercicio ===== */
+.ex-body.relevo { position: relative; }
+.relevo-aviso { position: absolute; left: 50%; top: 44px; z-index: 4; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  background: var(--g-acc); color: var(--on-acc); font-weight: 800; font-size: 15px; padding: 10px 18px; border-radius: 99px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .25); opacity: 0; animation: relevoAviso 1.7s ease both; }
+@keyframes relevoAviso { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.9); } 14%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(.98); } }
+@media (prefers-reduced-motion: no-preference) {
+  .relevo.a-par > :not(.relevo-aviso):not(.quien) { animation: relevoDer .46s cubic-bezier(.2, .8, .2, 1) both; }
+  .relevo.a-yo > :not(.relevo-aviso):not(.quien) { animation: relevoIzq .46s cubic-bezier(.2, .8, .2, 1) both; }
+  .relevo .quien button.on { animation: relevoTab .5s ease both; }
+}
+@keyframes relevoDer { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes relevoIzq { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes relevoTab { 0% { transform: scale(.92); filter: brightness(1.25); } 60% { transform: scale(1.03); } 100% { transform: none; filter: none; } }
+.ex.guardada { position: relative; }
+.ex .sello { position: absolute; inset: 0; z-index: 5; border-radius: inherit; padding: 16px 0;
+  background: color-mix(in srgb, var(--ok) 16%, var(--card)); color: var(--ok); font-weight: 800; font-size: 20px; animation: sello .3s ease both; }
+/* La palomita se queda a media pantalla aunque la tarjeta sea más alta que la pantalla */
+.ex .sello > div { position: sticky; top: calc(50vh - 22px); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ex .sello span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ok); color: var(--card); }
+.ex .sello .icon { width: 26px; height: 26px; }
+@keyframes sello { from { opacity: 0; } to { opacity: 1; } }
+
+/* ===== v11.0: Trote lee tus carreras del reloj ===== */
+.ultreloj .datos4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
+.ultreloj .datos4 > div { background: var(--card2); border-radius: 14px; padding: 9px 6px; text-align: center; min-width: 0; }
+.ultreloj .datos4 b { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; }
+.ultreloj .datos4 span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+details.sec.mano > summary { margin-top: 14px; }
+/* v11.0: en Entrenar la app misma deja quieto lo que tocaste (ANCLA en entrenar.js); el ajuste automático de Chrome
+   se sumaba al nuestro y la pantalla se pasaba de largo */
+#vEntrenar { overflow-anchor: none; }
