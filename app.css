@@ -845,7 +845,9 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .cara .centro em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #4ADE80; margin-top: 6px; }
 .reloj-sinc { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 12.5px; color: var(--muted); margin: 12px 0; }
 .comps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.comp-r { background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+.comp-r { background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.comp-r:active { transform: scale(.98); }
+.comp-r > span:first-child i { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 5px; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--card2); vertical-align: 1px; }
 .comp-r > span:first-child { display: block; font-size: 12.5px; color: var(--muted); }
 .comp-r b { display: block; font-size: 23px; font-weight: 800; margin: 2px 0 1px; }
 .vs { font-size: 12px; color: var(--muted); white-space: nowrap; }
@@ -853,7 +855,7 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .rsec .t1 { margin-bottom: 2px; }
 .rf { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
 .rsec .t1 + .rf { border-top: 0; }
-.rf > span:first-child { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; }
+.rf > :first-child { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; text-align: left; }
 .rf b { font-size: 15.5px; }
 .etapas { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0 8px; }
 .e1 { background: var(--pri); } .e2 { background: var(--cyan); } .e3 { background: #C026D3; } .e4 { background: var(--acc); }
@@ -891,6 +893,38 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .ultreloj .datos4 > div { background: var(--card2); border-radius: 14px; padding: 9px 6px; text-align: center; min-width: 0; }
 .ultreloj .datos4 b { display: block; font-size: 20px; font-weight: 800; line-height: 1.1; }
 .ultreloj .datos4 span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+/* v11.1 El agente del reloj: «Cómo vas», qué es cada dato y tu sesión de fuerza con lo que midió el reloj */
+.qe { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.qe i { font-style: normal; font-size: 10px; font-weight: 800; margin-left: 5px; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--card2); color: var(--muted); vertical-align: 1px; }
+.qs { display: flex; gap: 14px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.comovas { border-left: 5px solid var(--cyan); }
+.comovas.bien { border-left-color: var(--ok); } .comovas.cuidado { border-left-color: var(--acc); }
+.cv-top { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.cv-estado { font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--cyan-weak); color: var(--text); }
+.comovas.bien .cv-estado { background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.comovas.cuidado .cv-estado { background: color-mix(in srgb, var(--acc) 20%, transparent); }
+.cv-titulo { margin: 8px 0 4px; }
+.cv-puntos { list-style: none; margin: 6px 0 0; padding: 0; }
+.cv-puntos li { display: flex; gap: 10px; padding: 7px 0; line-height: 1.4; font-size: 14.5px; }
+.cv-puntos li > i { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--muted); opacity: .5; }
+.cv-puntos li.bien > i { background: var(--ok); opacity: 1; } .cv-puntos li.mal > i { background: var(--acc); opacity: 1; }
+.cv-puntos .qe { font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; margin-left: 2px; }
+.cv-puntos .qe i { display: none; }
+.cv-reco { margin-top: 10px; padding: 11px 13px; border-radius: 14px; background: var(--card2); line-height: 1.45; font-size: 14.5px; }
+.cv-reco b, .queEs .sec2 b, .cv-ia .sec2 b { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 3px; }
+.cv-reco div + div { margin-top: 5px; }
+.cv-ia { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14.5px; }
+.cv-ia-p { margin-top: 7px; line-height: 1.4; } .cv-ia .sec2, .queEs .sec2 { margin: 12px 0 0; line-height: 1.45; }
+.cv-boton { width: 100%; margin-top: 12px; }
+.cuerpo.mini { max-width: 260px; margin: 8px auto 4px; }
+.cuerpo.mini svg { max-height: 190px; } .cuerpo.mini [data-m] { cursor: default; }
+.fuerza-r .datos4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
+.fuerza-r .datos4 > div { background: var(--card2); border-radius: 14px; padding: 9px 4px; text-align: center; min-width: 0; }
+.fuerza-r .datos4 b { display: block; font-size: 19px; font-weight: 800; line-height: 1.1; }
+.fuerza-r .datos4 span, .fuerza-r .datos4 .qe { display: block; width: 100%; text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.fuerza-r .datos4 .qe i { width: 12px; height: 12px; font-size: 8.5px; margin-left: 3px; }
+.reloj-mus { display: flex; gap: 10px; align-items: center; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 14px; border: 0; background: var(--card2); color: inherit; font: inherit; font-size: 13.5px; text-align: left; line-height: 1.35; cursor: pointer; }
+.reloj-mus > span:first-child { font-size: 22px; }
 details.sec.mano > summary { margin-top: 14px; }
 /* v11.0: en Entrenar la app misma deja quieto lo que tocaste (ANCLA en entrenar.js); el ajuste automático de Chrome
    se sumaba al nuestro y la pantalla se pasaba de largo */

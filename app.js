@@ -53,6 +53,7 @@ const ALMACEN = {
   gym_garmin_api: 'URL /exec de tu hoja Garmin 2026', gym_garmin_key: 'la clave de tu hoja Garmin 2026', gym_garmin_data: 'lo último que mandó tu hoja de Garmin',
   gym_garmin_hora: 'cuándo llegó lo último de Garmin',
   gym_garmin_trotes: 'carreras del reloj que ya se mandaron a Trotes (uid ga-…)',
+  gym_reloj_ia: 'lo que dijo la IA del reloj de cada día que le preguntaste (últimos 14)',
   // v11.0: el chat con el coach se quitó; se borra lo que quedó guardado (ver arrancar en inicio.js)
   gym_chat: 'la plática con el coach (ya no se usa: se borra al abrir)', gym_chat_ant: 'la plática anterior (ya no se usa: se borra al abrir)'
 };
@@ -657,7 +658,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v11.0';
+const VERSION_APP = 'v11.1';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '8.5';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

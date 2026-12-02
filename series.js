@@ -814,7 +814,7 @@ function guardar(name, auto, silencioso) {
   if (!FECHA && !esPar(name)) {
     const ses = sesion();
     ses.log = ses.log.filter(l => l.name !== name);
-    ses.log.push({ name: name, ej: ex.ejercicio, sets: sets, unit: st.unit, prs: prs, uid: st.uid, cambio: cambioPct,
+    ses.log.push({ name: name, ej: ex.ejercicio, sets: sets, unit: st.unit, prs: prs, uid: st.uid, cambio: cambioPct, ts: Date.now(),
                    vol: sets.filter(s => s.t !== 'C').reduce((a, s) => a + cargaVol(ex, s.w, st.unit) * s.r, 0) });
     guardarSesion(ses);
     actualizarWidgets();

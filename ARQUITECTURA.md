@@ -36,7 +36,7 @@ eso hay revisiones que cuidan nombres repetidos, mal escritos y de más (abajo).
 | `progreso.js` | progreso 1/3: ritmo de peso, mapa muscular, fotos y gráficas |
 | `maquina.js` | progreso 2/3: foto de una máquina → qué ejercicio es |
 | `ruta.js` | progreso 3/3: ruta de hoy, descarga anticipada, quién hace qué en pareja, músculos de hoy |
-| `garmin.js` | pestaña Reloj (barra de abajo, a la derecha): todo lo del reloj desde la hoja "Garmin 2026" (`script/Garmin.gs`, Personal API oficial, solo lectura); manda sus carreras a Trotes |
+| `garmin.js` | pestaña Reloj (barra de abajo, a la derecha): todo lo del reloj desde la hoja "Garmin 2026" (`script/Garmin.gs`, Personal API oficial, solo lectura); manda sus carreras a Trotes; «Cómo vas» (lectura del día con reglas), qué es cada dato (`G_INFO`), la IA del día (`relojIA`, script 9.1) y tu sesión de fuerza empatada con la del reloj |
 | `ajustes.js` | bienvenida, ajustes y diagnóstico |
 | `inicio.js` | botones sueltos y arranque (va al último) |
 

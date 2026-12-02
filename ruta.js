@@ -202,7 +202,7 @@ function menuAsignado(k) {
 // "▶ Tu semana": el mapa empieza en gris y se pinta día por día con lo que entrenaste
 let SEM_T = [];
 function verSemana() {
-  const dias = ((DATA.resumen || {}).zonasDias || []), piezas = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.cuerpo [data-m]')]), lbl = $('semDia'), btn = $('semBtn');
+  const dias = ((DATA.resumen || {}).zonasDias || []), piezas = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.cuerpo:not(.mini) [data-m]')]), lbl = $('semDia'), btn = $('semBtn');
   if (!dias.length || !piezas.length) return;
   SEM_T.forEach(clearTimeout); SEM_T = [];
   const pintar = acc => piezas.forEach(el => el.setAttribute('class', 'mz' + zonaZ(acc[el.dataset.m] || 0, el.dataset.m)));
@@ -254,6 +254,14 @@ function zonasHoy() {
 // Meta de un día: la mitad de la semanal (la zona se trabaja ~2 veces por semana); arriba de la mitad del tope ya es mucho para un día
 const metaHoy = m => Math.max(2, Math.ceil(metaZona(m).meta / 2));
 const zonaHoyZ = (v, m) => v > Math.ceil(metaZona(m).tope / 2) ? 3 : v >= metaHoy(m) ? 2 : v > 0 ? 1 : 0;
+// v11.1: los músculos salen de lo que anotas; el reloj suma lo que midió de esa sesión (pulso, kcal, carga)
+function relojEnMusculos() {
+  if (FECHA || !garminListo() || !GARMIN) return '';
+  const a = fuerzaReloj(hoy(), fuerzaApp(hoy()));
+  if (!a) return '';
+  const d = [a.min ? Math.round(a.min) + ' min' : '', a.fc ? 'FC ' + Math.round(a.fc) + (a.fcm ? '/' + Math.round(a.fcm) : '') : '', a.kcal ? Math.round(a.kcal) + ' kcal' : '', a.carga ? 'carga ' + Math.round(a.carga) : ''].filter(Boolean);
+  return html`<button class="reloj-mus" ${on('verTab', 'Reloj')}><span>⌚</span><span><b>Tu reloj midió esta sesión</b><br>${d.join(' · ')}</span></button>`;
+}
 function pintarMusculos() {
   const g = GRUPO && GRUPO !== 'Trote' ? GRUPO : DATA.sugGrupo;
   const zh = zonasHoy(), total = Object.values(zh).reduce((a, b) => a + b, 0);
@@ -269,7 +277,8 @@ function pintarMusculos() {
     html`<div class="cuerpo">${svgCuerpo(zh, false, (m, v) => 'mz' + zonaHoyZ(v, m), m => on('elegirMusculo', m))}` +
     html`${svgCuerpo(zh, true, (m, v) => 'mz' + zonaHoyZ(v, m), m => on('elegirMusculo', m))}</div>` +
     html`<div class="leyenda">${['Sin trabajar', 'Empezado', 'Cubierto hoy', 'Mucho para un día'].map((t, i) => html`<span><i style="background:${col[i]}${i === 0 ? ';opacity:.4' : ''}"></i>${t}</span>`)}</div>` +
-    html`<div class="muted" style="font-size:12.5px;margin-top:8px">Solo cuenta lo de hoy. Toca una zona para ver opciones y añadirla a tu sesión.</div></div>`;
+    html`<div class="muted" style="font-size:12.5px;margin-top:8px">Solo cuenta lo de hoy. Toca una zona para ver opciones y añadirla a tu sesión.</div>` +
+    relojEnMusculos() + '</div>';
   if (FECHA) return ($('vMusculos').innerHTML = h + html`<div class="tip">Estás registrando otro día; este mapa es solo para la sesión de hoy.</div>`);
   if (faltan.length) {
     h += html`<h2>Te falta hoy · ${g}</h2><div class="card">${faltan.map(m => {

@@ -6,11 +6,11 @@ Actualizado: 02/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 
 | Pieza | Dónde | Estado |
 |---|---|---|
-| App Gym (PWA) | repo público `MartinRTX/Gym`, Pages en https://martinrtx.github.io/Gym/ | **v10.7** (26/11): animaciones mejoradas (goblet, femoral sentado, remo en máquina, granjero, aperturas, ritmo); **v10.8 publicada** (26/11): orden del código (tipos, ALMACEN, archivos partidos), nada visible |
+| App Gym (PWA) | repo público `MartinRTX/Gym`, Pages en https://martinrtx.github.io/Gym/ | **v11.0 publicada** (02/12): Reloj en vez del chat, sin brincos, traspaso en pareja; **v11.1**: agente del reloj y fuerza con el reloj |
 | Rama de trabajo | `claude/fitness-app-visual-design-x9iz7n` | Publicar = adelantar `main` a esta rama, **solo cuando Martin diga "publica"** |
 | APK Gym | carpeta `apk/` (Capacitor, carga la URL de Pages) | Compilación 21, firma verificada por el workflow |
-| Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.0** (11/11): pruebas del servidor, acción `panel`, límite de intentos y `_nutricion` |
-| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | v10.9 publicada; **v11.0 (rama de trabajo, sin publicar)**: pestaña Reloj abajo a la derecha y carreras a Trote |
+| Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.1** (02/12): acción `relojIA` (la IA lee el día del reloj, 12 al día) y `resumen.fuerzaDias` (cada sesión de fuerza de 35 días: grupo, series, hora y zonas); 9.0: pruebas del servidor, `panel`, límite de intentos |
+| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | v11.0 publicada (pestaña Reloj y carreras a Trote); **v11.1**: agente «Cómo vas», qué es cada dato, IA del día y sesión de fuerza empatada con el reloj |
 | Panel | repo público `MartinRTX/Panel` (Pages /Panel/, APK propia) | **1.8 publicada** (11/11): Gym en una llamada (`panel`) e identificador del celular |
 
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
@@ -41,7 +41,33 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
-## v11.0 (02/12, en la rama, sin publicar): Reloj en vez de Coach, sin brincos, traspaso en pareja
+## v11.1 (02/12): el agente del reloj y tus músculos con lo que midió el reloj
+
+Lo pidió Martin: "un agente que lea las gráficas del día que esté revisando o de ese mismo día y me diga cómo voy o qué me
+recomienda, en los datos que desconozco". Y "el modo de los músculos… hacer un match con lo de la app a lo que registra el reloj"
+(eligió: **la app manda en los músculos y el reloj suma**; Garmin.gs no cambia).
+- **«Cómo vas»** (garmin.js, `lecturaReloj`): justo debajo de los 4 datos, lee el día que estás viendo (‹ ›) contra tu promedio de
+  30 días: HRV (−10 % o más es mala señal), sueño (< 6 h mal, ≥ 7 h bien), FC en reposo (+4 ppm mal), Body Battery (< 50 mal,
+  ≥ 75 bien), estrés > 50, pasos y la carga de tu sesión de fuerza contra tus otras. Con 2 señales malas de recuperación: «Ve
+  suave»; sin malas y alguna buena: «Bien». **Qué te recomiendo** (hoy): lo que toca en el gym con esa recuperación (mismo peso y
+  2–3 en reserva / normal / buscar +1 rep), dormir 30 min antes, los pasos que faltan en minutos, respirar si el estrés va alto.
+  En un día pasado: «Lo que deja ese día» (cómo amaneció tu HRV al día siguiente y lo que midió el reloj de tu sesión).
+- **Qué es cada dato** (`queEs`, `G_INFO`): se toca el nombre de cualquier dato (los 4 de arriba, cada renglón, las etapas del
+  sueño, la gráfica, el «¿Qué es?» de cada punto) y sale qué mide, tu número contra tu promedio y rango de 30 días, qué es bueno
+  y cómo mejorarlo, con «Ver 30 días».
+- **IA a fondo** (script 9.1, `relojIA`): botón «✨ Que la IA lo analice a fondo». Le manda el día con el promedio de 30 días y los
+  últimos 7 de cada dato, tu sesión de la app y la del reloj, tus trotes de la semana y lo que ya dijo «Cómo vas» (para no
+  repetirlo); con tu perfil y tu memoria. Contesta título, resumen, 2–4 puntos, qué hacer y «Aprende» (un dato explicado).
+  Se guarda por día en el celular (`gym_reloj_ia`, 14 días): volver a ese día no gasta otra consulta. Tope: 12 al día.
+- **Tu sesión de fuerza** (`sesionFuerzaReloj`): los músculos salen de lo que anotaste (mapa chico, grupo, ejercicios, series y
+  hora; de `resumen.fuerzaDias` o de la sesión de hoy en el celular) y el reloj suma minutos, pulso prom/máx, kcal, carga y
+  efecto, con la carga contra tus sesiones de fuerza de 30 días. Se empata por día (y si hay dos, la más cercana a la hora en que
+  empezaste); ya no se repite en «Actividades del día». Sin grabarla en el reloj, te dice que inicies «Fuerza» en tu Garmin.
+  En **Músculos de hoy** sale «Tu reloj midió esta sesión» (te lleva al Reloj).
+- Pruebas: `tests/e2e/reloj-v111.prueba.js` (25) y 2 del servidor en Gym-script (`relojIA` con una IA de mentira y su tope;
+  `fuerzaDias`).
+
+## v11.0 (02/12, publicada): Reloj en vez de Coach, sin brincos, traspaso en pareja
 
 Lo pidió Martin: "solo uso comida y ejercicio", el chat nunca lo usó, la pantalla brincaba al anotar y el trote nunca lo anota.
 - **Chat con el coach: fuera** (`coach.js` borrado; la plática vieja se borra del celular al abrir). Se quedan: el foco del día
