@@ -35,6 +35,7 @@
     "progreso.js",
     "maquina.js",
     "ruta.js",
+    "garmin.js",
     "ajustes.js",
     "inicio.js"
   ]

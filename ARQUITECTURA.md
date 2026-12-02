@@ -37,6 +37,7 @@ eso hay revisiones que cuidan nombres repetidos, mal escritos y de más (abajo).
 | `progreso.js` | progreso 1/3: ritmo de peso, mapa muscular, fotos y gráficas |
 | `maquina.js` | progreso 2/3: foto de una máquina → qué ejercicio es |
 | `ruta.js` | progreso 3/3: ruta de hoy, descarga anticipada, quién hace qué en pareja, músculos de hoy |
+| `garmin.js` | Progreso › Reloj: datos del reloj desde la hoja "Garmin 2026" (`script/Garmin.gs`, Personal API oficial, solo lectura) |
 | `ajustes.js` | bienvenida, ajustes y diagnóstico |
 | `inicio.js` | botones sueltos y arranque (va al último) |
 
@@ -58,8 +59,8 @@ Para ver quién usa a quién: `NODE_PATH=/opt/node-tools/node_modules node herra
 |---|---|
 | `node herramientas/revisar.js` | sintaxis; nombres repetidos entre archivos; versión de app = service worker; el service worker guarda todo; solo `LS` toca localStorage y toda clave está en `ALMACEN`; todo el HTML con la plantilla; `tsconfig.json` con los mismos archivos que `index.html` |
 | `npx -y -p typescript@6.0.2 tsc -p tsconfig.json` | **revisión de tipos de toda la app**: nombres mal escritos entre archivos, llamadas con argumentos de más. TypeScript solo revisa; la app sigue siendo JavaScript |
-| `node --test tests/*.test.js` | motor, nutrición, service worker, animaciones (91) |
-| `node tests/e2e/correr.js` | la app en Chromium con la hoja simulada (347 casos) |
+| `node --test tests/*.test.js` | motor, nutrición, service worker, animaciones, script de Garmin (97) |
+| `node tests/e2e/correr.js` | la app en Chromium con la hoja simulada (363 casos) |
 
 A mano, antes de mover código: `NODE_PATH=/opt/node-tools/node_modules node herramientas/comparar-pantallas.js [ref]`
 corre las pruebas de pantalla contra la versión de antes y contra la tuya y enseña cualquier cosa que se pinte distinto.

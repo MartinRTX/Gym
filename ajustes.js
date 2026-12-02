@@ -118,6 +118,8 @@ function abrirAjustes() {
     html`<input type="date" id="carFecha" aria-label="Fecha de la carrera" min="${hoy()}" value="${c ? c.fecha : ''}">` +
     html`<div class="pills c-red" style="display:grid;grid-template-columns:repeat(4,1fr);margin:0">${[5, 10, 21].map(k => html`<button class="${c && c.km === k ? 'on' : ''}" ${on('guardarCarrera', k)}>${k} km</button>`)}` +
     html`<button ${on('guardarCarrera', 0)}>Ninguna</button></div></div>` +
+    tarjeta('opt tarj', AIC.reloj, 'cyan', 'Reloj Garmin', garminListo() ? 'Conectado: sueño, HRV, Body Battery y actividades en Progreso › Reloj' : 'Tus datos del reloj (solo lectura) desde tu hoja "Garmin 2026"',
+      html`<button class="btn ghost sm" ${on('abrirGarmin')}>${garminListo() ? 'Cambiar' : 'Conectar'}</button>`) +
     tarjeta('opt tarj', AIC.nube, 'ok', 'Respaldo', 'Descarga lo que tiene la app en este celular', html`<button class="btn sm verde" ${on('descargarRespaldo')}>⬇ Descargar</button>`) +
     tarjeta('opt tarj', AIC.cerebro, 'acc', 'Lo que falló',
       fallas ? fallas + ' aviso' + (fallas === 1 ? '' : 's') + ' guardado' + (fallas === 1 ? '' : 's') + ' en este celular' : 'Nada falló últimamente',

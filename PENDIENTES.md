@@ -10,6 +10,7 @@ Actualizado: 26/11/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 | Rama de trabajo | `claude/fitness-app-visual-design-x9iz7n` | Publicar = adelantar `main` a esta rama, **solo cuando Martin diga "publica"** |
 | APK Gym | carpeta `apk/` (Capacitor, carga la URL de Pages) | Compilación 21, firma verificada por el workflow |
 | Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.0** (11/11): pruebas del servidor, acción `panel`, límite de intentos y `_nutricion` |
+| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | **v10.9 en la rama `claude/reloj-garmin`**, sin publicar |
 | Panel | repo público `MartinRTX/Panel` (Pages /Panel/, APK propia) | **1.8 publicada** (11/11): Gym en una llamada (`panel`) e identificador del celular |
 
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).

@@ -1,0 +1,412 @@
+/**
+ * Garmin 2026 – Garmin.gs: baja tus datos del reloj con la Personal API OFICIAL de Garmin y los guarda en esta hoja.
+ *
+ * Va en el Apps Script de la hoja "Garmin 2026" (Extensiones › Apps Script), NO en el de Gym.
+ * No lleva ninguna clave escrita: tu Personal API key y la clave de la app se guardan con el menú
+ * Garmin › Configurar (quedan en las propiedades del script, nunca en el código).
+ *
+ * Qué hace:
+ *  - Cambia tu key por un token (dura 24 h) y lo renueva solo.
+ *  - Cada 4 horas trae los últimos 7 días (la primera vez, 90) de: resumen diario, sueño, HRV, Body Battery,
+ *    estrés, pasos, VO2 max, peso y actividades. Solo LEE: no puede cambiar nada en tu cuenta de Garmin.
+ *  - Escribe en las pestañas Diario y Actividades (un renglón por día y por actividad; si ya existe, lo actualiza).
+ *  - Guarda en "Crudo" lo último que contestó Garmin por servicio, para revisar si algún dato no llega.
+ *  - Contesta a la app Gym (doPost, con la clave) con lo de los últimos 90 días.
+ *
+ * Endpoints: los del cliente oficial de Garmin (github.com/garmin/connect-personal-api-python).
+ */
+const GARMIN_SCRIPT_VERSION = '1.0';
+const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
+const GARMIN_TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
+const DIAS_INICIALES = 90;     // la primera vez
+const DIAS_NORMALES = 7;       // cada vez (por si el reloj sincroniza tarde)
+const TRAMO = 28;              // días por llamada en los servicios por rango
+const CADA_HORAS = 4;
+
+/* ---------- Columnas de la pestaña Diario (k = nombre corto que recibe la app) ----------
+   s: servicios donde buscar el dato, en orden; c: nombres posibles del dato en la respuesta de Garmin
+   (con punto = ruta, p. ej. sleepScores.overall.value); f: conversión. */
+const H = v => v === null ? null : Math.round(v / 360) / 10;            // segundos → horas con 1 decimal
+const COLUMNAS = [
+  { k: 'f', t: 'Fecha' },
+  { k: 'pasos', t: 'Pasos', s: ['pasos', 'resumen'], c: ['totalSteps'] },
+  { k: 'fcr', t: 'FC reposo', s: ['resumen', 'hrv'], c: ['restingHeartRate', 'restingHeartRateValue'] },
+  { k: 'fcm', t: 'FC máx', s: ['resumen'], c: ['maxHeartRate'] },
+  { k: 'estres', t: 'Estrés promedio', s: ['resumen', 'estres'], c: ['averageStressLevel', 'overallStressLevel', 'avgStressLevel'] },
+  { k: 'bbmax', t: 'Body Battery máx', s: ['resumen', 'bb'], c: ['bodyBatteryHighestValue', 'bodyBatteryMax', 'highest'] },
+  { k: 'bbmin', t: 'Body Battery mín', s: ['resumen', 'bb'], c: ['bodyBatteryLowestValue', 'bodyBatteryMin', 'lowest'] },
+  { k: 'bbc', t: 'Body Battery cargado', s: ['resumen', 'bb'], c: ['bodyBatteryChargedValue', 'charged'] },
+  { k: 'bbg', t: 'Body Battery gastado', s: ['resumen', 'bb'], c: ['bodyBatteryDrainedValue', 'drained'] },
+  { k: 'sueno', t: 'Sueño (h)', s: ['sueno', 'resumen'], c: ['sleepTimeSeconds', 'sleepingSeconds'], f: H },
+  { k: 'prof', t: 'Sueño profundo (h)', s: ['sueno'], c: ['deepSleepSeconds'], f: H },
+  { k: 'lig', t: 'Sueño ligero (h)', s: ['sueno'], c: ['lightSleepSeconds'], f: H },
+  { k: 'rem', t: 'Sueño REM (h)', s: ['sueno'], c: ['remSleepSeconds'], f: H },
+  { k: 'desp', t: 'Despierto (h)', s: ['sueno'], c: ['awakeSleepSeconds'], f: H },
+  { k: 'psueno', t: 'Puntaje de sueño', s: ['sueno'], c: ['sleepScores.overall.value', 'overallSleepScore.value', 'overallSleepScore', 'sleepScore'] },
+  { k: 'hrv', t: 'HRV noche (ms)', s: ['hrv'], c: ['lastNightAvg', 'hrvLastNightAverage'] },
+  { k: 'hrvs', t: 'HRV semana (ms)', s: ['hrv'], c: ['weeklyAvg', 'hrvWeeklyAverage'] },
+  { k: 'hrve', t: 'Estado HRV', s: ['hrv'], c: ['status', 'hrvStatus'], texto: true },
+  { k: 'vo2', t: 'VO2 max', s: ['vo2'], c: ['vo2MaxPreciseValue', 'vo2MaxValue'] },
+  { k: 'peso', t: 'Peso (kg)', s: ['peso'], c: ['weight'], f: v => v === null ? null : Math.round((v > 1000 ? v / 1000 : v) * 10) / 10 },
+  { k: 'kcala', t: 'Kcal activas', s: ['resumen'], c: ['activeKilocalories'] },
+  { k: 'kcalt', t: 'Kcal totales', s: ['resumen'], c: ['totalKilocalories'] },
+  { k: 'mint', t: 'Minutos intensos', s: ['resumen'], c: ['moderateIntensityMinutes', 'vigorousIntensityMinutes'], suma: [1, 2] },
+  { k: 'pisos', t: 'Pisos', s: ['resumen'], c: ['floorsAscended'] },
+  { k: 'act', t: 'Actualizado' }
+];
+const COL_ACT = ['ID', 'Fecha', 'Hora', 'Tipo', 'Nombre', 'Distancia (km)', 'Duración (min)', 'Ritmo (min/km)', 'FC promedio', 'FC máx',
+  'Kcal', 'Efecto aeróbico', 'Efecto anaeróbico', 'Carga', 'Desnivel (m)', 'Cadencia (ppm)'];
+
+/* ---------- Servicios de la Personal API (rangos inclusivos de fechas AAAA-MM-DD) ---------- */
+const SERVICIOS = {
+  resumen: (a, b) => ['/usersummary-service/v2/dailysummaries', { startDate: a, endDate: b }],
+  sueno: (a, b) => ['/sleep-service/sleep/dailySleepSummariesByDate', { startDate: a, endDate: b }],
+  hrv: (a, b) => ['/hrv-service/hrv/daily/' + a + '/' + b],
+  bb: (a, b) => ['/wellness-service/wellness/bodyBattery/reports/daily', { startDate: a, endDate: b }],
+  estres: (a, b) => ['/usersummary-service/stats/stress/daily/' + a + '/' + b],
+  pasos: (a, b) => ['/usersummary-service/stats/steps/daily/' + a + '/' + b],
+  vo2: (a, b) => ['/metrics-service/metrics/maxmet/daily/' + a + '/' + b],
+  peso: (a, b) => ['/weight-service/weight/range/' + a + '/' + b, { includeAll: 'true' }]
+};
+
+/* ===================== Menú de la hoja ===================== */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Garmin')
+    .addItem('1. Configurar (pegar key y clave)', 'configurar')
+    .addItem('2. Activar sincronización automática', 'activarAutomatico')
+    .addSeparator()
+    .addItem('Sincronizar ahora', 'sincronizarAhora')
+    .addItem('Probar conexión', 'probarConexion')
+    .addToUi();
+}
+function configurar() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  const r1 = ui.prompt('Tu Personal API key de Garmin', 'Pégala aquí. Se guarda en las propiedades de este script (no en la hoja). ' +
+    'Si ya la habías puesto y no quieres cambiarla, deja vacío.', ui.ButtonSet.OK_CANCEL);
+  if (r1.getSelectedButton() !== ui.Button.OK) return;
+  const key = r1.getResponseText().trim();
+  if (key) { props.setProperty('GARMIN_API_KEY', key); props.deleteProperty('GARMIN_TOKEN'); props.deleteProperty('GARMIN_TOKEN_EXP'); }
+  const r2 = ui.prompt('Clave para la app Gym', 'Inventa una clave (mínimo 8 caracteres). La vas a escribir una vez en la app, en Ajustes › Reloj Garmin. ' +
+    'Deja vacío para no cambiarla.', ui.ButtonSet.OK_CANCEL);
+  if (r2.getSelectedButton() === ui.Button.OK && r2.getResponseText().trim()) {
+    const c = r2.getResponseText().trim();
+    if (c.length < 8) { ui.alert('La clave debe tener al menos 8 caracteres. Vuelve a Garmin › Configurar.'); return; }
+    props.setProperty('CLAVE', c);
+  }
+  ui.alert('Listo. Ahora usa Garmin › Probar conexión.');
+}
+function probarConexion() {
+  const ui = SpreadsheetApp.getUi();
+  try { token_(true); ui.alert('✓ Garmin aceptó tu key. Sigue con Garmin › Activar sincronización automática.'); }
+  catch (e) { ui.alert('No se pudo: ' + e.message); }
+}
+function activarAutomatico() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sincronizarAuto').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('sincronizarAuto').timeBased().everyHours(CADA_HORAS).create();
+  const r = sincronizar_();
+  SpreadsheetApp.getUi().alert('Sincronización automática activada (cada ' + CADA_HORAS + ' horas).\n\n' + r.texto);
+}
+function sincronizarAhora() { SpreadsheetApp.getUi().alert(sincronizar_().texto); }
+function sincronizarAuto() { sincronizar_(); }
+
+/* ===================== Token ===================== */
+function token_(forzar) {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('GARMIN_API_KEY');
+  if (!key) throw new Error('Falta tu Personal API key: usa Garmin › Configurar.');
+  const t = props.getProperty('GARMIN_TOKEN'), exp = Number(props.getProperty('GARMIN_TOKEN_EXP') || 0);
+  if (!forzar && t && exp - Date.now() / 1000 > 3600) return t;
+  const r = UrlFetchApp.fetch(GARMIN_BASE + GARMIN_TOKEN_PATH, { method: 'post', muteHttpExceptions: true,
+    headers: { Accept: '*/*', Authorization: 'ApiKey ' + key } });
+  const code = r.getResponseCode();
+  if (code === 401 || code === 403) throw new Error('Garmin no aceptó tu key (' + code + '): pudo caducar o la borraste. Crea otra en Garmin Connect › Configuración › Personal API Key y pégala en Garmin › Configurar.');
+  if (code === 429) throw new Error('Garmin pidió esperar (429). Se vuelve a intentar sola en la siguiente vuelta.');
+  if (code < 200 || code >= 300) throw new Error('Garmin contestó ' + code + ' al pedir el token.');
+  const nuevo = r.getContentText().trim();
+  props.setProperty('GARMIN_TOKEN', nuevo);
+  props.setProperty('GARMIN_TOKEN_EXP', String(expiraJwt_(nuevo)));
+  return nuevo;
+}
+function expiraJwt_(jwt) {
+  try {
+    const p = jwt.split('.')[1];
+    const json = Utilities.newBlob(Utilities.base64DecodeWebSafe(p + '==='.slice((p.length + 3) % 4))).getDataAsString();
+    return Number(JSON.parse(json).exp) || 0;
+  } catch (e) { return Date.now() / 1000 + 20 * 3600; }   // si no se entiende, se pide otro en 20 h
+}
+
+/* ===================== Llamadas ===================== */
+function urlCon_(ruta, params) {
+  const q = params ? Object.keys(params).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(params[k])).join('&') : '';
+  return GARMIN_BASE + ruta + (q ? '?' + q : '');
+}
+// GET con el token; si caducó (401), uno nuevo y otra vez. Devuelve { code, json }
+function garminGet_(ruta, params) {
+  let t = token_(false), r;
+  for (let intento = 0; intento < 2; intento++) {
+    r = UrlFetchApp.fetch(urlCon_(ruta, params), { muteHttpExceptions: true, headers: { Accept: 'application/json', Authorization: 'Bearer ' + t } });
+    if (r.getResponseCode() !== 401) break;
+    t = token_(true);
+  }
+  const code = r.getResponseCode(), txt = r.getContentText();
+  let json = null;
+  if (code >= 200 && code < 300 && txt) { try { json = JSON.parse(txt); } catch (e) { json = null; } }
+  return { code: code, json: json, txt: txt };
+}
+
+/* ===================== Sincronizar ===================== */
+function sincronizar_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, texto: 'Ya hay una sincronización corriendo.' };
+  const tz = zona_(), estado = {}, crudo = {};
+  try {
+    const hoyK = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    const existentes = leerDiario_();
+    const dias = Object.keys(existentes).length < 2 ? DIAS_INICIALES : DIAS_NORMALES;
+    const desde = sumarDias_(hoyK, -(dias - 1));
+    const porServicio = {};
+    Object.keys(SERVICIOS).forEach(s => {
+      porServicio[s] = {};
+      tramos_(desde, hoyK).forEach(tr => {
+        const pr = SERVICIOS[s](tr[0], tr[1]), r = garminGet_(pr[0], pr[1]);
+        estado[s] = r.code;
+        if (r.code === 429) throw new Error('Garmin pidió esperar (429) en ' + s + '. Se intenta otra vez en la siguiente vuelta.');
+        crudo[s] = [s, tr[0], tr[1], (r.txt || '').slice(0, 45000)];
+        if (r.json !== null) {
+          const m = porFecha_(r.json, tz);
+          Object.keys(m).forEach(k => { porServicio[s][k] = (porServicio[s][k] || []).concat(m[k]); });
+        }
+      });
+    });
+    // Actividades
+    const ra = garminGet_('/activitylist-service/activities/search/activities', { start: 0, limit: 100, startDate: desde, endDate: hoyK });
+    estado.actividades = ra.code;
+    crudo.actividades = ['actividades', desde, hoyK, (ra.txt || '').slice(0, 45000)];
+    const nAct = ra.json !== null ? guardarActividades_(listaActividades_(ra.json), tz) : 0;
+
+    const filas = armarDias_(porServicio, existentes, tz);
+    escribirDiario_(filas);
+    escribirCrudo_(crudo, tz);
+    const malos = Object.keys(estado).filter(s => !(estado[s] >= 200 && estado[s] < 300));
+    const texto = '✓ ' + Object.keys(filas).length + ' días en Diario y ' + nAct + ' actividades revisadas (desde ' + desde + ').' +
+      (malos.length ? '\nNo contestaron bien: ' + malos.map(s => s + ' (' + estado[s] + ')').join(', ') : '');
+    escribirEstado_(true, texto, estado, tz);
+    return { ok: true, texto: texto };
+  } catch (e) {
+    escribirCrudo_(crudo, tz);
+    escribirEstado_(false, e.message, estado, tz);
+    return { ok: false, texto: 'No se pudo: ' + e.message };
+  } finally { lock.releaseLock(); }
+}
+function tramos_(desde, hasta) {
+  const out = [];
+  let a = desde;
+  while (a <= hasta) { const b = sumarDias_(a, TRAMO - 1); out.push([a, b < hasta ? b : hasta]); a = sumarDias_(a, TRAMO); }
+  return out;
+}
+
+/* ===================== Entender las respuestas (funciones puras: se prueban fuera de Google) ===================== */
+const CLAVES_FECHA = ['calendarDate', 'calendarDateLocal', 'summaryDate', 'sleepDate', 'date', 'startDate', 'statisticsStartDate'];
+// Junta los objetos de la respuesta por día: { '2026-12-01': [obj, obj…] }
+function porFecha_(json, tz) {
+  const out = {};
+  (function visitar(o) {
+    if (Array.isArray(o)) { o.forEach(visitar); return; }
+    if (!o || typeof o !== 'object') return;
+    // Un objeto con fecha propia, o cuyos hijos directos con fecha son todos del mismo día ({ dailySleepDTO: {calendarDate…}, sleepScores… })
+    const k = fechaDe_(o, tz) || fechaDeHijos_(o, tz);
+    if (k) { (out[k] = out[k] || []).push(o); return; }
+    Object.keys(o).forEach(x => visitar(o[x]));
+  })(json);
+  return out;
+}
+function fechaDe_(o, tz) {
+  for (let i = 0; i < CLAVES_FECHA.length; i++) {
+    const v = o[CLAVES_FECHA[i]];
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+    if (typeof v === 'number' && v > 1e12 && CLAVES_FECHA[i] === 'date') return Utilities.formatDate(new Date(v), tz, 'yyyy-MM-dd');
+  }
+  return null;
+}
+function fechaDeHijos_(o, tz) {
+  const fechas = {};
+  Object.keys(o).forEach(x => { const h = o[x]; if (h && typeof h === 'object' && !Array.isArray(h)) { const f = fechaDe_(h, tz); if (f) fechas[f] = true; } });
+  const l = Object.keys(fechas);
+  return l.length === 1 ? l[0] : null;
+}
+// Primer valor con ese nombre en cualquier nivel (o ruta con puntos)
+function buscar_(o, nombre) {
+  const partes = nombre.split('.');
+  let base = hallar_(o, partes[0]);
+  for (let i = 1; i < partes.length && base !== undefined; i++) base = base && typeof base === 'object' ? base[partes[i]] : undefined;
+  return base;
+}
+function hallar_(o, k) {
+  if (!o || typeof o !== 'object') return undefined;
+  if (!Array.isArray(o) && Object.prototype.hasOwnProperty.call(o, k) && o[k] !== null) return o[k];
+  const hijos = Array.isArray(o) ? o : Object.keys(o).map(x => o[x]);
+  for (let i = 0; i < hijos.length; i++) { const v = hallar_(hijos[i], k); if (v !== undefined) return v; }
+  return undefined;
+}
+function valorColumna_(col, objsPorServicio) {
+  for (let i = 0; i < col.s.length; i++) {
+    const objs = objsPorServicio[col.s[i]] || [];
+    if (!objs.length) continue;
+    if (col.suma) {
+      let total = null;
+      col.c.forEach((c, j) => { const v = buscar_(objs, c); if (typeof v === 'number') total = (total || 0) + v * col.suma[j]; });
+      if (total !== null) return total;
+      continue;
+    }
+    for (let j = 0; j < col.c.length; j++) {
+      const v = buscar_(objs, col.c[j]);
+      if (col.texto && typeof v === 'string' && v) return v;
+      if (typeof v === 'number' && isFinite(v)) return col.f ? col.f(v) : Math.round(v * 10) / 10;
+    }
+  }
+  return null;
+}
+// Une lo que ya había con lo nuevo: lo nuevo manda, pero un dato vacío no borra uno que ya estaba
+function armarDias_(porServicio, existentes, tz) {
+  const dias = Object.assign({}, existentes), ahora = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
+  const fechas = {};
+  Object.keys(porServicio).forEach(s => Object.keys(porServicio[s]).forEach(k => { fechas[k] = true; }));
+  Object.keys(fechas).forEach(k => {
+    const objs = {};
+    Object.keys(porServicio).forEach(s => { objs[s] = porServicio[s][k] || []; });
+    const fila = Object.assign({}, dias[k] || {}, { f: k });
+    let algo = false;
+    COLUMNAS.forEach(col => {
+      if (!col.s) return;
+      const v = valorColumna_(col, objs);
+      if (v !== null) { fila[col.k] = v; algo = true; }
+    });
+    if (algo) { fila.act = ahora; dias[k] = fila; }
+  });
+  return dias;
+}
+function listaActividades_(json) {
+  if (Array.isArray(json)) return json.filter(a => a && a.activityId);
+  let lista = [];
+  (function visitar(o) {
+    if (lista.length || !o || typeof o !== 'object') return;
+    if (Array.isArray(o) && o.some(a => a && a.activityId)) { lista = o.filter(a => a && a.activityId); return; }
+    (Array.isArray(o) ? o : Object.keys(o).map(k => o[k])).forEach(visitar);
+  })(json);
+  return lista;
+}
+function filaActividad_(a) {
+  const n = v => typeof v === 'number' && isFinite(v) ? v : null, r1 = v => v === null ? '' : Math.round(v * 10) / 10;
+  const ini = String(a.startTimeLocal || a.startTimeGMT || ''), km = n(a.distance) !== null ? a.distance / 1000 : null;
+  const min = n(a.duration) !== null ? a.duration / 60 : (n(a.movingDuration) !== null ? a.movingDuration / 60 : null);
+  const tipo = (a.activityType && (a.activityType.typeKey || a.activityType.key)) || a.activityTypeKey || '';
+  let ritmo = '';
+  if (km && km > 0.2 && min && /run|walk|hik|trail|treadmill/i.test(tipo)) {
+    const p = min / km, m = Math.floor(p), s = Math.round((p - m) * 60);
+    ritmo = m + ':' + String(s === 60 ? 59 : s).padStart(2, '0');
+  }
+  const cad = n(a.averageRunningCadenceInStepsPerMinute) !== null ? a.averageRunningCadenceInStepsPerMinute : n(a.averageCadence);
+  return [String(a.activityId), ini.slice(0, 10), ini.slice(11, 16), tipo, a.activityName || '', km === null ? '' : Math.round(km * 100) / 100,
+    r1(min), ritmo, r1(n(a.averageHR)), r1(n(a.maxHR)), r1(n(a.calories)), r1(n(a.aerobicTrainingEffect)), r1(n(a.anaerobicTrainingEffect)),
+    r1(n(a.activityTrainingLoad)), r1(n(a.elevationGain)), r1(cad)];
+}
+
+/* ===================== Hoja ===================== */
+function hoja_(nombre, encabezados) {
+  const ss = SpreadsheetApp.getActive();
+  let h = ss.getSheetByName(nombre);
+  if (!h) h = ss.insertSheet(nombre);
+  if (encabezados && h.getLastRow() === 0) h.getRange(1, 1, 1, encabezados.length).setValues([encabezados]).setFontWeight('bold');
+  return h;
+}
+function zona_() { return SpreadsheetApp.getActive().getSpreadsheetTimeZone() || 'America/Hermosillo'; }
+function sumarDias_(k, n) { const d = new Date(k + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function textoFecha_(v, tz) { return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').slice(0, 10); }
+function leerDiario_() {
+  const h = hoja_('Diario', COLUMNAS.map(c => c.t)), tz = zona_(), out = {};
+  if (h.getLastRow() < 2) return out;
+  h.getRange(2, 1, h.getLastRow() - 1, COLUMNAS.length).getValues().forEach(r => {
+    const k = textoFecha_(r[0], tz);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    const fila = {};
+    COLUMNAS.forEach((c, i) => { fila[c.k] = r[i] === '' ? null : r[i]; });
+    fila.f = k;
+    if (fila.act instanceof Date) fila.act = Utilities.formatDate(fila.act, tz, 'yyyy-MM-dd HH:mm');
+    out[k] = fila;
+  });
+  return out;
+}
+function escribirDiario_(dias) {
+  const h = hoja_('Diario', COLUMNAS.map(c => c.t));
+  const filas = Object.keys(dias).sort().map(k => COLUMNAS.map(c => dias[k][c.k] === null || dias[k][c.k] === undefined ? '' : dias[k][c.k]));
+  if (!filas.length) return;
+  if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, COLUMNAS.length).clearContent();
+  h.getRange(2, 1, filas.length, COLUMNAS.length).setValues(filas);
+}
+function guardarActividades_(lista, tz) {
+  if (!lista.length) return 0;
+  const h = hoja_('Actividades', COL_ACT), datos = {};
+  if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, COL_ACT.length).getValues().forEach(r => {
+    if (r[0] !== '') { r[1] = textoFecha_(r[1], tz); datos[String(r[0])] = r; }
+  });
+  lista.forEach(a => { datos[String(a.activityId)] = filaActividad_(a); });
+  const filas = Object.keys(datos).map(k => datos[k]).sort((a, b) => (String(b[1]) + b[2]).localeCompare(String(a[1]) + a[2]));
+  if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, COL_ACT.length).clearContent();
+  h.getRange(2, 1, filas.length, COL_ACT.length).setNumberFormat('@').setValues(filas.map(f => f.map(String)));
+  return lista.length;
+}
+function escribirCrudo_(crudo, tz) {
+  const s = Object.keys(crudo);
+  if (!s.length) return;
+  const h = hoja_('Crudo', ['Servicio', 'Desde', 'Hasta', 'Respuesta de Garmin (recortada)', 'Cuándo']), ahora = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
+  const actual = {};
+  if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, 5).getValues().forEach(r => { if (r[0]) actual[r[0]] = r; });
+  s.forEach(k => { actual[k] = crudo[k].concat([ahora]); });
+  const filas = Object.keys(actual).sort().map(k => actual[k]);
+  h.getRange(2, 1, filas.length, 5).setNumberFormat('@').setValues(filas.map(f => f.map(String)));
+}
+function escribirEstado_(ok, detalle, estado, tz) {
+  const h = hoja_('Estado', ['Dato', 'Valor']);
+  h.getRange(1, 1, 6, 2).setValues([
+    ['Dato', 'Valor'],
+    ['Última sincronización', Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm')],
+    ['Resultado', ok ? 'Bien' : 'Error'],
+    ['Detalle', detalle],
+    ['Respuestas de Garmin', Object.keys(estado).map(s => s + ' ' + estado[s]).join(' · ')],
+    ['Versión del script', GARMIN_SCRIPT_VERSION]
+  ]);
+}
+
+/* ===================== API para la app Gym ===================== */
+// La app manda por POST (texto) { k: clave, action: 'resumen' | 'sincronizar' }
+function doPost(e) {
+  let pedido = {};
+  try { pedido = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return salida_({ ok: false, error: 'Pedido inválido' }); }
+  const cache = CacheService.getScriptCache(), fallos = Number(cache.get('fallos') || 0);
+  if (fallos >= 10) return salida_({ ok: false, error: 'Demasiadas claves equivocadas: espera 15 minutos.' });
+  const clave = PropertiesService.getScriptProperties().getProperty('CLAVE');
+  if (!clave) return salida_({ ok: false, error: 'Falta poner la clave en la hoja (Garmin › Configurar).' });
+  if (String(pedido.k || '') !== clave) { cache.put('fallos', String(fallos + 1), 900); return salida_({ ok: false, error: 'Clave incorrecta' }); }
+  try {
+    if (pedido.action === 'sincronizar') sincronizar_();
+    else if (pedido.action !== 'resumen') return salida_({ ok: false, error: 'Acción desconocida' });
+    return salida_({ ok: true, result: resumen_() });
+  } catch (x) { return salida_({ ok: false, error: x.message }); }
+}
+function doGet() { return salida_({ ok: true, result: { garmin: GARMIN_SCRIPT_VERSION, nota: 'Usa la app Gym para ver tus datos.' } }); }
+function salida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function resumen_() {
+  const tz = zona_(), dias = leerDiario_(), claves = Object.keys(dias).sort().slice(-90);
+  const ha = hoja_('Actividades', COL_ACT), act = [];
+  if (ha.getLastRow() > 1) ha.getRange(2, 1, Math.min(ha.getLastRow() - 1, 60), COL_ACT.length).getValues().forEach(r => {
+    if (r[0] === '') return;
+    const num = v => v === '' || v === null ? null : Number(v);
+    act.push({ id: String(r[0]), f: textoFecha_(r[1], tz), h: String(r[2]), tipo: String(r[3]), nom: String(r[4]), km: num(r[5]), min: num(r[6]),
+      ritmo: String(r[7] || ''), fc: num(r[8]), fcm: num(r[9]), kcal: num(r[10]), aer: num(r[11]), ana: num(r[12]), carga: num(r[13]) });
+  });
+  const he = hoja_('Estado', ['Dato', 'Valor']), est = {};
+  if (he.getLastRow() > 1) he.getRange(2, 1, he.getLastRow() - 1, 2).getValues().forEach(r => { est[r[0]] = r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd HH:mm') : r[1]; });
+  return { version: GARMIN_SCRIPT_VERSION, hoy: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
+    dias: claves.map(k => { const d = dias[k], o = {}; COLUMNAS.forEach(c => { if (d[c.k] !== null && d[c.k] !== undefined && d[c.k] !== '') o[c.k] = d[c.k]; }); return o; }),
+    actividades: act, estado: { ultima: est['Última sincronización'] || '', ok: est['Resultado'] === 'Bien', detalle: est['Detalle'] || '' } };
+}

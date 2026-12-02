@@ -49,6 +49,9 @@ const ALMACEN = {
   gym_hidrata_: 'agua antes de correr (por fecha)', gym_ayer_no_: 'no preguntar por lo de ayer (por fecha)', gym_repetido_: 'ya repetiste el día de ayer (por fecha)',
   gym_food_counts: 'cuántas veces usas cada comida (para ordenar los botones)', gym_food_meal: 'en qué comida sueles poner cada cosa', gym_alim_usados: 'alimentos del catálogo que ya usaste',
   gym_reg: 'tus registros de comida por id (para editar y deshacer)', gym_widget_ids: 'comidas del widget ya tomadas',
+  // Reloj Garmin (tu hoja "Garmin 2026"; ver garmin.js)
+  gym_garmin_api: 'URL /exec de tu hoja Garmin 2026', gym_garmin_key: 'la clave de tu hoja Garmin 2026', gym_garmin_data: 'lo último que mandó tu hoja de Garmin',
+  gym_garmin_hora: 'cuándo llegó lo último de Garmin',
   // Coach
   gym_chat: 'la plática de hoy con el coach', gym_chat_ant: 'la plática de ayer'
 };
@@ -652,7 +655,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v10.8';
+const VERSION_APP = 'v10.9';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '8.5';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

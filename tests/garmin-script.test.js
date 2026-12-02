@@ -1,0 +1,177 @@
+// script/Garmin.gs (la hoja "Garmin 2026"): se corre fuera de Google con Garmin, la hoja y Apps Script simulados.
+// Los datos son ficticios. node --test tests/*.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const CODIGO = fs.readFileSync(path.join(__dirname, '..', 'script', 'Garmin.gs'), 'utf8');
+const TZ = 'America/Hermosillo';
+
+function fmtFecha(d, tz, f) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(d).map(x => [x.type, x.value]));
+  const dia = p.year + '-' + p.month + '-' + p.day;
+  return f === 'yyyy-MM-dd' ? dia : dia + ' ' + p.hour + ':' + p.minute;
+}
+// Hoja en memoria
+function libro() {
+  const hojas = {};
+  const hoja = nombre => {
+    const celdas = [];
+    const h = {
+      _celdas: celdas,
+      getLastRow: () => celdas.length,
+      getRange: (r, c, nr, nc) => ({
+        getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((celdas[r - 1 + i] || [])[c - 1 + j] ?? ''))),
+        setValues: v => { v.forEach((fila, i) => { celdas[r - 1 + i] = celdas[r - 1 + i] || []; fila.forEach((x, j) => { celdas[r - 1 + i][c - 1 + j] = x; }); }); return h.getRange(r, c, nr, nc); },
+        clearContent: () => { for (let i = 0; i < nr; i++) if (celdas[r - 1 + i]) for (let j = 0; j < nc; j++) celdas[r - 1 + i][c - 1 + j] = ''; },
+        setFontWeight: () => h.getRange(r, c, nr, nc), setNumberFormat: () => h.getRange(r, c, nr, nc)
+      })
+    };
+    // getLastRow cuenta solo filas con algo
+    h.getLastRow = () => { let n = celdas.length; while (n > 0 && !(celdas[n - 1] || []).some(x => x !== '' && x !== undefined)) n--; return n; };
+    return h;
+  };
+  return {
+    hojas,
+    getSheetByName: n => hojas[n] || null,
+    insertSheet: n => (hojas[n] = hoja(n)),
+    getSpreadsheetTimeZone: () => TZ
+  };
+}
+// Respuestas de Garmin (forma parecida a la real; valores inventados)
+const DIA = '2026-12-01', AYER = '2026-11-30';
+const RESP = {
+  '/usersummary-service/v2/dailysummaries': { data: [
+    { calendarDate: AYER, totalSteps: 11234, restingHeartRate: 52, maxHeartRate: 171, averageStressLevel: 28, bodyBatteryHighestValue: 88, bodyBatteryLowestValue: 21,
+      bodyBatteryChargedValue: 60, bodyBatteryDrainedValue: 67, sleepingSeconds: 25200, activeKilocalories: 740, totalKilocalories: 2530,
+      moderateIntensityMinutes: 20, vigorousIntensityMinutes: 35, floorsAscended: 9 },
+    { calendarDate: DIA, totalSteps: 8000, restingHeartRate: 50 } ] },
+  '/sleep-service/sleep/dailySleepSummariesByDate': [
+    { dailySleepDTO: { calendarDate: AYER, sleepTimeSeconds: 25920, deepSleepSeconds: 5400, lightSleepSeconds: 14400, remSleepSeconds: 6120, awakeSleepSeconds: 900 },
+      sleepScores: { overall: { value: 84, qualifierKey: 'GOOD' } } } ],
+  '/hrv-service/hrv/daily/': { hrvSummaries: [ { calendarDate: AYER, lastNightAvg: 61, weeklyAvg: 58, status: 'BALANCED' }, { calendarDate: DIA, lastNightAvg: 66, weeklyAvg: 59, status: 'BALANCED' } ] },
+  '/wellness-service/wellness/bodyBattery/reports/daily': [ { date: DIA, charged: 70, drained: 15 } ],
+  '/usersummary-service/stats/stress/daily/': [ { calendarDate: DIA, values: { overallStressLevel: 24 } } ],
+  '/usersummary-service/stats/steps/daily/': [ { calendarDate: AYER, totalSteps: 11234 }, { calendarDate: DIA, totalSteps: 8100 } ],
+  '/metrics-service/metrics/maxmet/daily/': [ { generic: { calendarDate: AYER, vo2MaxPreciseValue: 51.4, vo2MaxValue: 51 } } ],
+  '/weight-service/weight/range/': { dailyWeightSummaries: [ { summaryDate: AYER, latestWeight: { calendarDate: AYER, weight: 72400 } } ] },
+  '/activitylist-service/activities/search/activities': [
+    { activityId: 900001, activityName: 'Hermosillo Running', startTimeLocal: AYER + ' 06:01:12', activityType: { typeKey: 'running' },
+      distance: 8040, duration: 2895, averageHR: 151, maxHR: 172, calories: 560, aerobicTrainingEffect: 3.4, anaerobicTrainingEffect: 1.1,
+      activityTrainingLoad: 142.6, elevationGain: 31, averageRunningCadenceInStepsPerMinute: 168.4 },
+    { activityId: 900002, activityName: 'Fuerza', startTimeLocal: DIA + ' 05:55:00', activityType: { typeKey: 'strength_training' }, duration: 4200, averageHR: 112, calories: 310 } ]
+};
+function preparar(opciones) {
+  const o = opciones || {};
+  const props = Object.assign({ GARMIN_API_KEY: 'key-de-prueba', CLAVE: 'clave-larga-123' }, o.props || {});
+  const llamadas = [], ss = libro(), cache = {};
+  const jwt = 'x.' + Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 86400 })).toString('base64url') + '.y';
+  let tokens = 0;
+  const ctx = {
+    Utilities: {
+      formatDate: fmtFecha,
+      base64DecodeWebSafe: s => Array.from(Buffer.from(s.replace(/=+$/, ''), 'base64url')),
+      newBlob: b => ({ getDataAsString: () => Buffer.from(b).toString('utf8') })
+    },
+    UrlFetchApp: {
+      fetch: (url, op) => {
+        llamadas.push({ url: url, op: op });
+        const resp = (code, cuerpo) => ({ getResponseCode: () => code, getContentText: () => typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) });
+        if (url.includes('/personalapitoken-service/')) {
+          tokens++;
+          if (o.keyMala) return resp(401, 'no');
+          return resp(200, jwt + '\n');
+        }
+        if (o.caducado && op.headers.Authorization === 'Bearer viejo') return resp(401, '');
+        const ruta = url.replace('https://personal.connectapi.garmin.com', '');
+        const k = Object.keys(RESP).find(p => ruta.startsWith(p));
+        return k ? resp(200, RESP[k]) : resp(404, 'no existe');
+      }
+    },
+    SpreadsheetApp: { getActive: () => ss, getUi: () => { throw new Error('sin UI en pruebas'); } },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; } }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ texto: t, setMimeType() { return this; } }) },
+    ScriptApp: {}
+  };
+  const api = vm.runInNewContext(CODIGO + '\n;({ sincronizar_, doPost, resumen_, porFecha_, filaActividad_, token_ })', ctx);
+  return { api, ss, props, llamadas, tokens: () => tokens };
+}
+const json = x => JSON.parse(JSON.stringify(x));
+
+test('Garmin.gs: sincroniza y llena Diario con los datos de cada servicio', () => {
+  const { api, ss, llamadas } = preparar();
+  const r = api.sincronizar_();
+  assert.ok(r.ok, r.texto);
+  // primera vez: 90 días en tramos de 28 → 4 llamadas por servicio
+  assert.strictEqual(llamadas.filter(l => l.url.includes('/hrv-service/')).length, 4);
+  assert.match(llamadas.find(l => l.url.includes('dailysummaries')).op.headers.Authorization, /^Bearer x\./);
+  const res = json(api.resumen_());
+  const ayer = res.dias.find(d => d.f === AYER), hoy = res.dias.find(d => d.f === DIA);
+  assert.deepStrictEqual(
+    { pasos: ayer.pasos, fcr: ayer.fcr, fcm: ayer.fcm, estres: ayer.estres, bbmax: ayer.bbmax, bbmin: ayer.bbmin, sueno: ayer.sueno, prof: ayer.prof,
+      rem: ayer.rem, psueno: ayer.psueno, hrv: ayer.hrv, hrvs: ayer.hrvs, hrve: ayer.hrve, vo2: ayer.vo2, peso: ayer.peso, mint: ayer.mint, kcala: ayer.kcala },
+    { pasos: 11234, fcr: 52, fcm: 171, estres: 28, bbmax: 88, bbmin: 21, sueno: 7.2, prof: 1.5, rem: 1.7, psueno: 84, hrv: 61, hrvs: 58, hrve: 'BALANCED',
+      vo2: 51.4, peso: 72.4, mint: 90, kcala: 740 });
+  // los pasos del servicio de pasos mandan sobre el resumen; el estrés del día llega del servicio de estrés; Body Battery de su reporte
+  assert.strictEqual(hoy.pasos, 8100);
+  assert.strictEqual(hoy.estres, 24);
+  assert.strictEqual(hoy.bbc, 70);
+  assert.strictEqual(hoy.hrv, 66);
+  assert.ok(ss.getSheetByName('Crudo').getLastRow() >= 9, 'guarda lo que contestó Garmin por servicio');
+  assert.strictEqual(res.estado.ok, true);
+});
+
+test('Garmin.gs: actividades con ritmo solo cuando es carrera', () => {
+  const { api } = preparar();
+  api.sincronizar_();
+  const act = json(api.resumen_().actividades);
+  assert.strictEqual(act[0].id, '900002', 'la más reciente primero');
+  const corrida = act.find(a => a.id === '900001');
+  assert.deepStrictEqual([corrida.km, corrida.min, corrida.ritmo, corrida.fc, corrida.carga, corrida.tipo], [8.04, 48.3, '6:00', 151, 142.6, 'running']);
+  assert.strictEqual(act[0].ritmo, '');
+});
+
+test('Garmin.gs: una segunda vuelta solo pide 7 días y no borra lo que ya estaba', () => {
+  const { api, llamadas } = preparar();
+  api.sincronizar_();
+  const antes = llamadas.length;
+  api.sincronizar_();
+  const nuevas = llamadas.slice(antes).filter(l => l.url.includes('/hrv-service/'));
+  assert.strictEqual(nuevas.length, 1);
+  assert.strictEqual(json(api.resumen_()).dias.find(d => d.f === AYER).psueno, 84);
+});
+
+test('Garmin.gs: key caducada → error claro en Estado, sin datos inventados', () => {
+  const { api } = preparar({ keyMala: true });
+  const r = api.sincronizar_();
+  assert.strictEqual(r.ok, false);
+  assert.match(r.texto, /no aceptó tu key/);
+  const res = json(api.resumen_());
+  assert.strictEqual(res.estado.ok, false);
+  assert.strictEqual(res.dias.length, 0);
+});
+
+test('Garmin.gs: token guardado que Garmin ya no acepta → pide otro una vez', () => {
+  const t = preparar({ caducado: true, props: { GARMIN_TOKEN: 'viejo', GARMIN_TOKEN_EXP: String(Date.now() / 1000 + 50000) } });
+  const r = t.api.sincronizar_();
+  assert.ok(r.ok, r.texto);
+  assert.strictEqual(t.tokens(), 1);
+});
+
+test('Garmin.gs: la app necesita la clave; 10 errores bloquean', () => {
+  const { api } = preparar();
+  api.sincronizar_();
+  const pedir = (k, action) => JSON.parse(api.doPost({ postData: { contents: JSON.stringify({ k: k, action: action || 'resumen' }) } }).texto);
+  assert.strictEqual(pedir('mala').ok, false);
+  const bien = pedir('clave-larga-123');
+  assert.strictEqual(bien.ok, true);
+  assert.ok(bien.result.dias.length >= 2);
+  assert.strictEqual(JSON.stringify(bien).includes('key-de-prueba'), false, 'la key nunca sale');
+  for (let i = 0; i < 10; i++) pedir('mala');
+  assert.match(pedir('clave-larga-123').error, /espera 15 minutos/);
+});

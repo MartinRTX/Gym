@@ -11,8 +11,11 @@ function fmt(v, signo) {
 }
 const kpi = (v, l, d, good) => html`<div class="kpi"><div class="v num">${v}</div><div class="l">${l}</div>${d ? html`<div class="d${good ? ' good' : ''}">${d}</div>` : ''}</div>`;
 function pintarProgreso() {
-  let h = html`<div class="seg s4">${['Semana', 'Fuerza', 'Cuerpo', 'Logros'].map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
-  if (PTAB === 'Semana') h += progresoSemana();
+  const tabs = ['Semana', 'Fuerza', 'Cuerpo', 'Logros'].concat(garminListo() ? ['Reloj'] : []);
+  if (!tabs.includes(PTAB)) PTAB = 'Semana';
+  let h = html`<div class="seg s4${tabs.length > 4 ? ' s5' : ''}">${tabs.map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
+  if (PTAB === 'Reloj') h += progresoGarmin();
+  else if (PTAB === 'Semana') h += progresoSemana();
   else if (PTAB === 'Fuerza') h += tarjetaFuerza() + tarjetaMusculos(DATA.resumen.musculos || []);
   else if (PTAB === 'Logros') h += progresoLogros();
   else h += progresoCuerpo();
@@ -46,7 +49,7 @@ function progresoSemana() {
     DATA.plan && DATA.plan.sesiones
       ? kpi(DATA.plan.sesiones.filter(x => x.hecho).length + '/' + DATA.plan.sesiones.length, 'Trotes del plan', 'Semana ' + DATA.plan.semana + ' de ' + DATA.plan.total, DATA.plan.sesiones.every(x => x.hecho))
       : kpi(fmt(r.km7), 'Km trotados (7 días)', '', false)}${
-    kpi(r.protProm7 !== null ? r.protProm7 + ' g' : '—', 'Proteína promedio', 'Meta: ' + metaProt() + ' g', r.protProm7 !== null && r.protProm7 >= metaProt())}${kpisSalud()}</div>`;
+    kpi(r.protProm7 !== null ? r.protProm7 + ' g' : '—', 'Proteína promedio', 'Meta: ' + metaProt() + ' g', r.protProm7 !== null && r.protProm7 >= metaProt())}${kpisSalud()}${kpisGarmin()}</div>`;
   h += html`<a class="btn ghost block" style="display:block;text-align:center;text-decoration:none;margin-top:6px" href="${urlSegura(r.sheetUrl)}" target="_blank" rel="noopener">Abrir dashboard completo</a>`;
   const boton = html`<button class="btn block reporte" ${on('copiarReporte')}>📋 COPIAR REPORTE DEL DOMINGO</button>`;
   return new Date().getDay() === 0 ? boton + h : h + boton;
@@ -69,7 +72,7 @@ function textoReporte() {
     'Km corridos: ' + v(r.km7, ' km'),
     'Proteína promedio: ' + v(r.protProm7, ' g') + ' (meta ' + metaProt() + ' g)' + (falla ? '; ' + textoFalla(falla) : ''),
     'Pasos promedio: ' + v(pasos === null ? null : Math.round(pasos).toLocaleString('es-MX'), ''),
-    'Sueño promedio: ' + v(sueno, ' h')].join('\n');
+    'Sueño promedio: ' + v(sueno, ' h')].concat(lineasReporteGarmin()).join('\n');
 }
 async function copiarTexto(t, msg) {
   try { await navigator.clipboard.writeText(t); }
