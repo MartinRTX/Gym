@@ -15,7 +15,7 @@
  *
  * Endpoints: los del cliente oficial de Garmin (github.com/garmin/connect-personal-api-python).
  */
-const GARMIN_SCRIPT_VERSION = '1.0';
+const GARMIN_SCRIPT_VERSION = '1.1';
 const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
 const GARMIN_TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
 const DIAS_INICIALES = 90;     // la primera vez
@@ -25,18 +25,20 @@ const CADA_HORAS = 4;
 
 /* ---------- Columnas de la pestaña Diario (k = nombre corto que recibe la app) ----------
    s: servicios donde buscar el dato, en orden; c: nombres posibles del dato en la respuesta de Garmin
-   (con punto = ruta, p. ej. sleepScores.overall.value); f: conversión. */
+   (con punto = ruta, p. ej. sleepScores.overall.value); f: conversión; pares: dos datos que se suman (el 2.º vale doble).
+   El resumen diario (v2) trae todo anidado: heartRate.restingValue, bodyBattery.maxValue, calories.burnedActive…
+   Columnas nuevas, siempre AL FINAL: la hoja se lee por posición. */
 const H = v => v === null ? null : Math.round(v / 360) / 10;            // segundos → horas con 1 decimal
 const COLUMNAS = [
   { k: 'f', t: 'Fecha' },
-  { k: 'pasos', t: 'Pasos', s: ['pasos', 'resumen'], c: ['totalSteps'] },
-  { k: 'fcr', t: 'FC reposo', s: ['resumen', 'hrv'], c: ['restingHeartRate', 'restingHeartRateValue'] },
-  { k: 'fcm', t: 'FC máx', s: ['resumen'], c: ['maxHeartRate'] },
-  { k: 'estres', t: 'Estrés promedio', s: ['resumen', 'estres'], c: ['averageStressLevel', 'overallStressLevel', 'avgStressLevel'] },
-  { k: 'bbmax', t: 'Body Battery máx', s: ['resumen', 'bb'], c: ['bodyBatteryHighestValue', 'bodyBatteryMax', 'highest'] },
-  { k: 'bbmin', t: 'Body Battery mín', s: ['resumen', 'bb'], c: ['bodyBatteryLowestValue', 'bodyBatteryMin', 'lowest'] },
-  { k: 'bbc', t: 'Body Battery cargado', s: ['resumen', 'bb'], c: ['bodyBatteryChargedValue', 'charged'] },
-  { k: 'bbg', t: 'Body Battery gastado', s: ['resumen', 'bb'], c: ['bodyBatteryDrainedValue', 'drained'] },
+  { k: 'pasos', t: 'Pasos', s: ['pasos', 'resumen'], c: ['totalSteps', 'movement.steps.value'] },
+  { k: 'fcr', t: 'FC reposo', s: ['resumen', 'hrv'], c: ['heartRate.restingValue', 'restingHeartRate', 'restingHeartRateValue'] },
+  { k: 'fcm', t: 'FC máx', s: ['resumen'], c: ['heartRate.maxValue', 'maxHeartRate'] },
+  { k: 'estres', t: 'Estrés promedio', s: ['resumen', 'estres'], c: ['stress.avgLevel', 'averageStressLevel', 'overallStressLevel', 'avgStressLevel'] },
+  { k: 'bbmax', t: 'Body Battery máx', s: ['resumen', 'bb'], c: ['bodyBattery.maxValue', 'bodyBatteryHighestValue', 'bodyBatteryMax', 'highest'] },
+  { k: 'bbmin', t: 'Body Battery mín', s: ['resumen', 'bb'], c: ['bodyBattery.minValue', 'bodyBatteryLowestValue', 'bodyBatteryMin', 'lowest'] },
+  { k: 'bbc', t: 'Body Battery cargado', s: ['resumen', 'bb'], c: ['bodyBattery.chargedValue', 'bodyBatteryChargedValue', 'charged'] },
+  { k: 'bbg', t: 'Body Battery gastado', s: ['resumen', 'bb'], c: ['bodyBattery.drainedValue', 'bodyBatteryDrainedValue', 'drained'] },
   { k: 'sueno', t: 'Sueño (h)', s: ['sueno', 'resumen'], c: ['sleepTimeSeconds', 'sleepingSeconds'], f: H },
   { k: 'prof', t: 'Sueño profundo (h)', s: ['sueno'], c: ['deepSleepSeconds'], f: H },
   { k: 'lig', t: 'Sueño ligero (h)', s: ['sueno'], c: ['lightSleepSeconds'], f: H },
@@ -48,11 +50,13 @@ const COLUMNAS = [
   { k: 'hrve', t: 'Estado HRV', s: ['hrv'], c: ['status', 'hrvStatus'], texto: true },
   { k: 'vo2', t: 'VO2 max', s: ['vo2'], c: ['vo2MaxPreciseValue', 'vo2MaxValue'] },
   { k: 'peso', t: 'Peso (kg)', s: ['peso'], c: ['weight'], f: v => v === null ? null : Math.round((v > 1000 ? v / 1000 : v) * 10) / 10 },
-  { k: 'kcala', t: 'Kcal activas', s: ['resumen'], c: ['activeKilocalories'] },
-  { k: 'kcalt', t: 'Kcal totales', s: ['resumen'], c: ['totalKilocalories'] },
-  { k: 'mint', t: 'Minutos intensos', s: ['resumen'], c: ['moderateIntensityMinutes', 'vigorousIntensityMinutes'], suma: [1, 2] },
-  { k: 'pisos', t: 'Pisos', s: ['resumen'], c: ['floorsAscended'] },
-  { k: 'act', t: 'Actualizado' }
+  { k: 'kcala', t: 'Kcal activas', s: ['resumen'], c: ['calories.burnedActive', 'activeKilocalories'] },
+  { k: 'kcalt', t: 'Kcal totales', s: ['resumen'], c: ['calories.burnedTotal', 'totalKilocalories'] },
+  { k: 'mint', t: 'Minutos intensos', s: ['resumen'], pares: [['intensityMinutes.moderate', 'intensityMinutes.vigorous'], ['moderateIntensityMinutes', 'vigorousIntensityMinutes']] },
+  { k: 'pisos', t: 'Pisos', s: ['resumen'], c: ['movement.floorsAscended.value', 'floorsAscended'] },
+  { k: 'act', t: 'Actualizado' },
+  { k: 'resp', t: 'Respiración promedio (rpm)', s: ['resumen'], c: ['respiration.avgValue'] },
+  { k: 'spo2', t: 'SpO2 promedio (%)', s: ['resumen'], c: ['pulseOx.avgValue'] }
 ];
 const COL_ACT = ['ID', 'Fecha', 'Hora', 'Tipo', 'Nombre', 'Distancia (km)', 'Duración (min)', 'Ritmo (min/km)', 'FC promedio', 'FC máx',
   'Kcal', 'Efecto aeróbico', 'Efecto anaeróbico', 'Carga', 'Desnivel (m)', 'Cadencia (ppm)'];
@@ -252,10 +256,11 @@ function valorColumna_(col, objsPorServicio) {
   for (let i = 0; i < col.s.length; i++) {
     const objs = objsPorServicio[col.s[i]] || [];
     if (!objs.length) continue;
-    if (col.suma) {
-      let total = null;
-      col.c.forEach((c, j) => { const v = buscar_(objs, c); if (typeof v === 'number') total = (total || 0) + v * col.suma[j]; });
-      if (total !== null) return total;
+    if (col.pares) {
+      for (let j = 0; j < col.pares.length; j++) {
+        const a = buscar_(objs, col.pares[j][0]), b = buscar_(objs, col.pares[j][1]);
+        if (typeof a === 'number' || typeof b === 'number') return (typeof a === 'number' ? a : 0) + 2 * (typeof b === 'number' ? b : 0);
+      }
       continue;
     }
     for (let j = 0; j < col.c.length; j++) {
@@ -339,6 +344,7 @@ function leerDiario_() {
 function escribirDiario_(dias) {
   const h = hoja_('Diario', COLUMNAS.map(c => c.t));
   const filas = Object.keys(dias).sort().map(k => COLUMNAS.map(c => dias[k][c.k] === null || dias[k][c.k] === undefined ? '' : dias[k][c.k]));
+  h.getRange(1, 1, 1, COLUMNAS.length).setValues([COLUMNAS.map(c => c.t)]).setFontWeight('bold');
   if (!filas.length) return;
   if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, COLUMNAS.length).clearContent();
   h.getRange(2, 1, filas.length, COLUMNAS.length).setValues(filas);

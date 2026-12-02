@@ -48,7 +48,13 @@ const RESP = {
     { calendarDate: AYER, totalSteps: 11234, restingHeartRate: 52, maxHeartRate: 171, averageStressLevel: 28, bodyBatteryHighestValue: 88, bodyBatteryLowestValue: 21,
       bodyBatteryChargedValue: 60, bodyBatteryDrainedValue: 67, sleepingSeconds: 25200, activeKilocalories: 740, totalKilocalories: 2530,
       moderateIntensityMinutes: 20, vigorousIntensityMinutes: 35, floorsAscended: 9 },
-    { calendarDate: DIA, totalSteps: 8000, restingHeartRate: 50 } ] },
+    { calendarDate: DIA, totalSteps: 8000, restingHeartRate: 50 },
+    // Forma real del resumen v2 (anidado), como lo contestó Garmin el 02/12/2026; valores inventados
+    { calendarDate: '2026-11-28', movement: { steps: { goal: 8040, value: 7857 }, floorsAscended: { goal: 10, value: 1 } },
+      calories: { burnedResting: 2099, burnedActive: 398, burnedTotal: 2497 }, heartRate: { minValue: 52, maxValue: 132, restingValue: 54 },
+      intensityMinutes: { goal: 150, moderate: 43, vigorous: 4 }, stress: { avgLevel: 38, maxLevel: 99 },
+      bodyBattery: { minValue: 8, maxValue: 59, chargedValue: 46, drainedValue: 52, activityEvents: [{ bodyBatteryImpact: 54 }] },
+      respiration: { avgValue: 16 }, pulseOx: { avgValue: 98 } } ] },
   '/sleep-service/sleep/dailySleepSummariesByDate': [
     { dailySleepDTO: { calendarDate: AYER, sleepTimeSeconds: 25920, deepSleepSeconds: 5400, lightSleepSeconds: 14400, remSleepSeconds: 6120, awakeSleepSeconds: 900 },
       sleepScores: { overall: { value: 84, qualifierKey: 'GOOD' } } } ],
@@ -124,6 +130,15 @@ test('Garmin.gs: sincroniza y llena Diario con los datos de cada servicio', () =
   assert.strictEqual(hoy.hrv, 66);
   assert.ok(ss.getSheetByName('Crudo').getLastRow() >= 9, 'guarda lo que contestó Garmin por servicio');
   assert.strictEqual(res.estado.ok, true);
+});
+
+test('Garmin.gs: entiende el resumen diario anidado (v2)', () => {
+  const { api, ss } = preparar();
+  api.sincronizar_();
+  const d = json(api.resumen_()).dias.find(x => x.f === '2026-11-28');
+  assert.deepStrictEqual([d.pasos, d.fcr, d.fcm, d.estres, d.bbmax, d.bbmin, d.bbc, d.bbg, d.kcala, d.kcalt, d.mint, d.pisos, d.resp, d.spo2],
+    [7857, 54, 132, 38, 59, 8, 46, 52, 398, 2497, 51, 1, 16, 98]);
+  assert.strictEqual(ss.getSheetByName('Diario')._celdas[0].slice(-2).join('|'), 'Respiración promedio (rpm)|SpO2 promedio (%)');
 });
 
 test('Garmin.gs: actividades con ritmo solo cuando es carrera', () => {
