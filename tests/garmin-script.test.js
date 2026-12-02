@@ -178,6 +178,38 @@ test('Garmin.gs: token guardado que Garmin ya no acepta → pide otro una vez', 
   assert.strictEqual(t.tokens(), 1);
 });
 
+test('Garmin.gs 1.2: el complemento llena su pestaña y la app lo recibe', () => {
+  const { api, ss } = preparar();
+  api.sincronizar_();
+  const pedir = cuerpo => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(Object.assign({ k: 'clave-larga-123', action: 'complemento' }, cuerpo)) } }).texto);
+  // Forma de python-garminconnect 0.3.21 (valores inventados)
+  const datos = {
+    readiness: [
+      { calendarDate: AYER, timestampLocal: AYER + 'T05:01:00.0', level: 'MODERATE', score: 55, recoveryTime: 1440, inputContext: 'AFTER_WAKEUP_RESET' },
+      { calendarDate: AYER, timestampLocal: AYER + 'T15:00:00.0', level: 'LOW', score: 30, recoveryTime: 600, inputContext: 'UPDATE_REALTIME_VARIABLES' },
+      { calendarDate: DIA, timestampLocal: DIA + 'T12:00:00.0', level: 'HIGH', score: 77, recoveryTime: 0 } ],
+    estado: { [AYER]: { mostRecentTrainingStatus: { latestTrainingStatusData: { 3624713343: { calendarDate: AYER, trainingStatus: 7,
+      trainingStatusFeedbackPhrase: 'PRODUCTIVE_3', acuteTrainingLoadDTO: { acwrPercent: 120, acwrStatus: 'HIGH', dailyTrainingLoadAcute: 812,
+      dailyTrainingLoadChronic: 676, dailyAcuteChronicWorkloadRatio: 1.2 } } } } }, [DIA]: null },
+    predicciones: { calendarDate: DIA, time5K: 1530, time10K: 3250, timeHalfMarathon: 7320, timeMarathon: 15900 },
+    endurance: { startDate: DIA, overallScore: 5600 }, hill: { calendarDate: DIA, overallScore: 48 } };
+  const r = pedir({ desde: AYER, hasta: DIA, datos: datos, errores: { ['estado ' + DIA]: 'GarminConnectConnectionError: 404' } });
+  assert.ok(r.ok, r.error);
+  const res = json(api.resumen_()), a = res.complemento.find(x => x.f === AYER), h = res.complemento.find(x => x.f === DIA);
+  assert.deepStrictEqual([a.ready, a.readyNivel, a.recup, a.estado, a.aguda, a.cronica, a.ratio, a.cargaEstado], [55, 'Moderado', 24, 'Productivo', 812, 676, 1.2, 'Alta']);
+  assert.deepStrictEqual([h.ready, h.p5, h.p10, h.p21, h.p42, h.endurance, h.hill], [77, '25:30', '54:10', '2:02:00', '4:25:00', 5600, 48]);
+  assert.strictEqual(res.estadoComplemento.ok, true);
+  assert.match(res.estadoComplemento.detalle, /2 días en Complemento · sin respuesta: estado/);
+  assert.strictEqual(res.estado.ok, true, 'el estado de la sincronización oficial no se pisa');
+  // Si el token del complemento ya no sirve, queda el aviso y los datos de antes siguen
+  pedir({ error: 'El token de Garmin ya no sirve' });
+  const res2 = json(api.resumen_());
+  assert.strictEqual(res2.estadoComplemento.ok, false);
+  assert.match(res2.estadoComplemento.detalle, /token/);
+  assert.strictEqual(res2.complemento.length, 2);
+  assert.strictEqual(ss.getSheetByName('Crudo')._celdas.some(f => f[0] === 'comp_estado'), true);
+});
+
 test('Garmin.gs: la app necesita la clave; 10 errores bloquean', () => {
   const { api } = preparar();
   api.sincronizar_();

@@ -14,8 +14,12 @@
  *  - Contesta a la app Gym (doPost, con la clave) con lo de los últimos 90 días.
  *
  * Endpoints: los del cliente oficial de Garmin (github.com/garmin/connect-personal-api-python).
+ *
+ * Complemento (opcional, desde 1.2): tu repo privado "garmin-complemento" (GitHub Actions + librería de la comunidad)
+ * manda aquí, con la misma clave, lo que la API oficial no da: Training Readiness, Training Status, carga aguda/crónica,
+ * predicciones de carrera, Endurance y Hill Score. Se guarda en la pestaña "Complemento".
  */
-const GARMIN_SCRIPT_VERSION = '1.1';
+const GARMIN_SCRIPT_VERSION = '1.2';
 const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
 const GARMIN_TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
 const DIAS_INICIALES = 90;     // la primera vez
@@ -394,6 +398,7 @@ function doPost(e) {
   if (!clave) return salida_({ ok: false, error: 'Falta poner la clave en la hoja (Garmin › Configurar).' });
   if (String(pedido.k || '') !== clave) { cache.put('fallos', String(fallos + 1), 900); return salida_({ ok: false, error: 'Clave incorrecta' }); }
   try {
+    if (pedido.action === 'complemento') return salida_({ ok: true, result: complemento_(pedido) });
     if (pedido.action === 'sincronizar') sincronizar_();
     else if (pedido.action !== 'resumen') return salida_({ ok: false, error: 'Acción desconocida' });
     return salida_({ ok: true, result: resumen_() });
@@ -410,9 +415,107 @@ function resumen_() {
     act.push({ id: String(r[0]), f: textoFecha_(r[1], tz), h: String(r[2]), tipo: String(r[3]), nom: String(r[4]), km: num(r[5]), min: num(r[6]),
       ritmo: String(r[7] || ''), fc: num(r[8]), fcm: num(r[9]), kcal: num(r[10]), aer: num(r[11]), ana: num(r[12]), carga: num(r[13]) });
   });
-  const he = hoja_('Estado', ['Dato', 'Valor']), est = {};
+  const he = hoja_('Estado', ['Dato', 'Valor']), est = {}, comp = leerComplemento_();
   if (he.getLastRow() > 1) he.getRange(2, 1, he.getLastRow() - 1, 2).getValues().forEach(r => { est[r[0]] = r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd HH:mm') : r[1]; });
   return { version: GARMIN_SCRIPT_VERSION, hoy: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'),
     dias: claves.map(k => { const d = dias[k], o = {}; COLUMNAS.forEach(c => { if (d[c.k] !== null && d[c.k] !== undefined && d[c.k] !== '') o[c.k] = d[c.k]; }); return o; }),
-    actividades: act, estado: { ultima: est['Última sincronización'] || '', ok: est['Resultado'] === 'Bien', detalle: est['Detalle'] || '' } };
+    actividades: act, estado: { ultima: est['Última sincronización'] || '', ok: est['Resultado'] === 'Bien', detalle: est['Detalle'] || '' },
+    complemento: Object.keys(comp).sort().slice(-90).map(k => comp[k]),
+    estadoComplemento: est['Complemento: última'] ? { ultima: est['Complemento: última'], ok: est['Complemento: resultado'] === 'Bien', detalle: est['Complemento: detalle'] || '' } : null };
+}
+
+/* ===================== Complemento (lo que la API oficial no da) ===================== */
+const COMP_COLS = [
+  { k: 'f', t: 'Fecha' }, { k: 'ready', t: 'Training Readiness' }, { k: 'readyNivel', t: 'Nivel de Readiness' }, { k: 'recup', t: 'Recuperación (h)' },
+  { k: 'estado', t: 'Training Status' }, { k: 'aguda', t: 'Carga aguda' }, { k: 'cronica', t: 'Carga crónica' }, { k: 'ratio', t: 'Ratio aguda/crónica' },
+  { k: 'cargaEstado', t: 'Estado de la carga' }, { k: 'endurance', t: 'Endurance Score' }, { k: 'hill', t: 'Hill Score' },
+  { k: 'p5', t: 'Predicción 5K' }, { k: 'p10', t: 'Predicción 10K' }, { k: 'p21', t: 'Predicción medio maratón' }, { k: 'p42', t: 'Predicción maratón' },
+  { k: 'act', t: 'Actualizado' }
+];
+const ESTADOS_ENTRENO = { PRODUCTIVE: 'Productivo', MAINTAINING: 'Mantenimiento', RECOVERY: 'Recuperación', UNPRODUCTIVE: 'Improductivo',
+  DETRAINING: 'Pérdida de forma', OVERREACHING: 'Sobreesfuerzo', PEAKING: 'En pico', STRAINED: 'Exigido', NO_STATUS: 'Sin estado', PAUSED: 'En pausa' };
+const NIVELES = { PRIME: 'Óptimo', HIGH: 'Alto', MODERATE: 'Moderado', LOW: 'Bajo', POOR: 'Muy bajo' };
+const CARGA = { OPTIMAL: 'Óptima', VERY_HIGH: 'Muy alta', HIGH: 'Alta', LOW: 'Baja', VERY_LOW: 'Muy baja' };
+const textoEs_ = (v, mapa) => { if (typeof v !== 'string' || !v) return null; const k = Object.keys(mapa).find(x => v.toUpperCase().indexOf(x) === 0); return k ? mapa[k] : v; };
+function tiempoCarrera_(seg) {
+  if (typeof seg !== 'number' || !(seg > 0)) return null;
+  const t = Math.round(seg), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0');
+  return (h ? h + ':' + p(m) : m) + ':' + p(s);
+}
+// De varias lecturas de Readiness del mismo día: la de al despertar; si no hay, la última
+function readinessDelDia_(lista) {
+  const manana = lista.filter(x => x && x.inputContext === 'AFTER_WAKEUP_RESET');
+  const orden = (manana.length ? manana : lista).slice().sort((a, b) => String(a.timestampLocal || a.timestamp || '').localeCompare(String(b.timestampLocal || b.timestamp || '')));
+  return orden[orden.length - 1];
+}
+function leerComplemento_() {
+  const h = hoja_('Complemento', COMP_COLS.map(c => c.t)), tz = zona_(), out = {};
+  if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, COMP_COLS.length).getValues().forEach(r => {
+    const k = textoFecha_(r[0], tz);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+    const o = {};
+    COMP_COLS.forEach((c, i) => { const v = r[i] instanceof Date ? Utilities.formatDate(r[i], tz, 'yyyy-MM-dd HH:mm') : r[i]; if (v !== '' && v !== null) o[c.k] = v; });
+    o.f = k; out[k] = o;
+  });
+  return out;
+}
+// Lo arma con funciones puras para poder probarlo fuera de Google
+function armarComplemento_(datos, desde, hasta, tz) {
+  const filas = {}, fila = k => (filas[k] = filas[k] || { f: k });
+  const num = v => typeof v === 'number' && isFinite(v) ? Math.round(v * 10) / 10 : null;
+  const poner = (k, campo, v) => { if (v !== null && v !== undefined && v !== '') fila(k)[campo] = v; };
+  const rd = porFecha_(datos.readiness || [], tz);
+  Object.keys(rd).forEach(k => {
+    if (k < desde || k > hasta) return;
+    const r = readinessDelDia_(rd[k]);
+    if (!r) return;
+    poner(k, 'ready', num(buscar_(r, 'score')));
+    poner(k, 'readyNivel', textoEs_(buscar_(r, 'level'), NIVELES));
+    const rec = buscar_(r, 'recoveryTime');
+    poner(k, 'recup', typeof rec === 'number' ? Math.round(rec / 6) / 10 : null);   // Garmin lo da en minutos
+  });
+  Object.keys(datos.estado || {}).forEach(k => {
+    const e = datos.estado[k];
+    if (!e) return;
+    poner(k, 'estado', textoEs_(buscar_(e, 'trainingStatusFeedbackPhrase'), ESTADOS_ENTRENO));
+    poner(k, 'aguda', num(buscar_(e, 'dailyTrainingLoadAcute')));
+    poner(k, 'cronica', num(buscar_(e, 'dailyTrainingLoadChronic')));
+    const ratio = buscar_(e, 'dailyAcuteChronicWorkloadRatio'), pct = buscar_(e, 'acwrPercent');
+    poner(k, 'ratio', typeof ratio === 'number' ? Math.round(ratio * 100) / 100 : typeof pct === 'number' ? Math.round(pct) / 100 : null);
+    poner(k, 'cargaEstado', textoEs_(buscar_(e, 'acwrStatus'), CARGA));
+  });
+  const pr = Array.isArray(datos.predicciones) ? datos.predicciones[datos.predicciones.length - 1] : datos.predicciones;
+  if (pr) [['p5', 'time5K'], ['p10', 'time10K'], ['p21', 'timeHalfMarathon'], ['p42', 'timeMarathon']].forEach(x => poner(hasta, x[0], tiempoCarrera_(buscar_(pr, x[1]))));
+  if (datos.endurance) poner(hasta, 'endurance', num(buscar_(datos.endurance, 'overallScore')));
+  if (datos.hill) poner(hasta, 'hill', num(buscar_(datos.hill, 'overallScore')));
+  return filas;
+}
+function complemento_(pedido) {
+  const tz = zona_(), ahora = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm');
+  const estado = (ok, detalle) => {
+    const h = hoja_('Estado', ['Dato', 'Valor']);
+    h.getRange(8, 1, 3, 2).setValues([['Complemento: última', ahora], ['Complemento: resultado', ok ? 'Bien' : 'Error'], ['Complemento: detalle', detalle]]);
+  };
+  if (pedido.error) { estado(false, String(pedido.error).slice(0, 500)); return { texto: 'Aviso guardado en tu hoja' }; }
+  const datos = pedido.datos || {}, desde = String(pedido.desde || ''), hasta = String(pedido.hasta || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(desde) || !/^\d{4}-\d{2}-\d{2}$/.test(hasta)) throw new Error('Fechas inválidas');
+  const nuevas = armarComplemento_(datos, desde, hasta, tz), todas = leerComplemento_();
+  Object.keys(nuevas).forEach(k => { todas[k] = Object.assign({}, todas[k] || {}, nuevas[k], { act: ahora }); });
+  const h = hoja_('Complemento', COMP_COLS.map(c => c.t));
+  h.getRange(1, 1, 1, COMP_COLS.length).setValues([COMP_COLS.map(c => c.t)]).setFontWeight('bold');
+  const filas = Object.keys(todas).sort().map(k => COMP_COLS.map(c => todas[k][c.k] === undefined || todas[k][c.k] === null ? '' : todas[k][c.k]));
+  if (filas.length) {
+    if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, COMP_COLS.length).clearContent();
+    h.getRange(2, 12, filas.length, 4).setNumberFormat('@');   // "25:30" se quedaría como hora si no
+    h.getRange(2, 1, filas.length, COMP_COLS.length).setValues(filas);
+  }
+  const crudo = {};
+  ['readiness', 'predicciones', 'endurance', 'hill'].forEach(x => { if (datos[x] !== undefined) crudo['comp_' + x] = ['comp_' + x, desde, hasta, JSON.stringify(datos[x]).slice(0, 45000)]; });
+  const ultEstado = Object.keys(datos.estado || {}).filter(k => datos.estado[k]).sort().pop();
+  if (ultEstado) crudo.comp_estado = ['comp_estado', ultEstado, ultEstado, JSON.stringify(datos.estado[ultEstado]).slice(0, 45000)];
+  escribirCrudo_(crudo, tz);
+  const errores = Object.keys(pedido.errores || {});
+  const texto = Object.keys(nuevas).length + ' días en Complemento' + (errores.length ? ' · sin respuesta: ' + errores.join(', ') : '');
+  estado(true, texto);
+  return { texto: texto };
 }

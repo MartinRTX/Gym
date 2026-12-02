@@ -59,8 +59,8 @@ Para ver quién usa a quién: `NODE_PATH=/opt/node-tools/node_modules node herra
 |---|---|
 | `node herramientas/revisar.js` | sintaxis; nombres repetidos entre archivos; versión de app = service worker; el service worker guarda todo; solo `LS` toca localStorage y toda clave está en `ALMACEN`; todo el HTML con la plantilla; `tsconfig.json` con los mismos archivos que `index.html` |
 | `npx -y -p typescript@6.0.2 tsc -p tsconfig.json` | **revisión de tipos de toda la app**: nombres mal escritos entre archivos, llamadas con argumentos de más. TypeScript solo revisa; la app sigue siendo JavaScript |
-| `node --test tests/*.test.js` | motor, nutrición, service worker, animaciones, script de Garmin (97) |
-| `node tests/e2e/correr.js` | la app en Chromium con la hoja simulada (363 casos) |
+| `node --test tests/*.test.js` | motor, nutrición, service worker, animaciones, script de Garmin (99) |
+| `node tests/e2e/correr.js` | la app en Chromium con la hoja simulada (365 casos) |
 
 A mano, antes de mover código: `NODE_PATH=/opt/node-tools/node_modules node herramientas/comparar-pantallas.js [ref]`
 corre las pruebas de pantalla contra la versión de antes y contra la tuya y enseña cualquier cosa que se pinte distinto.

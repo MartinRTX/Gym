@@ -118,7 +118,7 @@ function progresoGarmin() {
     kpi(fr ? num(fr.v) : '—', 'FC en reposo', vs(rFc, 'vs tu promedio'), !!(rFc && rFc.bien)) +
     kpi(es ? num(es.v) : '—', 'Estrés promedio', es ? (es.v <= 25 ? 'Descansado' : es.v <= 50 ? 'Bajo' : es.v <= 75 ? 'Medio' : 'Alto') : '', es ? es.v <= 50 : false) +
     kpi(pa ? num(pa.v) : '—', 'Pasos', pa && pa.k === hoy() ? 'Van hoy' : '', pa ? pa.v >= META_PASOS() : false) +
-    html`</div>` + (hv ? html`<div class="muted" style="margin-top:8px">${estadoHrv()}</div>` : '') + '</div>';
+    html`</div>` + (hv ? html`<div class="muted" style="margin-top:8px">${estadoHrv()}</div>` : '') + '</div>' + tarjetaComplemento();
   // Tendencias de 30 días
   const graf = (campo, titulo, color, vacio, unidad) => {
     const s = garminSerie(campo, 30);
@@ -126,7 +126,9 @@ function progresoGarmin() {
     return html`<div class="card chart"><div class="row between"><div class="t1">${titulo}</div>${p !== null ? html`<span class="pill num">7 días: ${campo === 'sueno' ? horasTxt(p) : num(p) + (unidad || '')}</span>` : ''}</div>` +
       (s.length >= 2 ? linea(s, false, color) : html`<div class="muted" style="margin-top:6px">${vacio}</div>`) + '</div>';
   };
+  const rdy = garminComp('ready', 30);
   h += html`<h2>Últimos 30 días</h2>` +
+    (rdy.length >= 2 ? html`<div class="card chart"><div class="t1">Training Readiness</div>${linea(rdy, false, 'var(--acc)')}</div>` : '') +
     graf('sueno', 'Sueño (horas)', 'var(--pri)', 'Aparece con 2 noches.') +
     graf('hrv', 'HRV de la noche (ms)', 'var(--ok)', 'Aparece con 2 noches con HRV.', ' ms') +
     graf('fcr', 'FC en reposo', 'var(--red)', 'Aparece con 2 días.') +
@@ -148,7 +150,8 @@ function progresoGarmin() {
     (a.aer ? html`<span class="pill num" title="Efecto aeróbico">${a.aer.toFixed(1)}</span>` : '') + '</div>'))
     : html`<div class="muted">Sin actividades en los últimos días.</div>`}</div>`;
   h += html`<div class="muted" style="text-align:center;font-size:12px;margin:10px 0">Datos de tu reloj por la Personal API oficial de Garmin (solo lectura). ` +
-    html`No incluye Training Readiness ni Training Status: esos solo están en tu reloj y en Garmin Connect.</div>`;
+    (GARMIN.estadoComplemento ? html`Readiness, Training Status, carga y predicciones llegan del complemento (no oficial).</div>`
+      : html`No incluye Training Readiness ni Training Status: esos solo están en tu reloj y en Garmin Connect.</div>`);
   return h;
 }
 function estadoHrv() {
@@ -173,4 +176,33 @@ function lineasReporteGarmin() {
   if (!garminListo() || !GARMIN) return [];
   const s = garminProm('sueno', 7, false), v = garminProm('hrv', 7, false), f = garminProm('fcr', 7, false);
   return ['Reloj (7 días): sueño ' + (s === null ? '—' : horasTxt(s)) + ' · HRV ' + (v === null ? '—' : Math.round(v) + ' ms') + ' · FC reposo ' + (f === null ? '—' : Math.round(f))];
+}
+
+/* ----- Complemento (no oficial): Readiness, Training Status, carga, predicciones ----- */
+function garminComp(campo, n) {
+  const c = (GARMIN && GARMIN.complemento) || [];
+  return c.slice(-n).filter(x => typeof x[campo] === 'number').map(x => ({ d: ddmm(x.f), k: x.f, v: x[campo] }));
+}
+// El último día que trae ese dato (texto o número)
+function compUltimo(campo) {
+  const c = ((GARMIN && GARMIN.complemento) || []).filter(x => x[campo] !== undefined && x[campo] !== '');
+  return c.length ? c[c.length - 1] : null;
+}
+function tarjetaComplemento() {
+  const ec = GARMIN && GARMIN.estadoComplemento;
+  if (!ec) return '';
+  const r = compUltimo('ready'), st = compUltimo('estado'), cg = compUltimo('aguda'), pr = compUltimo('p5'), en = compUltimo('endurance'), hi = compUltimo('hill');
+  const cuando = x => x && x.f !== hoy() ? ' · ' + diaCorto(x.f) : '';
+  let h = html`<div class="card"><div class="row between"><div class="t2">Readiness y carga</div><span class="pill">No oficial</span></div>` +
+    (ec.ok ? '' : html`<div class="muted" style="color:var(--red);margin-top:6px">${ec.detalle}</div>`) +
+    html`<div class="kpis" style="margin-top:10px">` +
+    kpi(r ? String(Math.round(r.ready)) : '—', 'Training Readiness', r ? (r.readyNivel || '') + cuando(r) : 'Sin dato aún', !!(r && r.ready >= 60)) +
+    kpi(st ? st.estado : '—', 'Training Status', st ? cuando(st).replace(' · ', '') : '', !!(st && /Productivo|En pico|Mantenimiento/.test(st.estado))) +
+    kpi(r && typeof r.recup === 'number' ? (r.recup ? horasTxt(r.recup) : 'Listo') : '—', 'Recuperación', 'Lo que pide tu reloj', !!(r && r.recup === 0)) +
+    kpi(cg ? Math.round(cg.aguda) + ' / ' + Math.round(cg.cronica || 0) : '—', 'Carga aguda / crónica', cg ? (cg.cargaEstado || '') + (typeof cg.ratio === 'number' ? ' · ratio ' + cg.ratio : '') : '', !!(cg && cg.cargaEstado === 'Óptima')) +
+    html`</div>`;
+  if (pr) h += html`<div class="muted num" style="margin-top:8px">Predicciones: 5K ${pr.p5} · 10K ${pr.p10 || '—'} · 21K ${pr.p21 || '—'} · 42K ${pr.p42 || '—'}</div>`;
+  if (en || hi) h += html`<div class="muted num" style="margin-top:4px">${en ? 'Endurance ' + Math.round(en.endurance) : ''}${en && hi ? ' · ' : ''}${hi ? 'Hill Score ' + Math.round(hi.hill) : ''}</div>`;
+  if (ec.ultima) h += html`<div class="muted" style="margin-top:4px;font-size:12px">Complemento: ${ddmm(String(ec.ultima).slice(0, 10))} ${String(ec.ultima).slice(11, 16)}</div>`;
+  return h + '</div>';
 }

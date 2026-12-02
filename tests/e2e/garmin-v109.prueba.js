@@ -17,7 +17,10 @@ function garminFicticio() {
   return { version: '1.0', hoy: dias[dias.length - 1].f, dias: dias,
     actividades: [{ id: '1', f: ayer, h: '06:01', tipo: 'running', nom: 'Hermosillo Running' + X, km: 8.04, min: 48.3, ritmo: '6:00', fc: 151, aer: 3.4 },
       { id: '2', f: ayer, h: '05:55', tipo: 'strength_training', nom: 'Fuerza', min: 70, fc: 112 }],
-    estado: { ultima: dias[dias.length - 1].f + ' 08:00', ok: true, detalle: '' } };
+    estado: { ultima: dias[dias.length - 1].f + ' 08:00', ok: true, detalle: '' },
+    complemento: dias.slice(-10).map((d, i) => ({ f: d.f, ready: 40 + i * 4, readyNivel: 'Moderado', recup: i === 9 ? 0 : 12, estado: 'Productivo',
+      aguda: 700 + i, cronica: 650, ratio: 1.08, cargaEstado: 'Óptima', p5: '25:30' + (i === 9 ? X : ''), p10: '54:10', p21: '2:02:00', p42: '4:25:00', endurance: 5600, hill: 48 })),
+    estadoComplemento: { ultima: dias[dias.length - 1].f + ' 07:23', ok: true, detalle: '' } };
 }
 (async () => {
   const b = await chromium.launch();
@@ -59,7 +62,9 @@ function garminFicticio() {
     ok('Gráficas de 30 días', (await p.$$eval('#vProgreso .chart svg', s => s.length)) >= 5);
     ok('Actividades del reloj con ritmo', txt.includes('6:00/km') && txt.includes('Carrera'));
     ok('El nombre de una actividad se muestra como texto', (await p.$$('[data-inyectado]')).length === 0);
-    ok('Avisa que Readiness no viene en la API oficial', txt.includes('Training Readiness'));
+    ok('Complemento: Readiness, Training Status, carga y predicciones', ['Training Readiness', 'Productivo', 'Carga aguda / crónica', '76', 'Predicciones: 5K 25:30'].every(x => txt.includes(x)), txt.slice(0, 300));
+    ok('Gráfica de Readiness', txt.includes('Training Readiness') && (await p.$$eval('#vProgreso .chart svg', s => s.length)) >= 6);
+    ok('Dice que el complemento no es oficial', txt.includes('complemento (no oficial)'));
     await p.screenshot({ path: process.env.E2E_CAPTURA || '/tmp/garmin-reloj.png', fullPage: true });
     await p.evaluate(() => garminSincronizar()); await p.waitForTimeout(500);
     ok('"↻ Ahora" pide sincronizar', pedidos.some(x => x.action === 'sincronizar'));
