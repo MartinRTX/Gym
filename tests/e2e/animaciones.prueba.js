@@ -34,8 +34,12 @@ async function abrir(b, o) {
     }, nombre);
     ok('La tarjeta abierta trae la animación ya dibujada', a && a.svg && a.lista === '1', a);
     ok('Cuenta las repeticiones de la serie que sigue', a && a.cuenta === '1/' + a.reps, a && [a.cuenta, a.reps]);
-    await p.waitForTimeout(700);
-    const d2 = await p.evaluate(() => document.querySelector('.ex.open .anim-ej svg path[fill="var(--persona)"]').getAttribute('d'));
+    // En una máquina lenta (CI) el cuadro puede tardar: se espera hasta 3 s a que el dibujo cambie
+    let d2 = a && a.d;
+    for (let i = 0; i < 15 && a && d2 === a.d; i++) {
+      await p.waitForTimeout(200);
+      d2 = await p.evaluate(() => document.querySelector('.ex.open .anim-ej svg path[fill="var(--persona)"]').getAttribute('d'));
+    }
     ok('Se mueve (cambia su dibujo con el tiempo)', a && d2 !== a.d);
     ok('Dice la fase debajo (sube, aprieta, baja…)', await p.evaluate(() => (document.querySelector('.ex.open .anim-fase') || {}).textContent.length > 3));
     // Repintar la tarjeta (marcar una serie) no deja animaciones repetidas
