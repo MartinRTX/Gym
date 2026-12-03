@@ -249,7 +249,7 @@ function tipIA(n, st) {
 // El siguiente ejercicio pendiente: primero en la sección del que acabas de hacer, luego en las demás
 function siguiente(g, actual) {
   if (!DATA.exercises.some(e => e.group === g)) return '';
-  const secs = ordenGrupo(g).filter(x => x.length);
+  const secs = ordenGrupo(g).slice(0, -1).filter(x => x.length);   // «Más ejercicios» (la última) no se abre sola
   const dentro = secs.find(x => x.some(e => e.name === actual));
   const orden = dentro ? [dentro].concat(secs.filter(x => x !== dentro)) : secs;
   for (const sec of orden) { const e = sec.find(e => !state[e.name].done && !cardDone(e.name) && e.name !== actual && (parOn() || !esDeOtro(e))); if (e) return e.name; }

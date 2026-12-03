@@ -939,3 +939,16 @@ details.sec.mano > summary { margin-top: 14px; }
 /* v11.0: en Entrenar la app misma deja quieto lo que tocaste (ANCLA en entrenar.js); el ajuste automático de Chrome
    se sumaba al nuestro y la pantalla se pasaba de largo */
 #vEntrenar { overflow-anchor: none; }
+
+/* ===== v11.4: tus ejercicios (editor) ===== */
+.mis-l { display: flex; flex-direction: column; }
+.mis-f { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); width: 100%; text-align: left; background: none; color: inherit; font: inherit; }
+.mis-l .mis-f:first-child { border-top: 0; }
+.mis-n { width: 22px; color: var(--muted); font-weight: 800; text-align: center; flex: none; }
+.mis-t { flex: 1; min-width: 0; } .mis-t b { display: block; font-size: 15px; } .mis-t small { display: block; color: var(--muted); font-size: 12.5px; }
+.mis-b { flex: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 16px; font-weight: 800; }
+.mis-b:disabled { opacity: .3; } .mis-b.quitar { color: var(--bad); }
+.mis-mas { width: 22px; flex: none; text-align: center; color: var(--ok); font-size: 22px; font-weight: 800; }
+.mis-h { margin: 16px 0 4px; font-size: 15px; }
+.mis-sug { font-style: normal; font-weight: 800; color: var(--ok); }
+.mis-pie { position: sticky; bottom: 0; background: var(--card); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 4px; margin-top: 8px; border-top: 1px solid var(--line); }

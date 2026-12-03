@@ -53,6 +53,16 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v11.4 (03/12, en la rama; falta publicar): tus ejercicios arriba y editor de tu lista
+- Entrenar ya no ordena por bloque A/B del catálogo (Martin no lo sigue y sus ejercicios quedaban hasta abajo: curl invertido era el 32 de 34).
+  Ahora: «Tus ejercicios» (los hechos en las últimas 8 semanas, más frecuentes arriba; si empatan, el más reciente) y «Más ejercicios» plegado.
+  Sin historial en un grupo: lo recomendado del plan, como antes. La ruta del día aceptada sigue primero.
+- «✎ Ordenar» abre el editor: flechas para ordenar, ✕ para quitar, «Agregar» con sugeridos (hombro posterior en Pull; unilaterales,
+  extensión de cuádriceps, pantorrilla sentado y nórdico en Legs; plancha lateral y Pallof en Core). Se guarda en el celular (`gym_mis`:
+  `{ grupo: { orden, quitados } }`). Lo nuevo que empiezas a hacer se suma solo al final; lo que quitaste no regresa. «Volver al orden automático».
+- «Siguiente» ya no abre ejercicios de «Más ejercicios». El rack de Hoy cuenta lo que sueles hacer por sesión (`porSesion`), no toda la lista.
+- Prueba: `tests/e2e/mis-ejercicios-v114.prueba.js` (15 casos).
+
 ## v11.3 (03/12): gráficas con números, tu semana del reloj, widget «Tu reloj» y avisos
 - **Gráficas de línea** (`linea` en progreso.js, todas las de la app): un punto por día y recta entre puntos (la curva suavizada inventaba picos),
   el último valor escrito, el más alto y el más bajo marcados, promedio punteado (y la meta: sueño 7 h, pasos, cintura) y abajo **Mín · Prom · Máx** con fecha.

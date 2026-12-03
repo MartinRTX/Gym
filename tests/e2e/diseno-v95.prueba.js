@@ -30,7 +30,7 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
       const t = await p.evaluate(() => ({ sig: !!document.querySelector('.ex.sig .sigtxt'), n: document.querySelectorAll('.empezar').length, enc: document.querySelector('.hoy').textContent, h2: [...document.querySelectorAll('#vEntrenar h2')].map(x => x.textContent).join('|') }));
       ok(tema + ': una sola tarjeta "Siguiente · Empezar"', t.sig && t.n === 1, t);
       ok(tema + ': encabezado sin "bloque" y con lo que trabaja', /pecho, hombros y tríceps/.test(t.enc) && !/bloque/i.test(t.enc), t.enc);
-      ok(tema + ': secciones con nombres claros', /Recomendados para hoy/.test(t.h2) && !/Recomendado ·/.test(t.h2), t.h2);
+      ok(tema + ': secciones con nombres claros', /Tus ejercicios/.test(t.h2) && !/Recomendado ·/.test(t.h2), t.h2);
       // Al abrir otra tarjeta ya no hay "Empezar"; en la búsqueda tampoco
       await p.locator('.ex.sig .empezar').click(); await p.waitForTimeout(250);
       ok(tema + ': al empezar se abre y el botón se va', await p.evaluate(() => !!OPEN && !document.querySelector('.empezar')));

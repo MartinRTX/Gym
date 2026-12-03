@@ -238,18 +238,96 @@ function pintarTab() {
 }
 
 /* ===================== ENTRENAR ===================== */
+/* ----- v11.4 Tus ejercicios arriba (antes iba el bloque A/B del catálogo y tus ejercicios quedaban hasta abajo) ----- */
+const VENTANA_MIS = 56;   // 8 semanas
+// Cuántas veces hiciste un ejercicio en las últimas 8 semanas y hace cuántos días fue la última vez
+function usoEjercicio(e) {
+  const dias = (e.hist || []).map(x => diasDesdeDM(x.d)).filter(d => d !== null && d <= VENTANA_MIS);
+  const ult = e.anterior && e.anterior.length ? diasDesdeDM(e.lastWhen) : null;
+  if (!dias.length && ult !== null && ult <= VENTANA_MIS) dias.push(ult);
+  return { n: dias.length, ult: dias.length ? Math.min.apply(null, dias) : 999 };
+}
+const misGuardados = () => LS.get('gym_mis', {});
+// Tus ejercicios de un grupo: primero los que tú acomodaste (en tu orden); luego los que has hecho y no quitaste,
+// los más frecuentes arriba (si empatan, el más reciente). Sin historial: lo recomendado del plan, como antes
+function misEjercicios(g) {
+  const cfg = misGuardados()[g] || {}, quitados = cfg.quitados || [];
+  const del = DATA.exercises.filter(e => e.group === g);
+  const fijos = (cfg.orden || []).map(n => del.find(e => e.name === n)).filter(Boolean);
+  const auto = del.filter(e => !fijos.includes(e) && !quitados.includes(e.name)).map(e => ({ e: e, u: usoEjercicio(e) })).filter(x => x.u.n > 0)
+    .sort((a, b) => b.u.n - a.u.n || a.u.ult - b.u.ult).map(x => x.e);
+  const mis = fijos.concat(auto);
+  if (mis.length || cfg.orden) return mis;
+  if (g === 'Core') return del;
+  return del.filter(e => e.bloque === DATA.bloquePara[g]);
+}
+// Sugerencias para agregar (en el editor salen primero, con el porqué)
+const SUGERIDOS = {
+  Pull: { 'Pájaros en máquina': 'Hombro posterior: la más estable para ir subiendo de peso', 'Face pull': 'Hombro posterior y manguito: cuida el hombro con tanto press' },
+  Legs: { 'Extensión de cuádriceps': 'Rodilla y tendón rotuliano: protege al correr', 'Sentadilla búlgara (Smith o mancuernas)': 'Una pierna a la vez, como al correr',
+    'Step-up al cajón': 'Unilateral: empuje de una pierna', 'Zancada inversa': 'Unilateral y suave con la rodilla', 'Elevación de pantorrilla a una pierna': 'Aquiles y empuje al correr',
+    'Elevación de pantorrilla sentado': 'Sóleo: el músculo que más trabaja al correr', 'Curl nórdico': 'Femoral: previene desgarres al correr' },
+  Push: { 'Fondos en paralelas': 'Ya puedes sin ayuda: series a tu máximo' },
+  Core: { 'Plancha lateral': 'Cadera estable al correr', 'Pallof press': 'Que el tronco no gire al correr', 'Dead bug': 'Control de la zona media' }
+};
+// Cuántos ejercicios sueles hacer en una sesión de ese grupo (últimas 8 semanas); 6 si aún no hay historial
+function porSesion(g) {
+  const dias = {};
+  DATA.exercises.filter(e => e.group === g).forEach(e => (e.hist || []).forEach(x => { const d = diasDesdeDM(x.d); if (d !== null && d <= VENTANA_MIS) dias[d] = (dias[d] || 0) + 1; }));
+  const v = Object.values(dias);
+  return v.length >= 2 ? Math.max(3, Math.round(v.reduce((a, b) => a + b, 0) / v.length)) : 6;
+}
+let MIS_EDIT = null;   // { g, orden: [names], quitados: [names] } mientras editas
+function editarMis(g) {
+  g = g || GRUPO;
+  const cfg = misGuardados()[g] || {};
+  MIS_EDIT = { g: g, orden: misEjercicios(g).map(e => e.name), quitados: (cfg.quitados || []).slice() };
+  pintarEditorMis(); abrirModal();
+}
+function pintarEditorMis() {
+  const m = MIS_EDIT, del = DATA.exercises.filter(e => e.group === m.g), sug = SUGERIDOS[m.g] || {};
+  const usoTxt = e => { const u = usoEjercicio(e); return u.n ? u.n + (u.n === 1 ? ' vez' : ' veces') + ' en 8 semanas' : e.anterior && e.anterior.length ? 'última: ' + e.lastWhen : 'nuevo para ti'; };
+  const fuera = del.filter(e => !m.orden.includes(e.name)).sort((a, b) => (sug[b.ejercicio] ? 1 : 0) - (sug[a.ejercicio] ? 1 : 0));
+  let h = html`<div class="row between"><div class="t2">Tus ejercicios de ${m.g}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
+    html`<div class="muted" style="margin:4px 0 10px">Así salen arriba en Entrenar. Muévelos con las flechas, quita los que ya no haces y agrega los nuevos. Lo demás queda en «Más ejercicios».</div>`;
+  h += m.orden.length ? html`<div class="mis-l">${m.orden.map((n, i) => { const e = del.find(x => x.name === n); return crudo(html`<div class="mis-f"><span class="num mis-n">${i + 1}</span>` +
+      html`<div class="mis-t"><b>${e.ejercicio}</b><small>${e.musculo || ''} · ${usoTxt(e)}</small></div>` +
+      html`<button class="mis-b" ${on('moverMis', i, -1)}${i === 0 ? ' disabled' : ''} aria-label="Subir">↑</button><button class="mis-b" ${on('moverMis', i, 1)}${i === m.orden.length - 1 ? ' disabled' : ''} aria-label="Bajar">↓</button>` +
+      html`<button class="mis-b quitar" ${on('quitarMis', i)} aria-label="Quitar de tus ejercicios">✕</button></div>`); })}</div>`
+    : html`<div class="tip">Tu lista está vacía: agrega abajo los que haces.</div>`;
+  h += html`<h3 class="mis-h">Agregar</h3><div class="mis-l">${fuera.map(e => crudo(html`<button class="mis-f mis-add" ${on('agregarMis', e.name)}><span class="mis-mas">+</span>` +
+    html`<div class="mis-t"><b>${e.ejercicio}</b><small>${sug[e.ejercicio] ? html`<em class="mis-sug">Sugerido</em> ${sug[e.ejercicio]}` : (e.musculo || '') + ' · ' + usoTxt(e)}</small></div></button>`))}</div>`;
+  h += html`<div class="mis-pie"><button class="btn" ${on('guardarMis')}>Guardar</button><button class="link" ${on('misAutomatico')}>Volver al orden automático</button></div>`;
+  $('sheet').innerHTML = h;
+}
+function moverMis(i, d) {
+  const o = MIS_EDIT.orden, j = i + d;
+  if (j < 0 || j >= o.length) return;
+  const t = o[i]; o[i] = o[j]; o[j] = t; hap('tecla'); pintarEditorMis();
+}
+function quitarMis(i) { const n = MIS_EDIT.orden.splice(i, 1)[0]; if (n && !MIS_EDIT.quitados.includes(n)) MIS_EDIT.quitados.push(n); hap('tecla'); pintarEditorMis(); }
+function agregarMis(name) {
+  if (!MIS_EDIT.orden.includes(name)) MIS_EDIT.orden.push(name);
+  MIS_EDIT.quitados = MIS_EDIT.quitados.filter(n => n !== name); hap('tecla'); pintarEditorMis();
+}
+function guardarMis() {
+  const all = misGuardados(), g = MIS_EDIT.g;
+  all[g] = { orden: MIS_EDIT.orden.slice(), quitados: MIS_EDIT.quitados.slice() };
+  LS.set('gym_mis', all); MIS_EDIT = null; cerrarModal(); hap('ok'); toast('Listo: tus ejercicios de ' + g + ' ✓'); pintarEntrenar();
+}
+function misAutomatico() {
+  const all = misGuardados(), g = MIS_EDIT.g;
+  delete all[g]; LS.set('gym_mis', all); MIS_EDIT = null; cerrarModal(); toast('Orden automático: los que más haces arriba'); pintarEntrenar();
+}
 function ordenGrupo(g) {
   // Lo que añadiste hoy desde el mapa va al final de lo recomendado, sea del grupo que sea
   const extra = extrasHoy().map(x => exDe(x.name)).filter(Boolean), esX = e => extra.includes(e);
   // Cambio de equipo "solo hoy": la variante toma el lugar del original
   const cam = cambiosHoy(), puestos = Object.values(cam), pon = l => l.map(e => cam[e.name] ? exDe(cam[e.name]) || e : e);
   const exs = DATA.exercises.filter(ex => ex.group === g && !esX(ex) && !puestos.includes(ex.name));
-  let secs;
-  if (g === 'Core') secs = [pon(exs).concat(extra)];
-  else {
-    const rec = DATA.bloquePara[g], otro = rec === 'A' ? 'B' : 'A';
-    secs = [pon(exs.filter(e => e.bloque === rec)).concat(extra), pon(exs.filter(e => e.bloque === otro)), pon(exs.filter(e => e.bloque !== 'A' && e.bloque !== 'B'))];
-  }
+  // v11.4: arriba «Tus ejercicios» (los que haces o los que tú acomodaste); abajo, plegado, «Más ejercicios»
+  const mis = misEjercicios(g).filter(e => exs.includes(e));
+  const secs = [pon(mis).concat(extra), pon(exs.filter(e => !mis.includes(e)))];
   // Con la ruta de hoy aceptada, sus ejercicios van primero (y "siguiente" los sigue en ese orden)
   const ruta = rutaAceptada(g);
   if (!ruta) return secs;
@@ -279,7 +357,9 @@ const QUE_TRABAJA = { Push: 'pecho, hombros y tríceps', Pull: 'espalda y bícep
 function tarjetaHoy() {
   const secs = ordenGrupo(GRUPO), todos = secs.flat(), hechosL = todos.filter(e => cardDone(e.name));
   // Lo planeado: la primera sección (tu ruta o el bloque recomendado) más lo que ya hiciste de otras
-  const total = Math.max(1, new Set((secs[0] || []).map(e => e.name).concat(hechosL.map(e => e.name))).size), hechos = hechosL.length;
+  // v11.4: «Tus ejercicios» trae alternativas (dos laterales, dos inclinados): la meta es lo que sueles hacer por sesión
+  const planeados = rutaAceptada(GRUPO) ? (secs[0] || []).length : Math.min((secs[0] || []).length, porSesion(GRUPO));
+  const total = Math.max(1, planeados, hechosL.length), hechos = hechosL.length;
   const clave = hoy() + GRUPO, antes = DISCOS_VISTOS[clave] === undefined ? hechos : Math.min(DISCOS_VISTOS[clave], hechos);
   DISCOS_VISTOS[clave] = hechos;
   const lado = hechos ? html`<strong>${hechos} de ${total}</strong>${hechos >= total ? 'completo' : 'hechos'}`
@@ -398,8 +478,9 @@ function pintarEntrenar() {
   const secs = ordenGrupo(GRUPO).map(items => items.filter(e => !cardDone(e.name) && !ahora.includes(e)));
   if (hechos.length && !ahora.length && !secs.some(x => x.length)) h += html`<div class="tip">${crudo(ICO.check)} Terminaste todo ${GRUPO}. Toca «Terminar» arriba para ver tu resumen.</div>`;
   const acep = rutaAceptada(GRUPO), hR = acep ? acep.filter(x => cardDone(x.name)).length : 0;
-  const titulos = (acep ? [html`<span>🧭 Tu ruta de hoy: ${hR} de ${acep.length}</span><button class="link" ${on('quitarRuta')}>Quitar</button>`] : []).concat(GRUPO === 'Core' ? ['Elige 1 o 2 al final de cualquier día']
-    : ['Recomendados para hoy', 'Otros ejercicios del plan', 'Más ejercicios']);
+  const iMis = acep ? 1 : 0, editar = html`<button class="link" ${on('editarMis', GRUPO)}>✎ Ordenar</button>`;
+  const titulos = (acep ? [html`<span>🧭 Tu ruta de hoy: ${hR} de ${acep.length}</span><button class="link" ${on('quitarRuta')}>Quitar</button>`] : [])
+    .concat([html`<span>${GRUPO === 'Core' ? 'Tus ejercicios · 1 o 2 al final' : 'Tus ejercicios'}</span>${editar}`, 'Más ejercicios']);
   let primera = true;
   secs.forEach((items, i) => {
     if (!items.length) return;
@@ -408,9 +489,9 @@ function pintarEntrenar() {
     const abierta = primera || activa2 || PLEG[GRUPO + i];
     // La que sigue lleva "Empezar" (solo si no hay nada en curso ni abierto; en modo sencillo ya está "Hoy te toca")
     if (primera) { SIG_NAME = !ahora.length && !OPEN && !sencillo() && !FECHA ? items[0].name : null;
-      h += html`<h2${acep && i === 0 ? html` class="conboton"` : ''}>${titulos[i]}</h2>${items.map(tarjetaEjercicio).map(crudo)}`; SIG_NAME = null; }
-    else h += html`<details class="sec"${abierta ? ' open' : ''} ${ev('toggle', 'plegar', GRUPO + i, ABIERTO)}><summary>${titulos[i]} · ${items.length}</summary>` +
-      html`${items.map(tarjetaEjercicio).map(crudo)}</details>`;
+      h += html`<h2${i <= iMis ? html` class="conboton"` : ''}>${titulos[i]}</h2>${items.map(tarjetaEjercicio).map(crudo)}`; SIG_NAME = null; }
+    else h += html`<details class="sec"${abierta ? ' open' : ''} ${ev('toggle', 'plegar', GRUPO + i, ABIERTO)}><summary>${i === iMis ? 'Tus ejercicios' : titulos[i]} · ${items.length}</summary>` +
+      html`${items.map(tarjetaEjercicio).map(crudo)}${i === iMis ? html`<div style="text-align:right">${editar}</div>` : ''}</details>`;
     primera = false;
   });
   if (!FECHA && DATA.exercises.some(e => (e.zonas || []).length)) h += html`<button class="musbtn" ${on('elegirMusculo')}>🎯 ¿Quieres trabajar un músculo? <span>Te digo qué hacer hoy</span></button>`;
