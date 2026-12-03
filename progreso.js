@@ -130,9 +130,9 @@ function progresoCuerpo() {
   const serie = (DATA.cuerpo && DATA.cuerpo.serie) || [];
   const cs = serie.filter(x => x.cint !== null).map(x => ({ d: x.d, v: x.cint }));
   const ps = serie.filter(x => x.peso !== null).map(x => ({ d: x.d, v: x.peso }));
-  h += html`<div class="card chart"><div class="t1">Cintura desde el inicio</div>${cs.length >= 2 ? linea(cs, false, 'var(--cyan)')
+  h += html`<div class="card chart"><div class="t1">Cintura desde el inicio</div>${cs.length >= 2 ? linea(cs, false, 'var(--cyan)', '', { f: v => v.toFixed(1) + ' cm', fy: v => v.toFixed(1), meta: DATA.cuerpo && DATA.cuerpo.meta ? Number(DATA.cuerpo.meta) : undefined, metaTxt: DATA.cuerpo && DATA.cuerpo.meta ? 'Meta ' + DATA.cuerpo.meta + ' cm' : '' })
     : html`<div class="muted" style="margin-top:6px">La gráfica aparece con 2 domingos medidos. Tu cintura es el mejor indicador de la grasa de la panza.</div>`}</div>`;
-  h += html`<div class="card chart"><div class="t1">Peso promedio por semana</div>${ps.length >= 2 ? linea(ps, false, 'var(--pri)')
+  h += html`<div class="card chart"><div class="t1">Peso promedio por semana</div>${ps.length >= 2 ? linea(ps, false, 'var(--pri)', '', { f: v => v.toFixed(1) + ' kg', fy: v => v.toFixed(1) })
     : html`<div class="muted" style="margin-top:6px">Aparece con 2 semanas de pesajes. El promedio semanal no se mueve con el agua de un día.</div>`}</div>`;
   h += html`<div class="card chart"><div class="t1">Peso, últimos 30 días</div>${graficaPeso(r.serie30)}</div>`;
   if (DATA.fotos && DATA.fotos.activas) h += tarjetaFotos();
@@ -161,7 +161,7 @@ function progresoLogros() {
     (L.total > 1 ? html`<span class="pill ${L.rank === 1 ? 'acc' : 'pri'}" style="font-size:13px;padding:6px 10px">${L.rank === 1 ? '🥇 Tu mejor semana' : 'Lugar ' + L.rank + ' de ' + L.total}</span>` : '') + '</div>' +
     html`<div class="desglose">${parte('Gym', s.gym, 4)}${parte('Proteína en meta', s.prot, 7)}${parte('Trote', s.trote, 3)}${parte('Pesarte', s.peso, 7)}</div>` +
     html`<div class="muted" style="margin-top:10px">${L.mejor === null ? 'Tu primera semana: esta es la marca a superar.' : (L.rank === 1 ? '¡Es tu mejor semana! Compites solo contra ti.' : 'Tu mejor semana: ' + L.mejor + ' puntos' + (L.mejor - s.pts <= 10 ? ' · te faltan ' + (L.mejor - s.pts + 1) + ' para superarla' : '') + '. Compites solo contra ti.')}</div></div>`;
-  if (L.hist.length >= 2) h += html`<div class="card chart"><div class="t1">Tus puntos por semana</div>${barras(L.hist)}</div>`;
+  if (L.hist.length >= 2) h += html`<div class="card chart"><div class="t1">Tus puntos por semana</div>${barras(L.hist, { unidad: 'pts' })}</div>`;
   // Medallas: todas las ganadas y solo la siguiente de cada tipo, con su avance
   const ganadas = L.medallas.filter(m => m.ok), vistas = {};
   const siguientes = L.medallas.filter(m => !m.ok && !vistas[m.fam] && (vistas[m.fam] = true));
@@ -199,7 +199,7 @@ function tarjetaFuerza() {
   const pts = ex.hist, mejor = Math.max.apply(null, pts.map(p => p.e1)), cambio = (pts[pts.length - 1].e1 / pts[0].e1 - 1) * 100;
   h += html`<select aria-label="Ejercicio de la gráfica" ${ev('change', 'elegirGrafica', VALOR)}>${conHist.map(e => html`<option value="${e.name}"${e.name === EJ_GRAF ? ' selected' : ''}>${e.ejercicio}</option>`)}</select>` +
     html`<div class="row between" style="margin:6px 0"><div class="muted">Fuerza estimada (1RM, lb de carga real)</div><b class="num ${cambio >= 0 ? 'up' : 'down'}">${cambio > 0 ? '+' : ''}${cambio.toFixed(1)}%</b></div>` +
-    html`${linea(pts.map(p => ({ d: p.d, v: p.e1 })), false, 'var(--cyan)', 'var(--pri)')}` +
+    html`${linea(pts.map(p => ({ d: p.d, v: p.e1 })), false, 'var(--cyan)', 'var(--pri)', { f: v => v.toFixed(1) + ' lb', fy: v => String(Math.round(v)) })}` +
     html`<div class="muted" style="margin-top:4px">Mejor: <b class="num" style="color:var(--text)">${mejor.toFixed(1)} lb</b> · ${pts.length} sesiones</div></div>`;
   return h;
 }
@@ -435,61 +435,133 @@ function procesarFoto(input) {
 function graficaPeso(s) {
   if (!s || s.length < 2) return html`<div class="muted" style="margin-top:8px">La gráfica aparece cuando tengas al menos 2 días de peso.</div>`;
   const prom = s.map((p, i) => { const v = s.slice(Math.max(0, i - 6), i + 1).map(x => x.v); return { d: p.d, v: v.reduce((a, b) => a + b, 0) / v.length }; });
-  return html`${linea(prom, s, 'var(--cyan)')}<div class="legend"><span><i></i>Promedio 7 días</span><span><i class="p"></i>Peso de cada día</span></div>`;
+  return html`${linea(prom, s, 'var(--cyan)', '', { f: v => v.toFixed(1) + ' kg', fy: v => v.toFixed(1) })}<div class="legend"><span><i></i>Promedio 7 días</span><span><i class="p"></i>Peso de cada día</span></div>`;
 }
-// Curva suave que pasa por todos los puntos (Catmull-Rom convertida a Bézier)
-function curva(pts) {
-  if (pts.length < 3) return 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
-  let d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    d += ' C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ',' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' +
-      (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ',' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
-  }
-  return d;
+// Cómo se escribe un número de la gráfica si quien la pide no dice: enteros con comas; si hay decimales, uno
+function fmtGraf(vals) {
+  const rango = Math.max.apply(null, vals) - Math.min.apply(null, vals);
+  const enteros = vals.every(v => Math.abs(v - Math.round(v)) < 1e-9) || rango > 60;
+  return v => enteros ? Math.round(v).toLocaleString('es-MX') : (Math.round(v * 10) / 10).toFixed(1);
 }
 let GRAF_ID = 0;
-// Línea suavizada con área en degradado; si se pasa "puntos", la línea es el promedio y los puntos son los valores diarios.
+// v11.3: línea con un punto por día (recta entre puntos: no inventa subidas que no hubo), el último valor escrito,
+// el más alto y el más bajo marcados, tu promedio (y la meta, si hay) en línea punteada y abajo Mín · Prom · Máx.
+// Al tocar o arrastrar sobre ella, sale el día y el número exacto (tocarGrafica).
+// Si se pasa "puntos", la línea es el promedio y los puntos son los valores diarios.
 // color: color de la línea (por defecto el morado de la app); de: color de inicio para una línea en degradado
-function linea(serie, puntos, color, de) {
-  const W = 340, H = 160, pl = 38, pr = 10, pt = 14, pb = 22, id = 'g' + (++GRAF_ID);
+// o: { f: v => texto (cómo escribir el valor), meta: número, metaTxt: 'meta 7 h', unidad: 'kg' (solo para el eje) }
+function linea(serie, puntos, color, de, o) {
+  o = o || {};
+  const W = 340, H = 176, pl = 40, pr = 14, pt = 24, pb = 22, id = 'g' + (++GRAF_ID);
   color = color || 'var(--pri)';
-  const todos = serie.map(p => p.v).concat(puntos ? puntos.map(p => p.v) : []);
+  const diarios = puntos || serie, vals = diarios.map(p => p.v), f = o.f || fmtGraf(vals.concat(serie.map(p => p.v)));
+  const meta = typeof o.meta === 'number' ? o.meta : null;
+  const todos = serie.map(p => p.v).concat(puntos ? vals : [], meta !== null ? [meta] : []);
   let mn = Math.min.apply(null, todos), mx = Math.max.apply(null, todos);
-  if (mx - mn < 1) { mn -= 0.5; mx += 0.5; }
+  if (mx - mn < 1e-9) { mn -= 1; mx += 1; }
+  const holgura = (mx - mn) * 0.14; mn -= holgura; mx += holgura;
   const n = serie.length;
   const x = i => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pt + (H - pt - pb) * (1 - (v - mn) / (mx - mn));
-  const xy = serie.map((p, i) => [x(i), y(p.v)]), d = curva(xy), ult = xy[n - 1];
-  let g = html`<svg viewBox="0 0 ${W} ${H}"><defs>` +
-    html`<linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".32"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>` +
+  const xy = serie.map((p, i) => [x(i), y(p.v)]), ult = xy[n - 1];
+  const ruta = 'M' + xy.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
+  const prom = vals.reduce((a, b) => a + b, 0) / vals.length;
+  let iMax = 0, iMin = 0;
+  vals.forEach((v, i) => { if (v > vals[iMax]) iMax = i; if (v < vals[iMin]) iMin = i; });
+  const desc = 'Gráfica: mínimo ' + f(vals[iMin]) + ', promedio ' + f(prom) + ', máximo ' + f(vals[iMax]) + ', último ' + f(serie[n - 1].v);
+  let g = html`<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="${desc}"><defs>` +
+    html`<linearGradient id="${id}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient>` +
     html`<linearGradient id="${id}l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${de || color}"/><stop offset="1" stop-color="${color}"/></linearGradient></defs>`;
-  [mn, (mn + mx) / 2, mx].forEach(v => {
+  // Eje: 3 renglones con su valor
+  const fy = o.fy || f;
+  [mn + holgura, (mn + mx) / 2, mx - holgura].forEach(v => {
     g += html`<line class="grid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/>` +
-      html`<text class="ax" x="${pl - 5}" y="${y(v) + 3}" text-anchor="end">${v.toFixed(1)}</text>`;
+      html`<text class="ax" x="${pl - 5}" y="${y(v) + 3}" text-anchor="end">${fy(v)}</text>`;
   });
-  if (n > 1) g += html`<path d="${d} L${ult[0].toFixed(1)},${H - pb} L${xy[0][0].toFixed(1)},${H - pb} Z" fill="url(#${id}a)"/>`;
-  if (puntos) puntos.forEach((p, i) => { g += html`<circle class="pt" cx="${x(i)}" cy="${y(p.v)}" r="3.2"/>`; });
-  g += html`<path d="${d}" fill="none" stroke="url(#${id}l)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (!puntos) {
-    g += html`<circle cx="${xy[0][0]}" cy="${xy[0][1]}" r="4" fill="var(--card)" stroke="${de || color}" stroke-width="2"/>`;
-    if (n > 1) g += html`<circle cx="${ult[0]}" cy="${ult[1]}" r="9" fill="${color}" opacity=".22"/>` +
-      html`<circle cx="${ult[0]}" cy="${ult[1]}" r="4.5" fill="#fff" stroke="${color}" stroke-width="2.5"/>`;
-  }
-  g += html`<text class="ax" x="${pl}" y="${H - 5}">${serie[0].d}</text>` +
-    html`<text class="ax" x="${W - pr}" y="${H - 5}" text-anchor="end" style="fill:${color}">${serie[n - 1].d}</text></svg>`;
+  if (n > 1) g += html`<path d="${ruta} L${ult[0].toFixed(1)},${H - pb} L${xy[0][0].toFixed(1)},${H - pb} Z" fill="url(#${id}a)"/>`;
+  // Promedio y meta: líneas punteadas (su número va abajo, en el resumen)
+  g += html`<line class="g-prom" x1="${pl}" x2="${W - pr}" y1="${y(prom)}" y2="${y(prom)}"/>`;
+  if (meta !== null) g += html`<line class="g-meta" x1="${pl}" x2="${W - pr}" y1="${y(meta)}" y2="${y(meta)}"/>`;
+  if (puntos) puntos.forEach((p, i) => { g += html`<circle class="pt" cx="${x(i)}" cy="${y(p.v)}" r="3.4"/>`; });
+  g += html`<path d="${ruta}" fill="none" stroke="url(#${id}l)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Un punto por día (si son muchos, más chicos)
+  const r = n > 24 ? 2.4 : n > 12 ? 3 : 3.6;
+  if (!puntos) xy.forEach((p, i) => {
+    if (i === n - 1) return;
+    g += html`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="var(--card)" stroke="${color}" stroke-width="1.8"/>`;
+  });
+  // Lo más alto y lo más bajo, escritos junto a su punto (si no es el último, que ya va escrito)
+  const etiqueta = (i, arriba) => {
+    const px = x(i), py = y(vals[i]), ancla = px < pl + 24 ? 'start' : px > W - pr - 24 ? 'end' : 'middle';
+    return html`<text class="g-val" x="${px}" y="${arriba ? py - 7 : py + 14}" text-anchor="${ancla}">${f(vals[i])}</text>`;
+  };
+  if (n > 2 && iMax !== n - 1) g += etiqueta(iMax, true);
+  if (n > 2 && iMin !== n - 1 && iMin !== iMax) g += etiqueta(iMin, false);
+  // El último: punto grande y su valor
+  if (n > 1) g += html`<circle cx="${ult[0]}" cy="${ult[1]}" r="9" fill="${color}" opacity=".2"/>`;
+  g += html`<circle cx="${ult[0]}" cy="${ult[1]}" r="4.6" fill="#fff" stroke="${color}" stroke-width="2.6"/>`;
+  // Si la línea llega desde arriba, el número va abajo del punto (para no taparlo)
+  const llegaDeArriba = n > 1 && xy[n - 2][1] < ult[1] - 4;
+  g += html`<text class="g-val g-ult" x="${ult[0] - 4}" y="${llegaDeArriba ? Math.min(ult[1] + 17, H - pb + 2) : Math.max(11, ult[1] - 10)}" text-anchor="end" style="fill:${color}">${f(serie[n - 1].v)}</text>`;
+  // Fechas: la primera, la última y un par en medio
+  const marcas = n <= 5 ? serie.map((p, i) => i) : [0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1];
+  marcas.forEach(i => {
+    const ancla = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+    g += html`<text class="ax" x="${x(i)}" y="${H - 5}" text-anchor="${ancla}"${i === n - 1 ? html` style="fill:${color};font-weight:700"` : ''}>${serie[i].d}</text>`;
+  });
+  // Puntos para tocar (invisibles): llevan el día y el valor exacto
+  serie.forEach((p, i) => {
+    const t = p.d + ' · ' + f(diarios[i] ? diarios[i].v : p.v) + (puntos ? ' (prom. ' + f(p.v) + ')' : '');
+    g += html`<circle class="g-hit" cx="${x(i)}" cy="${y(puntos ? puntos[i].v : p.v)}" r="0" data-t="${t}"/>`;
+  });
+  g += html`<g class="g-tip" style="display:none"><line y1="${pt - 4}" y2="${H - pb}"/><circle r="5.5"/><rect y="2" height="18" rx="9"/><text y="15" text-anchor="middle"></text></g></svg>`;
+  // Resumen con números (para no tener que adivinar con el ojo)
+  g += html`<div class="g-res"><span>Mín <b class="num">${f(vals[iMin])}</b> <small>${diarios[iMin].d}</small></span>` +
+    html`<span><i class="g-i-prom"></i>Prom <b class="num">${f(prom)}</b></span>` +
+    html`<span>Máx <b class="num">${f(vals[iMax])}</b> <small>${diarios[iMax].d}</small></span>` +
+    (meta !== null ? html`<span><i class="g-i-meta"></i>${o.metaTxt || 'Meta ' + f(meta)}</span>` : '') + '</div>';
   return crudo(g);
-  return g;
 }
-function barras(semanas) {
-  const W = 340, H = 130, pb = 20, pt = 18, n = semanas.length, mx = Math.max.apply(null, semanas.map(s => s.km).concat([1]));
-  const bw = (W - 10) / n;
-  let g = html`<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="barAcc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB46E"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>`;
+// Tocar o arrastrar sobre una gráfica: marca el día más cercano y escribe su fecha y valor
+function tocarGrafica(e) {
+  const t = /** @type {any} */ (e.target), svg = t && t.closest ? t.closest('svg.graf') : null;
+  document.querySelectorAll('svg.graf .g-tip').forEach(x => { if (!svg || !svg.contains(x)) /** @type {any} */ (x).style.display = 'none'; });
+  if (!svg) return;
+  const caja = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, px = (e.clientX - caja.left) * vb.width / caja.width;
+  const ps = Array.from(svg.querySelectorAll('.g-hit'));
+  if (!ps.length) return;
+  let m = /** @type {any} */ (ps[0]);
+  ps.forEach(p => { if (Math.abs(/** @type {any} */ (p).cx.baseVal.value - px) < Math.abs(m.cx.baseVal.value - px)) m = p; });
+  const cx = m.cx.baseVal.value, cy = m.cy.baseVal.value, tip = /** @type {any} */ (svg.querySelector('.g-tip'));
+  const txt = tip.querySelector('text'), rect = tip.querySelector('rect'), lin = tip.querySelector('line'), punto = tip.querySelector('circle');
+  tip.style.display = '';
+  txt.textContent = m.getAttribute('data-t');
+  const ancho = (txt.getComputedTextLength ? txt.getComputedTextLength() : txt.textContent.length * 6.5) + 18;
+  const tx = Math.max(ancho / 2 + 2, Math.min(vb.width - ancho / 2 - 2, cx));
+  txt.setAttribute('x', String(tx)); rect.setAttribute('x', String(tx - ancho / 2)); rect.setAttribute('width', String(ancho));
+  lin.setAttribute('x1', String(cx)); lin.setAttribute('x2', String(cx)); punto.setAttribute('cx', String(cx)); punto.setAttribute('cy', String(cy));
+}
+document.addEventListener('pointerdown', tocarGrafica);
+document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') tocarGrafica(e); });
+// Barras por semana con su número arriba de cada una (la de esta semana resaltada) y tu promedio punteado.
+// semanas: [{ d: 'dd/mm', km: número }]; o: { f: v => texto, unidad: 'km' }
+function barras(semanas, o) {
+  o = o || {};
+  const W = 340, H = 136, pb = 20, pt = 20, n = semanas.length, mx = Math.max.apply(null, semanas.map(s => s.km).concat([1]));
+  const f = o.f || (v => v >= 1000 ? (n > 6 || v >= 10000 ? (Math.round(v / 100) / 10) + 'k' : Math.round(v).toLocaleString('es-MX')) : String(Math.round(v * 10) / 10));
+  const bw = (W - 10) / n, base = H - pb, alto = base - pt;
+  const conDato = semanas.filter(s => s.km), prom = conDato.length ? conDato.reduce((a, s) => a + s.km, 0) / conDato.length : 0;
+  const desc = 'Barras por semana: ' + semanas.map(s => s.d + ' ' + f(s.km)).join(', ');
+  let g = html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${desc}"><defs><linearGradient id="barAcc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB46E"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>`;
   semanas.forEach((s, i) => {
-    const actual = i === n - 1, h = (H - pb - pt) * s.km / mx, x = 5 + i * bw + 4, yy = H - pb - Math.max(h, 4);
+    const actual = i === n - 1, h = alto * s.km / mx, x = 5 + i * bw + 4, yy = base - Math.max(h, 4);
     g += html`<rect x="${x}" y="${yy}" width="${bw - 8}" height="${Math.max(h, 4)}" rx="6" fill="${actual ? 'url(#barAcc)' : 'var(--line)'}"/>` +
-      (s.km && (actual || s.km === mx) ? html`<text class="ax" x="${x + (bw - 8) / 2}" y="${yy - 5}" text-anchor="middle" style="fill:${actual ? 'var(--acc)' : 'var(--muted)'};font-weight:700">${s.km}</text>` : '') +
+      (s.km ? html`<text class="ax g-bar" x="${x + (bw - 8) / 2}" y="${yy - 5}" text-anchor="middle" style="fill:${actual ? 'var(--acc)' : 'var(--text)'}">${f(s.km)}</text>` : '') +
       html`<text class="ax" x="${x + (bw - 8) / 2}" y="${H - 5}" text-anchor="middle"${actual ? html` style="fill:var(--acc);font-weight:700"` : ''}>${s.d}</text>`;
   });
-  return crudo(g + '</svg>');
+  if (prom && conDato.length > 1) g += html`<line class="g-prom" x1="5" x2="${W - 5}" y1="${base - alto * prom / mx}" y2="${base - alto * prom / mx}"/>`;
+  g += '</svg>';
+  if (prom && conDato.length > 1) g += html`<div class="g-res"><span><i class="g-i-prom"></i>Promedio <b class="num">${f(prom)}${o.unidad ? ' ' + o.unidad : ''}</b></span>` +
+    html`<span>Esta semana <b class="num">${f(semanas[n - 1].km)}${o.unidad ? ' ' + o.unidad : ''}</b></span></div>`;
+  return crudo(g);
 }

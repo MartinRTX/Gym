@@ -32,6 +32,7 @@ async function garminActualizar(forzar, sincronizar) {
     if (sincronizar) toast('Datos del reloj al día ✓');
     if (importarTrotesReloj() && TAB === 'Entrenar' && GRUPO === 'Trote') pintarEntrenar();
     mandarSaludReloj();   // pasos y sueño a la pestaña Salud de tu hoja (app.js)
+    actualizarWidgets(); programarAvisosReloj();   // v11.3: widget «Tu reloj» y avisos de dormir y de la semana
   } catch (e) {
     GARMIN_ERROR = navigator.onLine === false ? 'Sin señal: ves lo último que llegó' : String(e && e.message || e);
   } finally {
@@ -279,14 +280,18 @@ function pintarReloj() {
   h += sesionFuerzaReloj(k);
   const fz = fuerzaReloj(k, fuerzaApp(k)), actDia = (GARMIN.actividades || []).filter(a => a.f === k && a !== fz);
   if (actDia.length) h += html`<h2>Actividades del día</h2><div class="card">${actDia.map(tarjetaActividad).map(crudo)}</div>`;
+  // v11.3 Tus últimos 7 días contra los 7 de antes, con números
+  h += tarjetaSemanaReloj();
   // Tendencia: eliges el dato y ves 30 días
   const disp = Object.keys(G_DATO).filter(c => garminSerie(c, 30).length >= 2);
   if (!disp.includes(RELOJ_GRAF)) RELOJ_GRAF = disp[0];
   if (RELOJ_GRAF) {
     const s = garminSerie(RELOJ_GRAF, 30), p7 = garminProm(RELOJ_GRAF, 7, false), D = G_DATO[RELOJ_GRAF];
     h += html`<h2>Últimos 30 días</h2><div class="pills reloj-pills">${disp.map(c => html`<button class="${c === RELOJ_GRAF ? 'on' : ''}" ${on('relojGraf', String(c))}>${G_DATO[c].t}</button>`)}</div>` +
-      html`<div class="card chart"><div class="row between"><div class="t1">${crudo(nombreQue(RELOJ_GRAF === 'bbmax' ? 'bbmax' : RELOJ_GRAF, D.t))}</div>${p7 !== null ? html`<span class="pill num">7 días: ${D.f(p7)}</span>` : ''}</div>${linea(s, false, 'var(--cyan)')}</div>`;
-    if (RELOJ_GRAF === 'pasos') { const sem = garminSemanas('pasos', 8); if (sem.length >= 2) h += html`<div class="card chart"><div class="t1">Pasos al día (promedio por semana)</div>${barras(sem)}</div>`; }
+      html`<div class="card chart"><div class="row between"><div class="t1">${crudo(nombreQue(RELOJ_GRAF === 'bbmax' ? 'bbmax' : RELOJ_GRAF, D.t))}</div>${p7 !== null ? html`<span class="pill num">7 días: ${D.f(p7)}</span>` : ''}</div>` +
+      html`${linea(s, false, 'var(--cyan)', '', opcionesGraf(RELOJ_GRAF))}<div class="muted g-ayuda">Toca o desliza sobre la gráfica para ver el número de cada día.</div></div>`;
+    if (RELOJ_GRAF === 'sueno') h += nochesReloj(7);
+    if (RELOJ_GRAF === 'pasos') { const sem = garminSemanas('pasos', 8); if (sem.length >= 2) h += html`<div class="card chart"><div class="t1">Pasos al día (promedio por semana)</div>${barras(sem, { unidad: 'pasos' })}</div>`; }
   }
   const act = (GARMIN.actividades || []).filter(a => a.f !== k).slice(0, 12);
   if (act.length) h += html`<h2>Actividades recientes</h2><div class="card">${act.map(tarjetaActividad).map(crudo)}</div>`;
@@ -531,6 +536,107 @@ function estadoHrv() {
   const u = garminUltimo('hrv'), d = ((GARMIN && GARMIN.dias) || []).find(x => x.f === (u && u.k));
   const est = d && d.hrve ? HRV_ESTADO[d.hrve] || d.hrve : '';
   return (est ? 'Estado de tu HRV: ' + est + '. ' : '') + (d && d.hrvs ? 'Promedio de 7 noches: ' + Math.round(d.hrvs) + ' ms.' : '');
+}
+/* ----- v11.3 Widget «Tu reloj» y avisos sugeridos del reloj ----- */
+// Lo que muestra el widget: el último día con datos (hoy, o ayer si hoy aún no sincroniza)
+function datosWidgetReloj() {
+  if (!garminListo() || !GARMIN || !(GARMIN.dias || []).length) return null;
+  const ks = garminDiasK(), k = ks.includes(hoy()) ? hoy() : ks[ks.length - 1], d = garminDia(k) || {}, n = c => typeof d[c] === 'number';
+  let L = { estado: '', titulo: '' };
+  try { L = lecturaReloj(k); } catch (e) { /* sin lectura: solo los números */ }
+  return { dia: k, bb: n('bbmax') ? String(Math.round(d.bbmax)) : null, sueno: n('sueno') ? horasTxt(d.sueno).replace(' h ', ':') : null,
+    hrv: n('hrv') ? String(Math.round(d.hrv)) : null, pasos: n('pasos') ? num0(d.pasos) : null,
+    estado: L.puntos && L.puntos.length ? L.estado : '', titulo: L.titulo ? (k === hoy() ? '' : 'Ayer: ') + L.titulo : '' };
+}
+const AVISO_DORMIR = 100, AVISO_SEM_RELOJ = 107;   // dormir: ids 100 (dom) a 106 (sáb); los de proteína usan 80 a 86
+// APK: 10 pm «a dormir» las noches que vas corto de sueño (promedio de 7 noches < 7 h) y el domingo 7 pm tu semana del reloj
+function programarAvisosReloj() {
+  if (!NATIVO) return;
+  const ids = [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_DORMIR + d })).concat([{ id: AVISO_SEM_RELOJ }]);
+  nativo('LocalNotifications', 'cancel', { notifications: ids }).then(() => {
+    if (!garminListo() || !GARMIN) return;
+    const ahora = new Date(), lista = [], p7 = garminProm('sueno', 7, false), u = garminUltimo('sueno');
+    if (ajuste('avisoDormir', true) && p7 !== null && p7 < 7) for (let d = 0; d < 7; d++) {
+      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(22, 0, 0, 0);
+      if (f <= ahora) continue;
+      lista.push({ id: AVISO_DORMIR + f.getDay(), channelId: 'reloj', schedule: { at: f, allowWhileIdle: true }, title: '😴 Hora de ir apagando',
+        body: 'Tu promedio de 7 noches es ' + horasTxt(p7) + (u ? ' (la última, ' + horasTxt(u.v) + ')' : '') + '. Acostarte ya te acerca a las 7 h que necesita tu músculo para recuperarse.', extra: { accion: 'reloj' } });
+    }
+    if (ajuste('avisoSemReloj', true)) {
+      const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(19, 0, 0, 0);
+      if (dom <= ahora) dom.setDate(dom.getDate() + 7);
+      const filas = semanaReloj().filter(r => ['sueno', 'hrv', 'pasos', 'fcr'].includes(r.c));
+      if (filas.length) lista.push({ id: AVISO_SEM_RELOJ, channelId: 'reloj', schedule: { at: dom, allowWhileIdle: true }, title: '⌚ Tu semana en el reloj',
+        body: filas.map(r => G_DATO[r.c].t.replace(' de la noche', '').replace(' en reposo', ' reposo') + ' ' + G_DATO[r.c].f(r.a) + (r.bien === true ? ' ↑' : r.bien === false ? ' ↓' : '')).join(' · ') + '. Toca para ver el detalle.',
+        extra: { accion: 'reloj' } });
+    }
+    if (!lista.length) return;
+    return nativo('LocalNotifications', 'createChannel', { id: 'reloj', name: 'Tu reloj', description: 'A dormir cuando vas corto de sueño y tu semana del reloj el domingo', importance: 3, visibility: 1 })
+      .then(() => nativo('LocalNotifications', 'schedule', { notifications: lista }));
+  });
+}
+
+/* ----- v11.3 Gráficas del reloj con números ----- */
+// Cómo escribir cada dato en la gráfica y su meta (si tiene)
+function opcionesGraf(c) {
+  const D = G_DATO[c] || { f: num0 };
+  const o = { f: D.f, fy: c === 'sueno' ? v => (Math.round(v * 10) / 10) + ' h' : c === 'pasos' || c === 'kcala' ? v => num0(v) : v => (Math.round(v * 10) / 10).toString() };
+  if (c === 'sueno') { o.meta = 7; o.metaTxt = 'Meta 7 h'; }
+  if (c === 'pasos') { o.meta = META_PASOS(); o.metaTxt = 'Meta ' + num0(META_PASOS()); }
+  return o;
+}
+// Promedio de un dato entre hace "desde" y hace "hasta" días (días completos: sin hoy)
+function promRango(campo, desde, hasta) {
+  const ini = sumarDias(hoy(), -desde), fin = sumarDias(hoy(), -hasta);
+  const v = ((GARMIN && GARMIN.dias) || []).filter(x => x.f >= ini && x.f <= fin && typeof x[campo] === 'number').map(x => x[campo]);
+  return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+const SEMANA_RELOJ = ['sueno', 'psueno', 'hrv', 'fcr', 'bbmax', 'estres', 'pasos', 'mint'];
+function semanaReloj() {
+  return SEMANA_RELOJ.map(c => {
+    const a = promRango(c, 7, 1), b = promRango(c, 14, 8);
+    if (a === null) return null;
+    const arriba = G_DATO[c].arriba, dif = b === null ? null : a - b, pct = b ? Math.round(dif / b * 100) : null;
+    return { c: c, a: a, b: b, dif: dif, pct: pct, bien: pct === null || Math.abs(pct) < 3 || arriba === null ? null : (pct > 0) === arriba };
+  }).filter(Boolean);
+}
+function tarjetaSemanaReloj() {
+  const filas = semanaReloj();
+  if (filas.length < 2) return '';
+  const dif = r => {
+    if (r.dif === null) return '';
+    if (Math.abs(r.pct) < 3) return 'igual';
+    const D = G_DATO[r.c], txt = r.c === 'sueno' ? Math.round(Math.abs(r.dif) * 60) + ' min' : D.f(Math.abs(r.dif)).replace(/^0 /, '');
+    return (r.dif > 0 ? '+' : '−') + txt;
+  };
+  return html`<h2>Tu semana en el reloj</h2><div class="card rsem"><div class="rsem-h"><span></span><span>7 días</span><span>7 antes</span><span>Cambio</span></div>` +
+    filas.map(r => html`<div class="rsem-f">${crudo(nombreQue(r.c, G_DATO[r.c].t))}<b class="num">${G_DATO[r.c].f(r.a)}</b>` +
+      html`<span class="num muted">${r.b === null ? '—' : G_DATO[r.c].f(r.b)}</span><span class="num vs${r.bien === true ? ' bien' : r.bien === false ? ' mal' : ''}">${dif(r)}</span></div>`).join('') +
+    html`<div class="muted" style="font-size:12px;margin-top:6px">Promedios de los últimos 7 días completos (sin hoy) contra los 7 de antes. Verde: va mejor; rojo: va peor.</div></div>`;
+}
+// Tus últimas noches por etapa, con las horas arriba de cada barra y la meta de 7 h
+function nochesReloj(n) {
+  const noches = ((GARMIN && GARMIN.dias) || []).filter(x => typeof x.sueno === 'number').slice(-n);
+  if (noches.length < 2) return '';
+  const W = 340, H = 160, pb = 20, pt = 22, base = H - pb, mx = Math.max(8, Math.max.apply(null, noches.map(x => x.sueno))) + 0.3;
+  const bw = (W - 10) / noches.length, y = v => base - (base - pt) * v / mx;
+  const ET = [['prof', 'e1'], ['lig', 'e2'], ['rem', 'e3'], ['desp', 'e4']];
+  const desc = 'Sueño por noche: ' + noches.map(x => ddmm(x.f) + ' ' + horasTxt(x.sueno)).join(', ');
+  let g = html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${desc}">`;
+  noches.forEach((x, i) => {
+    const bx = 5 + i * bw + 5, ancho = bw - 10, etapas = ET.filter(e => typeof x[e[0]] === 'number' && x[e[0]] > 0);
+    let tope = base;
+    if (etapas.length) etapas.forEach(e => { const h = (base - pt) * x[e[0]] / mx; g += html`<rect class="${e[1]}" x="${bx}" y="${tope - h}" width="${ancho}" height="${h}"/>`; tope -= h; });
+    else { g += html`<rect x="${bx}" y="${y(x.sueno)}" width="${ancho}" height="${base - y(x.sueno)}" rx="5" fill="var(--cyan)"/>`; tope = y(x.sueno); }
+    const corto = x.sueno < 7;
+    g += html`<text class="ax g-bar" x="${bx + ancho / 2}" y="${Math.min(tope, y(x.sueno)) - 5}" text-anchor="middle" style="fill:${corto ? 'var(--bad)' : 'var(--text)'}">${horasTxt(x.sueno).replace(' h ', ':')}</text>` +
+      html`<text class="ax" x="${bx + ancho / 2}" y="${H - 5}" text-anchor="middle">${diaCorto(x.f).split(' ')[0]} ${ddmm(x.f).slice(0, 2)}</text>`;
+  });
+  g += html`<line class="g-meta" x1="5" x2="${W - 5}" y1="${y(7)}" y2="${y(7)}"/></svg>`;
+  const prom = noches.reduce((a, x) => a + x.sueno, 0) / noches.length, cortas = noches.filter(x => x.sueno < 7).length;
+  return html`<div class="card chart noches"><div class="row between"><div class="t1">Tus últimas ${noches.length} noches</div><span class="pill num">Prom. ${horasTxt(prom)}</span></div>${crudo(g)}` +
+    html`<div class="leyenda"><span><i class="e1"></i>Profundo</span><span><i class="e2"></i>Ligero</span><span><i class="e3"></i>REM</span><span><i class="e4"></i>Despierto</span></div>` +
+    html`<div class="g-res"><span><i class="g-i-meta"></i>Meta 7 h</span><span>${cortas ? cortas + ' de ' + noches.length + ' noches con menos de 7 h' : 'Todas las noches llegaste a 7 h ✓'}</span></div></div>`;
 }
 function garminSemanas(campo, n) {
   const dias = ((GARMIN && GARMIN.dias) || []).filter(x => typeof x[campo] === 'number' && x.f < hoy());

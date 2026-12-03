@@ -164,7 +164,7 @@ function pintarTodo() {
   if (COMIDA_DIA && COMIDA_DIA !== sumarDias(hoy(), -1)) COMIDA_DIA = null;   // pasó la medianoche
   usarProt(diaComida());
   asegurarTabReloj();
-  if (garminListo()) { importarTrotesReloj(); mandarSaludReloj(); setTimeout(() => garminActualizar(false), 1500); }   // tus carreras del reloj llegan solas a Trote
+  if (garminListo()) { importarTrotesReloj(); mandarSaludReloj(); programarAvisosReloj(); setTimeout(() => garminActualizar(false), 1500); }   // tus carreras del reloj llegan solas a Trote
   $('brand').innerHTML = html`GYM <span>${DATA.dueno ? 'MB' : (DATA.nombre || '').toUpperCase()}</span>`;
   document.title = 'Gym' + (DATA.nombre ? ' ' + DATA.nombre : '');
   pintarFecha();

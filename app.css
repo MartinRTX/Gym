@@ -859,6 +859,16 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .rf b { font-size: 15.5px; }
 .etapas { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin: 10px 0 8px; }
 .e1 { background: var(--pri); } .e2 { background: var(--cyan); } .e3 { background: #C026D3; } .e4 { background: var(--acc); }
+.noches rect.e1 { fill: var(--pri); } .noches rect.e2 { fill: var(--cyan); } .noches rect.e3 { fill: #C026D3; } .noches rect.e4 { fill: var(--acc); }
+.noches .leyenda { margin-top: 6px; }
+.g-ayuda { font-size: 11.5px; margin-top: 4px; }
+/* v11.3 Tu semana en el reloj: tabla de 4 columnas */
+.rsem-h, .rsem-f { display: grid; grid-template-columns: minmax(0, 1.5fr) 1fr 1fr .9fr; gap: 6px; align-items: baseline; }
+.rsem-h { font-size: 11.5px; color: var(--muted); padding-bottom: 4px; }
+.rsem-h span, .rsem-f > :not(:first-child) { text-align: right; }
+.rsem-f { padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rsem-f > :first-child { color: var(--muted); text-align: left; min-width: 0; }
+.rsem-f b { font-size: 14.5px; } .rsem-f .vs { font-size: 13px; font-weight: 700; }
 .reloj-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 0 -16px 10px; padding: 0 16px 4px; scrollbar-width: none; }
 .reloj-pills button { flex: none; white-space: nowrap; }
 .garmin-act { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }

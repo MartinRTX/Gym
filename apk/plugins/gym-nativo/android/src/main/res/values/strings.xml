@@ -8,5 +8,7 @@
     <string name="w_carrera_desc">Días para tu carrera y el trote de hoy</string>
     <string name="w_semana">Tu semana</string>
     <string name="w_semana_desc">Días de gym, km, peso promedio de 7 días y sueño</string>
+    <string name="w_reloj">Tu reloj</string>
+    <string name="w_reloj_desc">Body Battery, sueño, HRV y pasos del reloj Garmin, y cómo vas hoy</string>
     <string name="w_abre">Abre la app para actualizar</string>
 </resources>

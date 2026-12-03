@@ -200,7 +200,8 @@ function datosWidgets() {
     carrera: DATA.carrera ? { fecha: DATA.carrera.fecha, nombre: nombreCarrera(DATA.carrera), dia: dia, hoy: troteDeHoy() }
       : enMantenimiento() ? { mant: true, hechos: trotesSemana(), meta: 2, dia: dia, hoy: troteDeHoy() } : null,
     semana: { gym: gym, meta: META_DIAS, km: Math.round((kmSem || 0) * 10) / 10, peso: r.promedio7 === undefined ? null : r.promedio7,
-              cambio: r.cambioSemana === undefined ? null : r.cambioSemana, sueno: anoche ? anoche.h : null }
+              cambio: r.cambioSemana === undefined ? null : r.cambioSemana, sueno: anoche ? anoche.h : null },
+    reloj: datosWidgetReloj()
   };
 }
 // "✓ 5.0 km hoy" si ya corriste; si no, la siguiente salida del plan
@@ -211,7 +212,7 @@ function troteDeHoy() {
   const ses = sesionesPlan(), sig = ses && ses.find(x => !x.hecho);
   return sig ? 'Toca: ' + sig.tipo + ' · ' + sig.min + ' min' : '';
 }
-// Widget o acceso directo: gymmb://accion/peso | comida | entrenar | trote | progreso
+// Widget o acceso directo: gymmb://accion/peso | comida | entrenar | trote | progreso | reloj
 async function consumirAccion() {
   if (!NATIVO) return;
   const r = await nativo('GymNativo', 'consumirAccion');
@@ -226,6 +227,7 @@ function abrirAccion(url) {
   else if (a === 'comida') verTab('Comida');
   else if (a === 'progreso') verTab('Progreso');
   else if (a === 'pasos') verTab('Entrenar');
+  else if (a === 'reloj') verTab(garminListo() ? 'Reloj' : 'Entrenar');
   else if (a === 'trote') { verTab('Entrenar'); elegirGrupo('Trote'); }
   else if (a === 'entrenar') {
     verTab('Entrenar');
@@ -636,7 +638,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v11.2';
+const VERSION_APP = 'v11.3';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

@@ -29,7 +29,7 @@ final class Widgets {
     static final String ESQUEMA = "gymmb";
     private static final String PREFS = "gym_widgets";
     private static final long UN_DIA = 24L * 60 * 60 * 1000;
-    private static final Class<?>[] TODOS = { ProteinaWidget.class, HoyWidget.class, CarreraWidget.class, SemanaWidget.class };
+    private static final Class<?>[] TODOS = { ProteinaWidget.class, HoyWidget.class, CarreraWidget.class, SemanaWidget.class, RelojWidget.class };
 
     private Widgets() {}
 

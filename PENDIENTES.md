@@ -53,6 +53,19 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v11.3 (03/12): gráficas con números, tu semana del reloj, widget «Tu reloj» y avisos
+- **Gráficas de línea** (`linea` en progreso.js, todas las de la app): un punto por día y recta entre puntos (la curva suavizada inventaba picos),
+  el último valor escrito, el más alto y el más bajo marcados, promedio punteado (y la meta: sueño 7 h, pasos, cintura) y abajo **Mín · Prom · Máx** con fecha.
+  Tocar o deslizar sobre la gráfica muestra la fecha y el número exacto (`tocarGrafica`). Cada gráfica escribe con su unidad (h, ppm, kg, cm, lb).
+- **Barras** (`barras`): número arriba de cada barra y promedio punteado con su valor.
+- **Reloj**: «Tu semana en el reloj» (7 días completos contra los 7 de antes: sueño, puntaje, HRV, FC reposo, Body Battery, estrés, pasos, min intensos;
+  verde mejora / rojo empeora) y «Tus últimas 7 noches» por etapa con las horas y la meta de 7 h (en la pestaña Sueño de la gráfica).
+- **Widget «Tu reloj»** (APK nuevo): Body Battery, sueño, HRV, pasos y Bien / Normal / Ve suave; al tocarlo abre Reloj (`gymmb://accion/reloj`).
+- **Avisos** (Ajustes, con el reloj conectado): 10 pm «a dormir» solo mientras el promedio de 7 noches esté abajo de 7 h; domingo 7 pm tu semana del reloj.
+  Ids 100–107 (canal `reloj`); los de proteína siguen en 80–86.
+- apk.yml: la revisión de permisos ahora exige solo READ_WEIGHT (por eso falló la compilación de la v11.2, aunque el APK sí se firmó bien).
+- Prueba: `tests/e2e/graficas-v113.prueba.js` (19 casos).
+
 ## v11.1 (02/12): el agente del reloj y tus músculos con lo que midió el reloj
 
 Lo pidió Martin: "un agente que lea las gráficas del día que esté revisando o de ese mismo día y me diga cómo voy o qué me

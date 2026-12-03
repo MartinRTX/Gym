@@ -98,11 +98,13 @@ function abrirAjustes() {
         (ajuste('avisoPasos', true) ? tarjeta('opt', AIC.corre, 'cyan', 'Meta de pasos', 'Al día; el aviso compara con lo que llevarías a esa hora',
           html`<div class="unit paso c-cyan"><button ${on('cambiarMetaPasos', -500)}>−</button><button class="on num" style="pointer-events:none">${META_PASOS().toLocaleString('es-MX')}</button><button ${on('cambiarMetaPasos', 500)}>+</button></div>`) : '') : '') +
     (NATIVO ? tog('salud', false, 'Peso de la báscula (Health Connect)', 'Solo lee tu peso de la app de tu báscula (' + appBascula() + ') y lo anota en Peso diario los días que no tienen peso. Nunca escribe en Health Connect', AIC.corre, 'ok') +
-      tarjeta('opt tarj', AIC.cel, 'cyan', 'Widgets y accesos directos', 'Widgets: mantén presionada la pantalla de inicio → Widgets → Gym. Accesos: mantén presionado el ícono de la app') +
+      tarjeta('opt tarj', AIC.cel, 'cyan', 'Widgets y accesos directos', 'Widgets (Proteína, Hoy toca, Carrera, Tu semana y Tu reloj): mantén presionada la pantalla de inicio → Widgets → Gym. Accesos: mantén presionado el ícono de la app') +
       tarjeta('opt tarj', AIC.cerebro, 'pri', 'Diagnóstico', '¿No llega tu peso o un widget no responde? Revisa el permiso, de qué apps llega el peso y qué widgets tienes',
         html`<button class="btn ghost sm" ${on('abrirDiagnostico')}>Revisar</button>`) : '') +
     tog('ruta', true, 'Ruta de hoy', 'Te dice qué zona te falta en la semana y cuáles 2–4 ejercicios la cierran', AIC.flechas, 'ok') +
     (NATIVO ? tog('avisoPeso', true, 'Aviso para pesarte a las 7 am', 'Solo si ese día aún no te pesas; al tocarlo abre el teclado con tu último peso', AIC.campana, 'cyan') : '') +
+    (NATIVO && garminListo() ? tog('avisoDormir', true, 'Aviso «a dormir» a las 10 pm (reloj)', 'Solo mientras tu promedio de 7 noches esté abajo de 7 h; trae tus horas de sueño', AIC.campana, 'cyan') +
+      tog('avisoSemReloj', true, 'Tu semana del reloj, domingo 7 pm', 'Sueño, HRV, pasos y pulso en reposo contra la semana anterior', AIC.campana, 'cyan') : '') +
     tog('avisoProt', true, 'Aviso de proteína a las 6 pm', 'Cuánto llevas y qué de lo que comes la completa (sábado y domingo aunque no abras la app)', AIC.cubiertos, 'acc') +
     tog('avisoKcal', true, 'Aviso de calorías a las 9 pm', 'Solo si te faltan o te pasaste más de 350 kcal de tu meta', AIC.cubiertos, 'acc') +
     tog('calentamiento', true, 'Calentamiento automático', 'En los básicos, al abrirlos: barra sola × 10, 50 % × 8 y 75 % × 3, marcadas C (no cuentan para tu volumen)', AIC.flama, 'red') +
@@ -161,6 +163,7 @@ async function toggleAjuste(k, d) {
   if (k === 'salud' && nuevo && !(await conectarSalud())) return abrirAjustes();
   setAjuste(k, nuevo);
   if (k === 'avisoProt' || k === 'avisoKcal' || k === 'avisoPeso') programarAvisoProt();
+  if (k === 'avisoDormir' || k === 'avisoSemReloj') { if (nuevo && NATIVO) await nativo('LocalNotifications', 'requestPermissions'); programarAvisosReloj(); }
   if (k === 'sencillo' || k === 'animaciones') { aplicarSencillo(); pintarTab(); }
   if (k === 'salud' && nuevo) leerSalud(true);
   if (k === 'salud' && !nuevo) { LS.del('gym_salud'); LS.del('gym_salud_firma'); LS.del('gym_salud_aviso'); actualizarWidgets(); }
@@ -215,7 +218,7 @@ function lineasDiagnostico() {
   L.push(['h', 'Pasos y sueño']);
   L.push([garminListo() ? true : null, garminListo() ? 'Salen de tu reloj Garmin (hoja "Garmin 2026"), ya no de Health Connect' : 'Conecta tu reloj en Ajustes › Reloj Garmin para ver pasos y sueño']);
   if (e) {
-    const W = { proteina: 'Proteína', hoy: 'Hoy toca', carrera: 'Carrera', semana: 'Tu semana' }, w = e.widgets || {}, total = Object.keys(W).reduce((a, k) => a + (w[k] || 0), 0);
+    const W = { proteina: 'Proteína', hoy: 'Hoy toca', carrera: 'Carrera', semana: 'Tu semana', reloj: 'Tu reloj' }, w = e.widgets || {}, total = Object.keys(W).reduce((a, k) => a + (w[k] || 0), 0);
     L.push(['h', 'Widgets']);
     L.push([total > 0 ? true : null, total ? 'En tu pantalla: ' + Object.keys(W).filter(k => w[k]).map(k => W[k] + (w[k] > 1 ? ' ×' + w[k] : '')).join(', ')
       : 'No hay widgets puestos: mantén presionado un espacio vacío de la pantalla de inicio → Widgets → Gym']);

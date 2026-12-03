@@ -47,6 +47,7 @@ object SaludNativa {
         "hoy" to HoyWidget::class.java,
         "carrera" to CarreraWidget::class.java,
         "semana" to SemanaWidget::class.java,
+        "reloj" to RelojWidget::class.java,
     )
 
     private fun cliente(c: Context): HealthConnectClient? =

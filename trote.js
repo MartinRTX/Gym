@@ -244,7 +244,7 @@ function vistaTrote() {
   });
   h += html`<div class="minis"><div class="kpi"><div class="v num">${mejor ? mmss(mejor.ritmo * 60) : '—'}</div><div class="l">Mejor ritmo (3 km o más)</div>${mejor ? html`<div class="d">${mejor.km} km · ${mejor.d}</div>` : ''}</div>` +
     html`<div class="kpi"><div class="v num">${larga ? larga.km + ' km' : '—'}</div><div class="l">Salida más larga</div>${larga ? html`<div class="d">${larga.d}</div>` : ''}</div></div>`;
-  if (DATA.trotes.semanas && DATA.trotes.semanas.some(s => s.km)) h += html`<div class="card chart"><div class="row between"><div class="t1">Km por semana</div><span class="muted">Últimos 7 días: <b class="num" style="color:var(--text)">${Math.round(km7 * 10) / 10}</b></span></div>${crudo(barras(DATA.trotes.semanas))}</div>`;
+  if (DATA.trotes.semanas && DATA.trotes.semanas.some(s => s.km)) h += html`<div class="card chart"><div class="row between"><div class="t1">Km por semana</div><span class="muted">Últimos 7 días: <b class="num" style="color:var(--text)">${Math.round(km7 * 10) / 10}</b></span></div>${barras(DATA.trotes.semanas, { unidad: 'km' })}</div>`;
   if (lista.length) h += html`<h2>Últimas salidas</h2><div class="card">${lista.slice(0, 6).map(t => {
     const int = intensidad(t) === 'intenso';
     return html`<div class="rec"><div class="medal ${int ? 'int' : 'fac'}">${crudo(ICO.pausa)}</div><div style="flex:1"><div class="t1 num" style="font-size:15px">${t.km} km${
