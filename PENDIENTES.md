@@ -28,6 +28,60 @@ Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` 
 - **Aviso de pasos de las 5 pm:** sale en la app con los pasos del reloj; el aviso nativo (con la app cerrada) se apagó porque leía Health Connect.
 - Las notas viejas de Trotes que dicen "Samsung Health" son datos de Martin: se quedan.
 
+## Qué se queda y qué se puede quitar (revisado 03/12, antes de la siguiente actualización)
+
+Sale del registro de los 3 repos (incluidas notas viejas de este archivo) y de lo que de verdad tienen las hojas de
+Martin del 02/11 al 03/12. **Antes de quitar algo de "Se puede quitar" o de "Lo decide Martin", preguntarle.**
+
+Ojo: la hoja de Panel ("Comidas 2026") no recibe ni un dato desde el 04/11: hábitos, objetivos, plan semanal y registro
+están vacíos.
+
+### Se queda sí o sí (lo pidió y lo usa)
+
+Gym · Entrenar
+1. Anotar series con la siguiente serie calculada (el motor). Se usa en cada entreno.
+2. Plan del día con IA. Casi a diario (~40 veces en el mes, pestaña IA).
+3. Resumen al terminar la sesión. En cada entreno.
+4. Entrenar en pareja con Aaron (y el cambio de turno). Su hoja se movió el 03/12.
+5. Animaciones de los ejercicios (pedidas; mejoradas en la v10.7).
+6. Peso y cintura. Cintura casi cada domingo; peso de la báscula Femmto (pedido el 03/12).
+7. Trote: solo Martin lo usa, con sus valores fijos (pulso fácil ≤ 150, 6:50/km, clima de Hermosillo; decisión del 09/11).
+   Se lee del reloj (medio maratón del 29/11).
+8. Todo lo del reloj Garmin: pestaña, «Cómo vas», IA a fondo, sesión de fuerza con el reloj, gráficas con números, widget y
+   avisos (pedidos 02–03/12).
+
+Gym · Comida
+
+9. Registrar escribiendo con IA. Muy usado.
+10. Foto de la etiqueta y foto de la comida. Muy usado.
+11. Lo pedido del 06 al 08/11: buscador fluido, "1 mantecada" = una pieza, el licuado con sus propios productos y la
+    beta-alanina.
+12. Las metas las calcula Gym y Panel solo las muestra (opción A, 30/10).
+13. «Lo que tu coach aprendió de ti» en Ajustes (se conservó al quitar el chat).
+
+Decisiones que no se tocan: la clave larga; el límite de intentos de clave; la licencia de los datos de la tabla mexicana
+(INCMNSZ) y la credencial de clasp como están; las notas viejas de trotes con "Samsung Health"; nada se publica sin que
+Martin diga "publica".
+
+### Ya se quitó (no regresarlo)
+- Chat con el coach (v11.0; lo usó 3 veces en un mes).
+- Pasos y sueño de Samsung Health / Health Connect (v11.2; ahora del reloj).
+- IA en cada serie: apagada de entrada (v11.0).
+
+### Se puede quitar (las hojas dicen que no se usa)
+- Fotos de progreso: la pestaña "Fotos" está vacía desde siempre.
+- IA en cada serie: si no la va a prender, se puede borrar el código.
+- Panel: hábitos, objetivos de la semana, revisión del domingo y plan semanal. Los eligió el 12/11, pero no hay ni un dato.
+  Si se quitan, la publicación automática del script de Comidas (Gym-script, `comidas.yml`) también deja de hacer falta.
+- El código de Panel que conserva lo que se registraba en Panel antes de pasar todo a Gym (ese registro está vacío).
+- La pestaña "Formulario viejo (no usar)" de la hoja de Gym y su función (`src/Código.js`). Nadie pidió ni quitarla ni
+  conservarla.
+
+### Lo decide Martin (no deja rastro en las hojas)
+- Si abre Panel (su pantalla "Hoy" solo lee).
+- El modo sencillo (el de quien empieza; puede que lo use Aaron).
+- Los avisos de Gym: peso 7 am, proteína 6 pm, kilocalorías 9 pm y cintura el domingo.
+
 ## Reglas que no cambian
 
 - La API key de Gemini solo en Script Properties. `AppGym.gs` nunca al repo público.
