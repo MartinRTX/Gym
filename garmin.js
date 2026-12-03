@@ -31,6 +31,7 @@ async function garminActualizar(forzar, sincronizar) {
     LS.set('gym_garmin_data', GARMIN); LS.set('gym_garmin_hora', Date.now());
     if (sincronizar) toast('Datos del reloj al día ✓');
     if (importarTrotesReloj() && TAB === 'Entrenar' && GRUPO === 'Trote') pintarEntrenar();
+    mandarSaludReloj();   // pasos y sueño a la pestaña Salud de tu hoja (app.js)
   } catch (e) {
     GARMIN_ERROR = navigator.onLine === false ? 'Sin señal: ves lo último que llegó' : String(e && e.message || e);
   } finally {
@@ -72,8 +73,9 @@ function quitarGarmin() {
 
 /* ===================== Trotes: tus carreras del reloj llegan solas (v11.0) =====================
    Martin no anota sus trotes: los registra el reloj. Cada carrera de los últimos 14 días que aún no esté en tu hoja se
-   manda como trote (uid "ga-<id de Garmin>", con pulso y nombre). El script no la repite: busca el uid, y si ya llegó de
-   Health Connect completa ESA fila con el pulso. Lo que anotaste a mano ese día con los mismos km no se toca. */
+   manda como trote (uid "ga-<id de Garmin>", con pulso y nombre). El script no la repite: busca el uid, y si ese día ya hay
+   una fila vieja de Health Connect (hc-…) con los mismos km completa ESA fila. Lo que anotaste a mano ese día no se toca.
+   Desde la v11.2 Health Connect ya no manda trotes: el reloj es la única fuente. */
 const ES_CARRERA = /running|treadmill|trail|track/i;
 function carrerasReloj(dias) {
   return ((GARMIN && GARMIN.actividades) || []).filter(a => ES_CARRERA.test(a.tipo || '') && a.km >= 0.5 && a.min > 0 && a.min / a.km <= 9.5 &&
@@ -103,6 +105,16 @@ function importarTrotesReloj() {
   LS.set('gym_garmin_trotes', hechos.slice(-200));
   if (n) { toast(n === 1 ? 'Llegó 1 trote de tu reloj' : 'Llegaron ' + n + ' trotes de tu reloj'); actualizarWidgets(); }
   return n;
+}
+
+/* ===================== Pasos y sueño del reloj (v11.2: ya no salen de Health Connect) ===================== */
+// Los últimos 8 días de tu hoja "Garmin 2026" (pestaña Diario): { ts, pasos: [{ k, v }], sueno: [{ k, h }] } o null sin reloj
+function saludReloj() {
+  if (!garminListo() || !GARMIN || !(GARMIN.dias || []).length) return null;
+  const d = GARMIN.dias.slice(-8);
+  return { ts: LS.get('gym_garmin_hora', 0),
+    pasos: d.filter(x => typeof x.pasos === 'number' && x.pasos > 0).map(x => ({ k: x.f, v: Math.round(x.pasos) })),
+    sueno: d.filter(x => typeof x.sueno === 'number' && x.sueno > 0).map(x => ({ k: x.f, h: Math.round(x.sueno * 10) / 10 })) };
 }
 
 /* ===================== Cuentas con los días ===================== */

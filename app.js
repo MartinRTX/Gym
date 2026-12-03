@@ -30,7 +30,7 @@ const ALMACEN = {
   // Lo que manda tu hoja y lo que se recuerda de ella
   gym_data: 'lo último que mandó tu hoja (la app abre sin señal con esto)', gym_fotos: 'lista de tus fotos de progreso',
   gym_nut: 'recetas, productos, tuppers y metas a mano (se respaldan en tu hoja)', gym_nut_sync77: 'ya se subieron hoy y ayer a la pestaña Comidas',
-  gym_metas_env: 'últimas metas de comida mandadas a Panel', gym_salud: 'pasos y sueño de Health Connect', gym_salud_firma: 'para no reenviar lo mismo de Health Connect',
+  gym_metas_env: 'últimas metas de comida mandadas a Panel', gym_salud: 'pesos de la báscula leídos de Health Connect', gym_salud_firma: 'para no reenviar los mismos pesos', gym_salud_aviso: 'día en que se avisó que no hay pesos de la báscula', gym_salud_reloj: 'para no reenviar los mismos pasos y sueño del reloj',
   gym_errores: 'datos que la hoja no aceptó (el aviso de Entrenar)', gym_jserr: 'errores de la app (Ajustes › Diagnóstico)',
   // Ajustes de esta app (gym_cfg_animaciones, gym_cfg_salud…: ver ajuste())
   gym_cfg_: 'cada ajuste de la app', gym_bienvenida: 'ya viste la bienvenida', gym_tour: 'ya viste el recorrido', gym_tipcount: 'cuántas veces viste el consejo',
@@ -191,7 +191,7 @@ function datosWidgets() {
   let gym = r.diasSemana || 0;
   if (sesion().log.length && !semana[hoyIdx]) gym++;
   const kmSem = DATA.trotes && DATA.trotes.semanas && DATA.trotes.semanas.length ? DATA.trotes.semanas[DATA.trotes.semanas.length - 1].km : r.km7;
-  const sal = LS.get('gym_salud', null), anoche = sal && sal.sueno ? sal.sueno.find(x => x.k === dia) : null;
+  const sal = saludReloj(), anoche = sal ? sal.sueno.find(x => x.k === dia) : null;
   return {
     v: 1, ts: Date.now(), dia: dia,
     prot: { dia: dia, g: protTotal(cargarProt(dia)), meta: metaProt(), botones: botones },
@@ -258,104 +258,82 @@ async function tomarColaWidget() {
   if (g) toast('Del widget: +' + g + ' g de proteína');
   pintarTab(); programarAvisoProt(); actualizarWidgets();
 }
-// Health Connect (solo lectura): pasos, distancia, sueño y sesiones de ejercicio
-const SALUD_TIPOS = ['steps', 'distance', 'sleep', 'workouts'];
+// Health Connect (solo lectura): SOLO el peso de tu báscula (v11.2). Pasos, sueño y trotes salen del reloj Garmin.
 const hc = (metodo, opts) => { try { return window.Capacitor.nativePromise('Health', metodo, opts || {}).catch(() => null); } catch (e) { return Promise.resolve(null); } };
-// APK 7.5 o más nuevo: lee Health Connect con su propio código (carreras con distancia), diagnóstico y aviso de pasos
+// APK 7.5 o más nuevo: lee Health Connect con su propio código, diagnóstico y avisos
 let APK_P = null, APK_OK = null, ESTADO_N = null;
 // El APK 7.5+ siempre contesta "estado" (aunque Health Connect falle un momento); el anterior no tiene ese método
 const apkNuevo = () => (APK_P = APK_P || (NATIVO ? nativo('GymNativo', 'estado').then(e => { ESTADO_N = e || null; return (APK_OK = !!e); }) : Promise.resolve(false)));
+// El APK 12+ solo pide y lee el peso; con uno anterior hay que instalar el nuevo (el viejo pedía pasos, sueño y ejercicio)
+const apkSoloPeso = () => !!(ESTADO_N && ESTADO_N.soloPeso);
+const appBascula = () => ajuste('appBascula', BASCULA_APP);
 async function conectarSalud() {
-  if (await apkNuevo()) {
-    // Una sola pantalla de Health Connect: los 4 permisos de lectura y "en segundo plano" (para el aviso de las 5 pm)
-    await nativo('LocalNotifications', 'requestPermissions');   // el aviso de pasos es una notificación
-    const e = await nativo('GymNativo', 'conectarSalud', { fondo: true });
-    if (e) ESTADO_N = e;
-    if (e && e.errorHC) { toast('Health Connect no respondió: ' + String(e.errorHC).slice(0, 80)); return false; }
-    if (!e || e.sdk === 'no') { toast('Health Connect no está disponible en este celular'); return false; }
-    if (e.sdk === 'actualizar') { toast('Actualiza Health Connect en Play Store y vuelve a intentar'); return false; }
-    // Si ya los negaste 2 veces, Android ya no muestra la ventana: se abre la pantalla de permisos de Gym en Health Connect
-    const abrir = { txt: 'Abrir', fn: () => nativo('GymNativo', 'abrirPermisosSalud') };
-    if (!(e.permisos || []).length) { toast('Sin permiso de Health Connect: actívalo ahí para Gym', '', abrir); return false; }
-    const NOM = { READ_STEPS: 'pasos', READ_DISTANCE: 'distancia', READ_SLEEP: 'sueño', READ_EXERCISE: 'ejercicio' };
-    if ((e.faltan || []).length) toast('Falta permiso de ' + e.faltan.map(p => NOM[p] || p).join(', ') + ' en Health Connect', '', abrir);
-    return true;
-  }
-  const d = await hc('isAvailable');
-  if (!d || !d.available) { toast('Health Connect no está disponible en este celular'); return false; }
-  const r = await hc('requestAuthorization', { read: SALUD_TIPOS, write: [] });
-  if (!r || !(r.readAuthorized || []).length) { toast('Sin permiso: la app sigue igual, sin Health Connect'); return false; }
+  if (!(await apkNuevo()) || !apkSoloPeso()) { toast('Instala el APK nuevo para leer el peso de tu báscula'); return false; }
+  const e = await nativo('GymNativo', 'conectarSalud', { fondo: false });
+  if (e) ESTADO_N = e;
+  if (e && e.errorHC) { toast('Health Connect no respondió: ' + String(e.errorHC).slice(0, 80)); return false; }
+  if (!e || e.sdk === 'no') { toast('Health Connect no está disponible en este celular'); return false; }
+  if (e.sdk === 'actualizar') { toast('Actualiza Health Connect en Play Store y vuelve a intentar'); return false; }
+  // Si ya lo negaste 2 veces, Android ya no muestra la ventana: se abre la pantalla de permisos de Gym en Health Connect
+  if (!(e.permisos || []).length) { toast('Sin permiso de peso en Health Connect: actívalo ahí para Gym', '', { txt: 'Abrir', fn: () => nativo('GymNativo', 'abrirPermisosSalud') }); return false; }
   return true;
 }
-// Lectura con el APK anterior (plugin de capgo): la distancia de cada carrera se pide aparte porque ahí llegaba vacía
-async function leerSaludCapgo(ini, fin) {
-  const iso = d => d.toISOString(), kLocal = t => claveDia(new Date(t));
-  const [pasosR, suenoR, runsR] = await Promise.all([
-    hc('queryAggregated', { dataType: 'steps', startDate: iso(ini), endDate: iso(fin), bucket: 'day', aggregation: 'sum' }),
-    hc('readSamples', { dataType: 'sleep', startDate: iso(new Date(ini.getTime() - 12 * 3600e3)), endDate: iso(fin), limit: 60 }),
-    hc('queryWorkouts', { startDate: iso(ini), endDate: iso(fin), limit: 60 })
-  ]);
-  if (!pasosR && !suenoR && !runsR) return null;   // sin permiso o sin Health Connect: todo sigue igual
-  const pasos = ((pasosR && pasosR.samples) || []).map(x => ({ k: kLocal(x.startDate), v: Math.round(Number(x.value || (x.values || {}).sum) || 0) })).filter(x => x.v > 0);
-  // Sueño: se cuenta lo dormido (sin despierto ni "en cama") y va al día en que despertaste
-  const noches = {};
-  ((suenoR && suenoR.samples) || []).forEach(x => {
-    const min = x.stages && x.stages.length ? x.stages.filter(st => !/awake|inBed/.test(st.stage)).reduce((a, st) => a + (st.durationMinutes || 0), 0) : Number(x.value) || 0;
-    if (min > 0) { const k = kLocal(x.endDate); noches[k] = (noches[k] || 0) + min / 60; }
-  });
-  const sueno = Object.keys(noches).sort().map(k => ({ k: k, h: Math.round(noches[k] * 10) / 10 }));
-  const todas = (runsR && runsR.workouts) || [], corridas = todas.filter(w => /^running/.test(w.workoutType || ''));
-  for (const w of corridas) {
-    if (Number(w.totalDistance) >= 500) continue;
-    const d = await hc('queryAggregated', { dataType: 'distance', startDate: w.startDate, endDate: w.endDate, bucket: 'hour', aggregation: 'sum' });
-    const m = ((d && d.samples) || []).reduce((a, x) => a + (Number(x.value) || 0), 0);
-    if (m) w.totalDistance = m;
-  }
-  const runs = corridas.filter(w => Number(w.totalDistance) >= 500).map(w => ({
-    uid: 'hc-' + (w.platformId || w.startDate), ts: w.startDate, k: kLocal(w.startDate),
-    km: Math.round(Number(w.totalDistance) / 10) / 100, min: Math.round(Number(w.duration) / 6) / 10, fuente: String(w.sourceName || '').slice(0, 60) }));
-  return { pasos: pasos, sueno: sueno, runs: runs, sesiones: todas.length, sinDistancia: corridas.length - runs.length,
-           fuentesPasos: [], fuentesSueno: [], fuentesEjercicio: [...new Set(todas.map(w => w.sourceName).filter(Boolean))], errores: [], via: 'capgo' };
-}
+// Lee los pesajes de los últimos 30 días, se queda con los de la báscula (uno por día, ver bascula.js) y los manda a
+// "Peso diario". El script solo escribe en los días que aún no tienen peso: lo que anotaste a mano no se toca.
 async function leerSalud(forzar) {
   if (!NATIVO || !DATA || !ajuste('salud', false)) return;
   const ult = LS.get('gym_salud', null);
   if (!forzar && ult && Date.now() - ult.ts < 20 * 60 * 1000) return;   // máximo una lectura cada 20 min
-  const ini = new Date(); ini.setDate(ini.getDate() - 7); ini.setHours(0, 0, 0, 0);
-  let r = null;
-  if (await apkNuevo()) {
-    const n = await nativo('GymNativo', 'leerSalud', { dias: 7 });
-    if (n && n.ok) r = Object.assign(n, { via: 'nativo' });
+  if (!(await apkNuevo()) || !apkSoloPeso()) return;
+  const r = await nativo('GymNativo', 'leerSalud', { dias: 30 });
+  if (!r || !r.ok) return;
+  const app = appBascula(), dias = pesosDeBascula(r.pesos, app);
+  LS.set('gym_salud', { ts: Date.now(), permiso: !!r.permisoPeso, app: app, dias: dias.slice(-10), total: (r.pesos || []).length,
+    fuentes: r.fuentesPeso || [], errores: (r.errores || []).slice(0, 5) });
+  // Sin ningún pesaje de la báscula: se avisa (una vez al día), con las apps de donde sí llegó peso
+  if (r.permisoPeso && !dias.length && LS.get('gym_salud_aviso', '') !== hoy()) {
+    LS.set('gym_salud_aviso', hoy());
+    const otras = (r.fuentesPeso || []).filter(x => x !== app);
+    toast('Health Connect no tiene pesos de tu báscula (' + app + ')' + (otras.length ? '. Sí hay de: ' + otras.join(', ') : '') + '. Revísalo en Ajustes › Diagnóstico',
+      'error', { txt: 'Ver', fn: abrirDiagnostico });
   }
-  if (!r) r = await leerSaludCapgo(ini, new Date());
-  if (!r) return;
-  // Más lento que 9:30/km es una caminata (Samsung las manda como "running"): no entra a Trotes
-  const runs = (r.runs || []).filter(x => !(Number(x.min) > 0 && Number(x.km) > 0 && Number(x.min) / Number(x.km) > 9.5))
-    .map(x => ({ uid: x.uid, ts: x.ts, k: x.k, km: x.km, min: x.min, fuente: String(x.fuente || '').slice(0, 60) }));
-  LS.set('gym_salud', { ts: Date.now(), pasos: r.pasos || [], sueno: r.sueno || [], runs: runs, via: r.via, sesiones: r.sesiones || 0, sinDistancia: r.sinDistancia || 0,
-    fuentes: { pasos: r.fuentesPasos || [], sueno: r.fuentesSueno || [], ejercicio: r.fuentesEjercicio || [] }, errores: (r.errores || []).slice(0, 5) });
-  // A la hoja: un renglón por día en "Salud" y las carreras que falten en Trotes (el script evita duplicados)
-  const dias = {};
-  (r.pasos || []).forEach(x => { (dias[x.k] = dias[x.k] || { k: x.k }).pasos = x.v; });
-  (r.sueno || []).forEach(x => { (dias[x.k] = dias[x.k] || { k: x.k }).sueno = x.h; });
-  const firma = JSON.stringify([dias, runs.map(x => x.uid)]);
-  if (firma !== LS.get('gym_salud_firma', '')) {
-    encolar('saveSalud', [{ dias: Object.values(dias), trotes: runs }], 'salud');
+  // A la hoja solo los días que tu hoja aún no tiene (si ya te pesaste a mano, se queda el tuyo)
+  const faltan = dias.filter(x => pesoDe(x.k) === null).map(x => ({ k: x.k, kg: x.kg }));
+  // El de hoy también en el celular (encabezado, mosaico "Peso" y el aviso de las 7 am ya lo ven), si la hoja no tenía uno
+  const deHoy = faltan.find(x => x.k === hoy());
+  if (deHoy && fresco()) { LS.set('gym_peso_' + hoy(), deHoy.kg); pintarFecha(); }
+  const firma = JSON.stringify(faltan);
+  if (faltan.length && firma !== LS.get('gym_salud_firma', '')) {
+    encolar('saveSalud', [{ pesos: faltan }], 'salud');
     LS.set('gym_salud_firma', firma);
   }
   actualizarWidgets();
-  if (TAB === 'Progreso') pintarProgreso();
   repintarEntrenar();
 }
+// Pasos y sueño del reloj Garmin a la pestaña "Salud" de tu hoja (un renglón por día; lo anterior al 26/11/2026 no se toca)
+function mandarSaludReloj() {
+  const s = saludReloj();
+  if (!s || !DATA) return;
+  const dias = {};
+  s.pasos.forEach(x => { (dias[x.k] = dias[x.k] || { k: x.k }).pasos = x.v; });
+  s.sueno.forEach(x => { (dias[x.k] = dias[x.k] || { k: x.k }).sueno = x.h; });
+  const lista = Object.values(dias).filter(x => x.k >= SALUD_DESDE).sort((a, b) => a.k < b.k ? -1 : 1), firma = JSON.stringify(lista);
+  if (lista.length && firma !== LS.get('gym_salud_reloj', '')) {
+    encolar('saveSalud', [{ fuente: 'garmin', dias: lista }], 'salud-reloj');
+    LS.set('gym_salud_reloj', firma);
+  }
+}
+const SALUD_DESDE = '2026-11-26';
 // Las tarjetas de Entrenar que dependen de lo nativo (pasos, permisos), sin interrumpir si estás anotando algo
 function repintarEntrenar() {
   if (TAB === 'Entrenar' && !sesionActiva() && !$('kp').classList.contains('show') && !$('modal').classList.contains('show')) pintarEntrenar();
 }
-// Aviso de pasos (APK 7.5+): la hora, la meta y si está prendido viven también en el celular para la alarma
+// Aviso de pasos: la tarjeta de la tarde sale en la app con los pasos del reloj. El aviso nativo de las 5 pm leía los
+// pasos de Health Connect con la app cerrada: desde la v11.2 se apaga (Health Connect ya no lee pasos).
 const META_PASOS = () => ajuste('metaPasos', 7000), HORA_PASOS = 17;
 function configurarPasos() {
   if (!NATIVO) return;
-  apkNuevo().then(ok => ok && nativo('GymNativo', 'configurarPasos', { activo: ajuste('salud', false) && ajuste('avisoPasos', true), meta: META_PASOS(), hora: HORA_PASOS, minuto: 0, laborales: true }));
+  apkNuevo().then(ok => ok && nativo('GymNativo', 'configurarPasos', { activo: false, meta: META_PASOS(), hora: HORA_PASOS, minuto: 0, laborales: true }));
 }
 let NATIVO_LISTO = false, RECARGA_PENDIENTE = false;
 // Hay algo a medias en pantalla: teclado abierto, una ventana, un campo con el cursor o una sesión en curso
@@ -465,7 +443,7 @@ const tsReg = () => FECHA ? new Date(FECHA + 'T07:00:00').getTime() : Date.now()
 // Nombres para avisar qué dato rechazó la hoja
 const NOMBRE_OP = { saveExercise: 'Ejercicio', savePeso: 'Peso', saveProteina: 'Proteína', saveCintura: 'Cintura', saveTrote: 'Trote', saveMedia: 'Video', saveAjuste: 'Ajuste de máquina',
                     saveFoto: 'Foto', saveConfig: 'Ajuste', undoById: 'Borrado', undoTrote: 'Borrado de trote', borrarFoto: 'Borrado de foto',
-                    cambiarVariante: 'Cambio de equipo (actualiza el script)', saveSalud: 'Health Connect (actualiza el script)' };
+                    cambiarVariante: 'Cambio de equipo (actualiza el script)', saveSalud: 'Peso de la báscula y pasos del reloj (actualiza el script)' };
 
 /* ===================== API ===================== */
 // Lecturas también por POST: la clave nunca viaja en el link (los links quedan en historial y registros)
@@ -658,9 +636,9 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v11.1';
+const VERSION_APP = 'v11.2';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
-const SCRIPT_ESPERADO = '8.5';
+const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);
 const scriptAlDia = () => !!(DATA && DATA.scriptVersion && versionNum(DATA.scriptVersion) >= versionNum(SCRIPT_ESPERADO));
 let ULT_LECTURA = 0;

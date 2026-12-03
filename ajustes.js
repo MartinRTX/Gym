@@ -91,13 +91,15 @@ function abrirAjustes() {
         (DATA.motorFirma ? 'El motor de progresión de tu hoja es de otra versión' : 'A tu proyecto de Apps Script le falta el archivo Progresion.gs') +
         '. Mientras, la app calcula la sugerencia de cada ejercicio con su propio motor.') : '') +
     (NATIVO && APK_OK === false ? tarjeta('opt tarj aviso-script', AIC.cel, 'acc', 'Instala el APK nuevo',
-      'Tu APK es anterior a la 7.5: descarga Gym.apk de nuevo (Releases del repo) e instálalo encima, sin desinstalar. Trae el aviso de pasos, el diagnóstico y los trotes con distancia.') : '') +
-    (NATIVO ? tog('salud', false, 'Health Connect (solo lectura)', 'Lee tus pasos, sueño y carreras de los últimos 7 días y los pasa a tu hoja. Nunca escribe nada', AIC.corre, 'ok') +
-      (ajuste('salud', false) ? tog('avisoPasos', true, 'Aviso de pasos a las 5 pm', 'De lunes a viernes, si vas atrasado: "Son las 5 pm y llevas 3,200 pasos: camina 15 minutos"', AIC.corre, 'cyan') +
+      'Tu APK es anterior a la 7.5: descarga Gym.apk de nuevo (Releases del repo) e instálalo encima, sin desinstalar. Trae el peso de tu báscula y el diagnóstico.') : '') +
+    (NATIVO && APK_OK && !apkSoloPeso() ? tarjeta('opt tarj aviso-script', AIC.cel, 'acc', 'Instala el APK nuevo',
+      'Descarga Gym.apk de nuevo (Releases del repo) e instálalo encima, sin desinstalar: ahora Health Connect solo lee el peso de tu báscula y ya no pide pasos, sueño ni ejercicio.') : '') +
+    (garminListo() ? tog('avisoPasos', true, 'Aviso de pasos a las 5 pm', 'De lunes a viernes, en la app, con los pasos de tu reloj: "Son las 5 pm y llevas 3,200 pasos: camina 15 minutos"', AIC.corre, 'cyan') +
         (ajuste('avisoPasos', true) ? tarjeta('opt', AIC.corre, 'cyan', 'Meta de pasos', 'Al día; el aviso compara con lo que llevarías a esa hora',
           html`<div class="unit paso c-cyan"><button ${on('cambiarMetaPasos', -500)}>−</button><button class="on num" style="pointer-events:none">${META_PASOS().toLocaleString('es-MX')}</button><button ${on('cambiarMetaPasos', 500)}>+</button></div>`) : '') : '') +
+    (NATIVO ? tog('salud', false, 'Peso de la báscula (Health Connect)', 'Solo lee tu peso de la app de tu báscula (' + appBascula() + ') y lo anota en Peso diario los días que no tienen peso. Nunca escribe en Health Connect', AIC.corre, 'ok') +
       tarjeta('opt tarj', AIC.cel, 'cyan', 'Widgets y accesos directos', 'Widgets: mantén presionada la pantalla de inicio → Widgets → Gym. Accesos: mantén presionado el ícono de la app') +
-      tarjeta('opt tarj', AIC.cerebro, 'pri', 'Diagnóstico', '¿Health Connect o un widget no responden? Revisa permisos, de qué apps llegan tus datos y qué widgets tienes',
+      tarjeta('opt tarj', AIC.cerebro, 'pri', 'Diagnóstico', '¿No llega tu peso o un widget no responde? Revisa el permiso, de qué apps llega el peso y qué widgets tienes',
         html`<button class="btn ghost sm" ${on('abrirDiagnostico')}>Revisar</button>`) : '') +
     tog('ruta', true, 'Ruta de hoy', 'Te dice qué zona te falta en la semana y cuáles 2–4 ejercicios la cierran', AIC.flechas, 'ok') +
     (NATIVO ? tog('avisoPeso', true, 'Aviso para pesarte a las 7 am', 'Solo si ese día aún no te pesas; al tocarlo abre el teclado con tu último peso', AIC.campana, 'cyan') : '') +
@@ -161,7 +163,7 @@ async function toggleAjuste(k, d) {
   if (k === 'avisoProt' || k === 'avisoKcal' || k === 'avisoPeso') programarAvisoProt();
   if (k === 'sencillo' || k === 'animaciones') { aplicarSencillo(); pintarTab(); }
   if (k === 'salud' && nuevo) leerSalud(true);
-  if (k === 'salud' && !nuevo) { LS.del('gym_salud'); LS.del('gym_salud_firma'); actualizarWidgets(); }
+  if (k === 'salud' && !nuevo) { LS.del('gym_salud'); LS.del('gym_salud_firma'); LS.del('gym_salud_aviso'); actualizarWidgets(); }
   if (k === 'salud' || k === 'avisoPasos') configurarPasos();
   if (k === 'pantalla') { if (nuevo && sesionActiva()) pedirPantalla(); if (!nuevo) soltarPantalla(); }
   abrirAjustes();
@@ -170,9 +172,9 @@ function cambiarMetaPasos(d) {
   setAjuste('metaPasos', Math.max(3000, Math.min(20000, META_PASOS() + d)));
   configurarPasos(); abrirAjustes();
 }
-/* ----- Diagnóstico (APK): qué ve la app de Health Connect, los widgets y el aviso de pasos ----- */
-const APPS_SALUD = { 'com.google.android.apps.fitness': 'Google Fit', 'com.fitbit.FitbitMobile': 'Fitbit', 'com.sec.android.app.shealth': 'Samsung Health',
-  'com.google.android.apps.healthdata': 'Health Connect', 'com.strava': 'Strava', 'com.garmin.android.apps.connectmobile': 'Garmin Connect', 'fi.polar.polarflow': 'Polar Flow',
+/* ----- Diagnóstico (APK): el peso que ve la app en Health Connect y los widgets ----- */
+const APPS_SALUD = { 'com.femmto.app': 'Femmto', 'com.google.android.apps.fitness': 'Google Fit', 'com.fitbit.FitbitMobile': 'Fitbit',
+  'com.google.android.apps.healthdata': 'Health Connect', 'com.garmin.android.apps.connectmobile': 'Garmin Connect',
   'com.mi.health': 'Mi Fitness', 'com.xiaomi.wearable': 'Mi Fitness', 'com.huawei.health': 'Huawei Salud', 'com.google.android.gms': 'Google', 'android': 'el celular' };
 const nombreApp = p => APPS_SALUD[p] || String(p).split('.').pop();
 const cuandoTexto = d => diaCorto(claveDia(d)) + ', ' + horaTexto(d);
@@ -192,27 +194,26 @@ function lineasDiagnostico() {
   const L = [], d = DIAG || {}, e = d.e, s = LS.get('gym_salud', null);
   L.push(['h', 'App']);
   L.push([true, 'App ' + VERSION_APP + ' · APK ' + (d.apk || 'sin versión')]);
-  if (!e) L.push([false, 'Tu APK es anterior a la 7.5: descarga Gym.apk de nuevo (Releases) e instálalo encima. Sin él no hay aviso de pasos ni este diagnóstico completo.']);
+  if (!e || !e.soloPeso) L.push([false, 'Tu APK es anterior: descarga Gym.apk de nuevo (Releases) e instálalo encima. Sin él no se lee el peso de tu báscula.']);
   L.push(['h', 'Health Connect']);
   if (e) {
     L.push([e.sdk === 'disponible', e.sdk === 'disponible' ? 'Disponible en este celular' : e.sdk === 'actualizar' ? 'Hay que actualizar Health Connect (Play Store)' : 'No está en este celular']);
     if (e.errorHC || e.error) L.push([false, 'Health Connect respondió con error: ' + (e.errorHC || e.error) + '. Vuelve a intentar en un momento.']);
-    if (e.notificaciones === false) L.push([false, 'Notificaciones apagadas para Gym: el aviso de pasos no puede salir. Actívalas en Ajustes del celular → Apps → Gym → Notificaciones.']);
-    const P = { READ_STEPS: 'Pasos', READ_DISTANCE: 'Distancia', READ_SLEEP: 'Sueño', READ_EXERCISE: 'Ejercicio' };
-    if (e.permisos) Object.keys(P).forEach(k => L.push([e.permisos.includes(k), P[k] + (e.permisos.includes(k) ? ': con permiso' : ': sin permiso')]));
-    if (e.permisos) L.push([e.fondo ? true : e.fondoDisponible ? false : null, e.fondo ? 'En segundo plano: con permiso (el aviso de las 5 pm lee tus pasos con la app cerrada)'
-      : e.fondoDisponible ? 'En segundo plano: sin permiso (el aviso de las 5 pm no puede leer tus pasos con la app cerrada)' : 'En segundo plano: tu Health Connect no lo tiene; el aviso solo sale en la app']);
+    if (e.notificaciones === false) L.push([false, 'Notificaciones apagadas para Gym: los avisos de peso y proteína no pueden salir. Actívalas en Ajustes del celular → Apps → Gym → Notificaciones.']);
+    if (e.permisos && e.soloPeso) L.push([e.permisos.includes('READ_WEIGHT'), e.permisos.includes('READ_WEIGHT') ? 'Peso: con permiso' : 'Peso: sin permiso (toca "Dar permiso")']);
   } else if (d.hc) L.push([!!d.hc.available, d.hc.available ? 'Disponible en este celular' : 'No disponible']);
   L.push([ajuste('salud', false) ? true : false, ajuste('salud', false) ? 'Conectado en Ajustes' : 'Apagado en Ajustes: actívalo para leer tus datos']);
-  if (s) {
-    const f = s.fuentes || {}, de = l => l && l.length ? ' (de ' + l.map(nombreApp).join(', ') + ')' : '';
-    L.push(['h', 'Lo último que leyó · ' + haceCuanto(s.ts)]);
-    L.push([s.pasos.length > 0, s.pasos.length ? s.pasos.length + (s.pasos.length === 1 ? ' día' : ' días') + ' con pasos' + de(f.pasos) : 'Sin pasos: ninguna app le está mandando pasos a Health Connect']);
-    L.push([s.sueno.length > 0 ? true : null, s.sueno.length ? s.sueno.length + (s.sueno.length === 1 ? ' noche' : ' noches') + ' de sueño' + de(f.sueno) : 'Sin sueño: hace falta un reloj o una app que lo mida']);
-    L.push([s.runs.length > 0 ? true : null, (s.sesiones || 0) + (s.sesiones === 1 ? ' sesión' : ' sesiones') + ' de ejercicio' + de(f.ejercicio) + ' · ' + s.runs.length + ' carrera' + (s.runs.length === 1 ? '' : 's') + ' con distancia' +
-      (s.sinDistancia ? ' · ' + s.sinDistancia + ' sin distancia (esas no se suben)' : '')]);
+  if (s && s.dias) {
+    L.push(['h', 'Peso de la báscula · ' + haceCuanto(s.ts)]);
+    const u = s.dias[s.dias.length - 1];
+    L.push([s.dias.length > 0, s.dias.length ? s.dias.length + (s.dias.length === 1 ? ' día' : ' días') + ' con peso de ' + nombreApp(s.app) + ' · último: ' + u.kg + ' kg el ' + ddmm(u.k) + ' a las ' + u.hora
+      : 'Ningún peso de ' + s.app + ' en 30 días: revisa que tu báscula comparta el peso con Health Connect, o que el paquete sea ese']);
+    const otras = (s.fuentes || []).filter(x => x !== s.app);
+    if (otras.length) L.push([null, 'Peso que se ignora (de otras apps): ' + otras.map(x => nombreApp(x) + ' (' + x + ')').join(', ')]);
     (s.errores || []).forEach(x => L.push([false, 'Error al leer ' + x]));
   }
+  L.push(['h', 'Pasos y sueño']);
+  L.push([garminListo() ? true : null, garminListo() ? 'Salen de tu reloj Garmin (hoja "Garmin 2026"), ya no de Health Connect' : 'Conecta tu reloj en Ajustes › Reloj Garmin para ver pasos y sueño']);
   if (e) {
     const W = { proteina: 'Proteína', hoy: 'Hoy toca', carrera: 'Carrera', semana: 'Tu semana' }, w = e.widgets || {}, total = Object.keys(W).reduce((a, k) => a + (w[k] || 0), 0);
     L.push(['h', 'Widgets']);
@@ -220,12 +221,6 @@ function lineasDiagnostico() {
       : 'No hay widgets puestos: mantén presionado un espacio vacío de la pantalla de inicio → Widgets → Gym']);
     L.push([e.widgetsTs > 0 && Date.now() - e.widgetsTs < 864e5, e.widgetsTs ? 'Datos que les mandó la app: ' + haceCuanto(e.widgetsTs) : 'La app todavía no les ha mandado datos']);
     if (e.cola) L.push([null, e.cola + ' comida' + (e.cola === 1 ? '' : 's') + ' del widget esperando a sumarse']);
-    const p = e.pasos || {};
-    L.push(['h', 'Aviso de pasos']);
-    L.push([p.activo ? true : null, p.activo ? 'Prendido: ' + horaTexto(new Date(2000, 0, 1, p.hora, p.min)) + ' de lunes a viernes · meta ' + Number(p.meta).toLocaleString('es-MX') +
-      (p.proximo ? ' · siguiente revisión: ' + cuandoTexto(new Date(p.proximo)) : '') : 'Apagado']);
-    // "2026-10-21T17:00:04 Son las 5 pm y llevas…": la fecha (hora del celular) y lo que pasó
-    if (p.resultado) { const i = p.resultado.indexOf(' '), f = new Date(p.resultado.slice(0, i)); L.push([null, 'Última revisión' + (isNaN(f.getTime()) ? '' : ' (' + cuandoTexto(f) + ')') + ': ' + p.resultado.slice(i + 1)]); }
   }
   return L;
 }
@@ -237,12 +232,24 @@ function pintarDiagnostico() {
   $('sheet').innerHTML = html`${encabezadoDiag()}<div class="diag">${lineasDiagnostico().map(l => l[0] === 'h' ? html`<div class="t1 dh">${l[1]}</div>`
       : html`<div class="dl"><b style="color:var(--${ic[l[0]][1]})">${ic[l[0]][0]}</b><span>${l[1]}</span></div>`)}</div>` +
     html`<div class="diag-bt"><button class="btn sm" ${on('leerSaludDiag')}>Leer ahora</button>` +
-    html`<button class="btn ghost sm" ${on('permisosDiagnostico')}>Dar permisos</button>` +
+    html`<button class="btn ghost sm" ${on('permisosDiagnostico')}>Dar permiso</button>` +
     html`<button class="btn ghost sm" ${on('abrirHealthConnect')}>Abrir Health Connect</button>` +
     html`<button class="btn ghost sm" ${on('widgetsYa')}>Actualizar widgets</button>` +
     html`<button class="btn ghost sm" ${on('copiarDiagnostico')}>Copiar</button></div>` +
-    html`<div class="protocolo"><b>¿Sin pasos o sin carreras?</b> Health Connect solo guarda lo que otra app le manda. Abre la app que cuenta tus pasos o registra tus trotes ` +
-    html`(Fitbit, Samsung Health, Google Fit, Strava…) y activa compartir con Health Connect. En el Pixel: Ajustes → Seguridad y privacidad → Privacidad → Health Connect → Permisos de apps.</div>`;
+    usarOtraBascula() +
+    html`<div class="protocolo"><b>¿No llega tu peso?</b> Health Connect solo guarda lo que otra app le manda. Abre la app de tu báscula (Femmto) y activa compartir el peso ` +
+    html`con Health Connect. En el celular: Ajustes → Health Connect → Permisos de apps.</div>`;
+}
+// Si tu báscula manda el peso con otro nombre de paquete: elegir de cuál app tomarlo (solo las que sí mandaron peso)
+function usarOtraBascula() {
+  const s = LS.get('gym_salud', null), otras = ((s && s.fuentes) || []).filter(x => x !== appBascula() && !/garmin/i.test(x));
+  if (!otras.length) return '';
+  return crudo(html`<div class="muted" style="margin-top:10px">¿Tu báscula es otra de estas? Tómalo de:</div><div class="diag-bt">` +
+    otras.map(x => html`<button class="btn ghost sm" ${on('elegirBascula', x)}>${nombreApp(x)} (${x})</button>`).join('') + html`</div>`);
+}
+function elegirBascula(app) {
+  setAjuste('appBascula', app); LS.del('gym_salud_firma'); LS.del('gym_salud_aviso');
+  toast('Peso de ' + nombreApp(app)); leerSalud(true).then(abrirDiagnostico);
 }
 async function permisosDiagnostico() {
   if (await conectarSalud()) { if (!ajuste('salud', false)) setAjuste('salud', true); configurarPasos(); await leerSalud(true); }

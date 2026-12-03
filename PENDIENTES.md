@@ -1,20 +1,32 @@
 # Pendientes y contexto (para seguir en un chat nuevo)
 
-Actualizado: 02/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
+Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 
 ## Dónde está todo
 
 | Pieza | Dónde | Estado |
 |---|---|---|
-| App Gym (PWA) | repo público `MartinRTX/Gym`, Pages en https://martinrtx.github.io/Gym/ | **v11.0 publicada** (02/12): Reloj en vez del chat, sin brincos, traspaso en pareja; **v11.1**: agente del reloj y fuerza con el reloj |
+| App Gym (PWA) | repo público `MartinRTX/Gym`, Pages en https://martinrtx.github.io/Gym/ | **v11.0 publicada** (02/12): Reloj en vez del chat, sin brincos, traspaso en pareja; **v11.1**: agente del reloj y fuerza con el reloj; **v11.2** (03/12): fuentes de datos (ver abajo) |
 | Rama de trabajo | `claude/fitness-app-visual-design-x9iz7n` | Publicar = adelantar `main` a esta rama, **solo cuando Martin diga "publica"** |
-| APK Gym | carpeta `apk/` (Capacitor, carga la URL de Pages) | Compilación 21, firma verificada por el workflow |
-| Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.1** (02/12): acción `relojIA` (la IA lee el día del reloj, 12 al día) y `resumen.fuerzaDias` (cada sesión de fuerza de 35 días: grupo, series, hora y zonas); 9.0: pruebas del servidor, `panel`, límite de intentos |
+| APK Gym | carpeta `apk/` (Capacitor, carga la URL de Pages) | Compilación nueva (03/12) con Health Connect **solo peso** (`READ_WEIGHT`); firma verificada por el workflow |
+| Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.2** (03/12): `saveSalud` solo acepta pasos/sueño del reloj (desde 26/11) y el peso de la báscula (solo en días sin peso); ya no importa trotes de Health Connect. **9.1** (02/12): acción `relojIA` (la IA lee el día del reloj, 12 al día) y `resumen.fuerzaDias` (cada sesión de fuerza de 35 días: grupo, series, hora y zonas); 9.0: pruebas del servidor, `panel`, límite de intentos |
 | Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | v11.0 publicada (pestaña Reloj y carreras a Trote); **v11.1**: agente «Cómo vas», qué es cada dato, IA del día y sesión de fuerza empatada con el reloj |
 | Panel | repo público `MartinRTX/Panel` (Pages /Panel/, APK propia) | **1.8 publicada** (11/11): Gym en una llamada (`panel`) e identificador del celular |
 
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
 `SCRIPT_ESPERADO` (en `app.js`, junto a `VERSION_APP`) ≤ `SCRIPT_VERSION` en `AppGym.js`. El `versionName` del APK sale de `VERSION_APP`.
+
+## Fuentes de datos (v11.2 / script 9.2, 03/12)
+
+- **Ya no se usa Samsung Health.** La actividad sale solo del reloj Garmin (hoja "Garmin 2026", pestaña Diario).
+- **Health Connect: solo el peso** de la báscula Femmto (`com.femmto.app`, en `bascula.js`; en Ajustes › Diagnóstico se puede elegir otra app si el paquete fuera distinto).
+  Por día (Hermosillo): el primer pesaje antes de las 10 am, o el primero del día. Va a "Peso diario" C con 2 decimales, **solo si la fila no tiene peso**.
+  Si no hay ningún peso de Femmto, la app lo avisa (una vez al día) con las apps de donde sí llegó.
+- **Salud (pasos y sueño):** la app manda lo del reloj (`fuente: 'garmin'`) y el script escribe del 26/11/2026 en adelante. Lo anterior y los check-in (E–G) no se tocan.
+  El 03/12 se corrigieron a mano (con los de Garmin) los pasos del 26/11 al 03/12, que aún venían de Health Connect.
+- **Trotes:** solo del reloj (`ga-…`). El script no repite un ID ni una carrera del mismo día y km que ya esté anotada.
+- **Aviso de pasos de las 5 pm:** sale en la app con los pasos del reloj; el aviso nativo (con la app cerrada) se apagó porque leía Health Connect.
+- Las notas viejas de Trotes que dicen "Samsung Health" son datos de Martin: se quedan.
 
 ## Reglas que no cambian
 
@@ -30,7 +42,7 @@ Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` 
 ```bash
 node herramientas/revisar.js            # versiones, sin onclick en texto, todo el HTML con la plantilla, claves en ALMACEN, etc.
 npx -y -p typescript@6.0.2 tsc -p tsconfig.json   # revisión de tipos de toda la app (0 avisos)
-node --test tests/*.test.js              # 91 pruebas de lógica
+node --test tests/*.test.js              # 102 pruebas de lógica
 NODE_PATH=/opt/node-tools/node_modules node tests/e2e/correr.js [filtro]   # 347 pruebas de pantalla (Playwright)
 NODE_PATH=/opt/node-tools/node_modules node herramientas/mapa.js   # quién usa a quién (y "cortes" para partir un archivo)
 NODE_PATH=/opt/node-tools/node_modules node herramientas/comparar-pantallas.js [ref] [filtro]   # antes y después: ¿se pinta igual?

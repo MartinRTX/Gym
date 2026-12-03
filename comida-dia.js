@@ -259,28 +259,20 @@ function tarjetaProt6() {
     html`<div class="botones">${c.map(f => html`<button class="btn sm" ${on('addProtHoy', f.k)}>+${f.g} g ${f.fav ? f.t : f.k}</button>`)}` +
     html`<button class="btn ghost sm" ${on('verTab', 'Comida')}>Otra…</button></div></div>`);
 }
-/* ----- Pasos contra el trabajo de escritorio (Health Connect, lunes a viernes desde las 5 pm) ----- */
+/* ----- Pasos contra el trabajo de escritorio (reloj Garmin, lunes a viernes desde las 5 pm) ----- */
 // Lo esperado a esta hora si repartes la meta de 7 am a 10 pm (el aviso nativo usa la misma cuenta)
 function pasosEsperados(meta, d) { const h = d.getHours() + d.getMinutes() / 60; return Math.max(0, Math.min(meta, meta * (h - 7) / 15)); }
 const horaTexto = d => (d.getHours() % 12 || 12) + (d.getMinutes() ? ':' + String(d.getMinutes()).padStart(2, '0') : '') + (d.getHours() < 12 ? ' am' : ' pm');
 // ~100 pasos por minuto caminando; de 10 a 30 minutos, en múltiplos de 5
-// Quien ya tenía Health Connect con el APK anterior no ha visto el permiso "en segundo plano": se le pide una vez
-function tarjetaPermisoFondo() {
-  const e = ESTADO_N;
-  if (!NATIVO || !e || !ajuste('salud', false) || !ajuste('avisoPasos', true) || e.fondo || !e.fondoDisponible || LS.get('gym_fondo_no', false)) return '';
-  return crudo(html`<div class="card pasos5"><div class="t1">🚶 Un permiso más para el aviso de pasos</div>` +
-    html`<div class="muted" style="margin:4px 0 10px">Para que a las 5 pm te avise aunque la app esté cerrada, Health Connect necesita "Acceder a datos en segundo plano". Solo lectura, como lo demás.</div>` +
-    html`<div class="acts" style="margin-top:0"><button class="btn ghost" ${on('noFondo')}>Ahora no</button>` +
-    html`<button class="btn" ${on('permisoFondo')}>Permitir</button></div></div>`);
-}
-async function permisoFondo() { if (await conectarSalud()) configurarPasos(); pintarTab(); }
+// v11.2: el permiso "en segundo plano" de Health Connect ya no se pide (los pasos salen del reloj)
+function tarjetaPermisoFondo() { return ''; }
 const minutosCaminar = faltan => Math.max(10, Math.min(30, Math.round(faltan / 100 / 5) * 5));
 function tarjetaPasos() {
-  if (!NATIVO || !ajuste('salud', false) || !ajuste('avisoPasos', true)) return '';
-  const ahora = new Date(), dow = ahora.getDay(), s = LS.get('gym_salud', null);
+  if (!ajuste('avisoPasos', true)) return '';
+  const ahora = new Date(), dow = ahora.getDay(), s = saludReloj();
   if (ahora.getHours() < HORA_PASOS || dow === 0 || dow === 6 || !s || Date.now() - s.ts > 3 * 3600e3) return '';
-  const x = (s.pasos || []).find(p => p.k === hoy());
-  if (!x) return '';   // hoy ninguna app ha mandado pasos: no se puede saber
+  const x = s.pasos.find(p => p.k === hoy());
+  if (!x) return '';   // hoy el reloj aún no manda pasos: no se puede saber
   const meta = META_PASOS(), esperado = pasosEsperados(meta, ahora);
   if (x.v >= esperado) return '';
   const min = minutosCaminar(esperado - x.v);

@@ -59,9 +59,9 @@ function textoReporte() {
   const cint = LS.get('gym_cint_' + hoy(), null) !== null ? LS.get('gym_cint_' + hoy(), null) : r.cintura;
   const hoyContado = DATA.todayKey === hoy() && DATA.exercises.some(e => e.done);
   const gym = (r.gymDias7 || 0) + (!hoyContado && sesion().log.length ? 1 : 0);
-  const sal = LS.get('gym_salud', null);             // Health Connect (APK), cuando esté conectado
+  const sal = saludReloj();             // reloj Garmin, cuando esté conectado
   const prom = a => a && a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
-  const pasos = sal && sal.pasos ? prom(sal.pasos.filter(x => x.k < hoy()).map(x => x.v)) : null, sueno = sal && sal.sueno ? prom(sal.sueno.map(x => x.h)) : null;
+  const pasos = sal ? prom(sal.pasos.filter(x => x.k < hoy()).slice(-7).map(x => x.v)) : null, sueno = sal ? prom(sal.sueno.slice(-7).map(x => x.h)) : null;
   const rp = ritmoPeso(), falla = comidaQueFalla();
   return ['Reporte semanal · ' + ddmm(sumarDias(hoy(), -6)) + ' al ' + ddmm(hoy()),
     'Peso promedio (7 días): ' + v(r.promedio7, ' kg') + (r.cambioSemana !== null && r.cambioSemana !== undefined ? ' (' + signo(r.cambioSemana) + ' kg vs semana anterior)' : ''),
@@ -82,14 +82,13 @@ async function copiarTexto(t, msg) {
   hap('ok'); toast(msg);
 }
 function copiarReporte() { return copiarTexto(textoReporte(), 'Reporte copiado ✓ Pégalo donde quieras'); }
-// Health Connect: promedio de 7 días de pasos y sueño (solo si lo conectaste en el APK)
+// Reloj: promedio de pasos de 7 días (el sueño ya sale en los de Garmin, kpisGarmin)
 function kpisSalud() {
-  const s = LS.get('gym_salud', null);
+  const s = saludReloj();
   if (!s) return '';
-  const prom = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-  const p = prom((s.pasos || []).filter(x => x.k < hoy()).map(x => x.v)), h = prom((s.sueno || []).map(x => x.h));   // hoy va a medias: no cuenta
-  return html`${p !== null ? kpi(Math.round(p).toLocaleString('es-MX'), 'Pasos promedio', 'Health Connect · 7 días', p >= 8000) : ''}${
-    h !== null ? kpi(Math.round(h * 10) / 10 + ' h', 'Sueño promedio', 'Health Connect · 7 días', h >= 7) : ''}`;
+  const pasos = s.pasos.filter(x => x.k < hoy()).slice(-7).map(x => x.v);   // hoy va a medias: no cuenta
+  const p = pasos.length ? pasos.reduce((x, y) => x + y, 0) / pasos.length : null;
+  return p !== null ? kpi(Math.round(p).toLocaleString('es-MX'), 'Pasos promedio', 'Reloj · 7 días', p >= 8000) : '';
 }
 /* ----- Ritmo de peso: bajar 0.25–0.5 % por semana, medido con el promedio de 7 días ----- */
 const signo = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);

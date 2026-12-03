@@ -164,7 +164,7 @@ function pintarTodo() {
   if (COMIDA_DIA && COMIDA_DIA !== sumarDias(hoy(), -1)) COMIDA_DIA = null;   // pasó la medianoche
   usarProt(diaComida());
   asegurarTabReloj();
-  if (garminListo()) { importarTrotesReloj(); setTimeout(() => garminActualizar(false), 1500); }   // tus carreras del reloj llegan solas a Trote
+  if (garminListo()) { importarTrotesReloj(); mandarSaludReloj(); setTimeout(() => garminActualizar(false), 1500); }   // tus carreras del reloj llegan solas a Trote
   $('brand').innerHTML = html`GYM <span>${DATA.dueno ? 'MB' : (DATA.nombre || '').toUpperCase()}</span>`;
   document.title = 'Gym' + (DATA.nombre ? ' ' + DATA.nombre : '');
   pintarFecha();
@@ -307,7 +307,7 @@ function pendientesHoy(activa, conDescarga) {
   add({ et: 'Peso', val: p !== null ? html`<b>${p}</b> kg` : 'Pesarte', ojo: p === null, fn: p !== null ? on('corregirPesoHoy', p) : on('pesarseAhora') });
   const tot = protTotal(cargarProt(hoy())), meta = metaProt(), p6 = activa ? '' : tarjetaProt6();
   add({ et: 'Proteína', val: html`<b>${tot}</b>/${meta} g`, pct: tot / meta, ojo: !!p6, html: p6, fn: p6 ? '' : on('verTab', 'Comida') });
-  const sal = LS.get('gym_salud', null), x = sal && (sal.pasos || []).find(q => q.k === hoy());
+  const sal = saludReloj(), x = sal && sal.pasos.find(q => q.k === hoy());   // pasos de hoy: del reloj
   if (x) { const pa = tarjetaPasos(); add({ et: 'Pasos', val: html`<b>${x.v.toLocaleString('es-MX')}</b>`, pct: x.v / META_PASOS(), ojo: !!pa, html: pa, fn: pa ? '' : on('verTab', 'Progreso') }); }
   if (new Date().getDay() === 0 && !activa) add({ et: 'Cintura', val: 'Medir', ojo: true, html: tarjetaCintura() });
   if (!activa) add({ et: 'Comida de ayer', val: 'Anotar', html: tarjetaAyer() });

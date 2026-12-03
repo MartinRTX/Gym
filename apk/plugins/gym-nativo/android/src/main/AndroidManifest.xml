@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Aviso de pasos de las 5 pm: leer tus pasos aunque la app esté cerrada (lo concedes en Health Connect) -->
-    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <!-- Health Connect: solo leer el peso (el de la báscula). Pasos, sueño y trotes salen del reloj Garmin -->
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application>
         <receiver android:name=".PasosReceiver" android:exported="false">

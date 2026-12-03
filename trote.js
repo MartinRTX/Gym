@@ -76,7 +76,7 @@ function consejoHidratacion(t, clima) {
     'Toma ' + tomar + '–' + tomarMax + ' ml en la próxima hora' +
     (electro ? ' y repón electrolitos (suero oral o una pizca de sal con limón): el clima de Hermosillo te drena más rápido.' : '; con esta duración basta con agua.');
 }
-// Captura de Samsung Health → la IA llena km, minutos, pulso y cadencia
+// Captura de la app de tu reloj (Garmin Connect, Strava…) → la IA llena km, minutos, pulso y cadencia
 function elegirCapturas() {
   let inp = $('capInput');
   if (!inp) {
@@ -224,7 +224,7 @@ function vistaTrote() {
     html`<summary>Anotar un trote a mano</summary>`;
   h += html`<div class="card trote"><div class="row between" style="margin-bottom:12px"><div class="cap-t">Registrar trote${FECHA ? ' · ' + diaCorto(FECHA) : ''}</div>${
     DATA.ia ? html`<span class="sincro">⚡ Sync auto</span>` : ''}</div>${
-    DATA.ia ? html`<button class="cap" ${on('elegirCapturas')}${TROTE.leyendo ? ' disabled' : ''}>${crudo(ICO_CAM)} Leer captura de Samsung Health</button>` : ''}${tarjetaLectura()}` +
+    DATA.ia ? html`<button class="cap" ${on('elegirCapturas')}${TROTE.leyendo ? ' disabled' : ''}>${crudo(ICO_CAM)} Leer captura del reloj</button>` : ''}${tarjetaLectura()}` +
     html`<div class="row datos3" style="gap:10px">${dato('km', 'Kilómetros', 'km', TROTE.km)}${dato('min', 'Minutos', 'min', Number(TROTE.min) % 1 ? mmss(TROTE.min * 60) : TROTE.min)}${dato('fc', 'FC prom.', 'ppm', TROTE.fc)}</div>` +
     html`<div class="muted" style="margin:10px 0 4px">Ritmo: <b class="num" style="color:var(--text)">${ritmo}</b>${
       TROTE.fc !== '' ? html` · ${Number(TROTE.fc) <= FC_FACIL ? html`<b style="color:var(--ok)">zona fácil</b>` : html`<b style="color:var(--acc)">intenso</b>`}` : ''}</div>` +

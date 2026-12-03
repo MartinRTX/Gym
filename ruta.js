@@ -133,8 +133,8 @@ function recuperacionBaja() {
   if (malo(readyHoy())) return true;
   let n = 0;
   for (let d = 1; d <= 6; d++) if (malo(LS.get('gym_ready_' + sumarDias(hoy(), -d), null))) n++;
-  const sal = LS.get('gym_salud', null), noches = sal && sal.sueno ? sal.sueno.slice(-3) : [];
-  if (noches.length >= 2 && noches.filter(x => x.h < 6).length >= 2) n += 2;   // Health Connect: 2 de las últimas 3 noches con menos de 6 h
+  const sal = saludReloj(), noches = sal ? sal.sueno.slice(-3) : [];
+  if (noches.length >= 2 && noches.filter(x => x.h < 6).length >= 2) n += 2;   // reloj: 2 de las últimas 3 noches con menos de 6 h
   return n >= 2;
 }
 const lunesDe = k => sumarDias(k, -((new Date(k + 'T12:00:00').getDay() + 6) % 7));
