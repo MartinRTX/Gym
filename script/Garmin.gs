@@ -22,7 +22,7 @@
  * running tolerance, 1RM, totales y zonas de FC (pestaña "Métricas", con lo que mandó Garmin para que Claude lo lea),
  * y de cada actividad: zonas de FC, clima y splits por km (pestaña "Detalle actividades").
  */
-const GARMIN_SCRIPT_VERSION = '1.3';
+const GARMIN_SCRIPT_VERSION = '1.4';
 const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
 const GARMIN_TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
 const DIAS_INICIALES = 90;     // la primera vez
@@ -467,8 +467,12 @@ function leerComplemento_() {
     const k = textoFecha_(r[0], tz);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
     const o = {};
-    COMP_COLS.forEach((c, i) => { const v = r[i] instanceof Date ? Utilities.formatDate(r[i], tz, 'yyyy-MM-dd HH:mm') : r[i]; if (v !== '' && v !== null) o[c.k] = v; });
-    o.f = k; out[k] = o;
+    COMP_COLS.forEach((c, i) => { const v = r[i] instanceof Date ? Utilities.formatDate(r[i], tz, 'yyyy-MM-dd HH:mm') : r[i]; if (v !== '' && v !== null && v !== 'NONE') o[c.k] = v; });
+    o.f = k;
+    if (typeof o.ready !== 'number') { delete o.recup; delete o.readyNivel; }
+    const ratio = ratioCarga_(o.aguda, o.cronica);
+    if (ratio !== null) o.ratio = ratio; else delete o.ratio;
+    out[k] = o;
   });
   return out;
 }
@@ -482,8 +486,10 @@ function armarComplemento_(datos, desde, hasta, tz) {
     if (k < desde || k > hasta) return;
     const r = readinessDelDia_(rd[k]);
     if (!r) return;
-    poner(k, 'ready', num(buscar_(r, 'score')));
-    poner(k, 'readyNivel', textoEs_(buscar_(r, 'level'), NIVELES));
+    const score = num(buscar_(r, 'score'));
+    if (score === null) return;   // días en que Garmin aún no calculaba Readiness (level "NONE")
+    poner(k, 'ready', score);
+    poner(k, 'readyNivel', textoEs_(sinNone_(buscar_(r, 'level')), NIVELES));
     const rec = buscar_(r, 'recoveryTime');
     poner(k, 'recup', typeof rec === 'number' ? Math.round(rec / 6) / 10 : null);   // Garmin lo da en minutos
   });
@@ -493,9 +499,8 @@ function armarComplemento_(datos, desde, hasta, tz) {
     poner(k, 'estado', textoEs_(buscar_(e, 'trainingStatusFeedbackPhrase'), ESTADOS_ENTRENO));
     poner(k, 'aguda', num(buscar_(e, 'dailyTrainingLoadAcute')));
     poner(k, 'cronica', num(buscar_(e, 'dailyTrainingLoadChronic')));
-    const ratio = buscar_(e, 'dailyAcuteChronicWorkloadRatio'), pct = buscar_(e, 'acwrPercent');
-    poner(k, 'ratio', typeof ratio === 'number' ? Math.round(ratio * 100) / 100 : typeof pct === 'number' ? Math.round(pct) / 100 : null);
-    poner(k, 'cargaEstado', textoEs_(buscar_(e, 'acwrStatus'), CARGA));
+    poner(k, 'ratio', ratioCarga_(filas[k] && filas[k].aguda, filas[k] && filas[k].cronica));
+    poner(k, 'cargaEstado', textoEs_(sinNone_(buscar_(e, 'acwrStatus')), CARGA));
   });
   const pr = Array.isArray(datos.predicciones) ? datos.predicciones[datos.predicciones.length - 1] : datos.predicciones;
   if (pr) [['p5', 'time5K'], ['p10', 'time10K'], ['p21', 'timeHalfMarathon'], ['p42', 'timeMarathon']].forEach(x => poner(hasta, x[0], tiempoCarrera_(buscar_(pr, x[1]))));
@@ -517,6 +522,9 @@ function armarComplemento_(datos, desde, hasta, tz) {
   });
   return filas;
 }
+const sinNone_ = v => v === 'NONE' || v === 'NO_STATUS_AVAILABLE' ? null : v;
+// Carga aguda ÷ crónica (lo que Garmin llama ACWR); 0.8–1.3 suele ser lo sano
+function ratioCarga_(a, c) { return typeof a === 'number' && typeof c === 'number' && c > 0 ? Math.round(a / c * 100) / 100 : null; }
 // Primer número (o texto) con alguno de esos nombres, en cualquier nivel
 function primero_(o, nombres) {
   for (let i = 0; i < nombres.length; i++) { const v = buscar_(o, nombres[i]); if (typeof v === 'number' && isFinite(v)) return v; if (typeof v === 'string' && v) return v; }
@@ -570,12 +578,18 @@ function armarMetricas_(datos, hasta) {
   });
   if (datos.balance) {
     const lb = k => num(primero_(datos.balance, [k])), fr = primero_(datos.balance, ['trainingBalanceFeedbackPhrase']);
-    const partes = [['Aeróbico bajo', lb('monthlyLoadAerobicLow')], ['Aeróbico alto', lb('monthlyLoadAerobicHigh')], ['Anaeróbico', lb('monthlyLoadAnaerobic')]]
-      .filter(x => x[1] !== null).map(x => x[0] + ' ' + Math.round(x[1]));
+    const partes = [['Aeróbico bajo', 'monthlyLoadAerobicLow'], ['Aeróbico alto', 'monthlyLoadAerobicHigh'], ['Anaeróbico', 'monthlyLoadAnaerobic']]
+      .filter(x => lb(x[1]) !== null).map(x => {
+        const mi = lb(x[1] + 'TargetMin'), ma = lb(x[1] + 'TargetMax');
+        return x[0] + ' ' + Math.round(lb(x[1])) + (mi !== null && ma !== null ? ' (meta ' + Math.round(mi) + '–' + Math.round(ma) + ')' : '');
+      });
     if (typeof fr === 'string') partes.push(FRASES_BALANCE[fr.replace(/_\d+$/, '')] || fr.replace(/_/g, ' ').toLowerCase());
     poner('Balance de carga (4 semanas)', partes.join(' · '), datos.balance);
   }
-  if (datos.tolerancia) poner('Running tolerance', '', datos.tolerancia);
+  const vacio = x => x === null || x === undefined || (Array.isArray(x) && !x.length) || (typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length);
+  if (datos.tolerancia !== undefined && datos.tolerancia !== null) poner('Running tolerance', vacio(datos.tolerancia) ? 'Garmin aún no la calcula (necesita más semanas de carreras)' : '', datos.tolerancia);
+  if (datos.endurance && num(primero_(datos.endurance, ['overallScore'])) === null) poner('Endurance Score', 'Garmin aún no lo calcula', datos.endurance);
+  if (datos.hill && num(primero_(datos.hill, ['overallScore'])) === null) poner('Hill Score', 'Garmin aún no lo calcula', datos.hill);
   if (datos.rm !== undefined && datos.rm !== null) {
     const lista = Array.isArray(datos.rm) ? datos.rm : [datos.rm], partes = [];
     lista.forEach(x => {
@@ -617,10 +631,12 @@ function filaDetalle_(d) {
   const c = d.clima || {}, gC = v => v === null ? '' : Math.round((v > 50 ? (v - 32) * 5 / 9 : v) * 10) / 10;   // Garmin suele mandarla en °F
   const temp = num(primero_(c, ['temp', 'temperature'])), sens = num(primero_(c, ['apparentTemp', 'feelsLikeTemp', 'apparentTemperature']));
   const hum = num(primero_(c, ['relativeHumidity', 'humidity'])), desc = buscar_(c, 'weatherTypeDTO.desc') || buscar_(c, 'desc') || '';
-  const vueltas = (d.splits && (d.splits.lapDTOs || d.splits.laps)) || [];
-  const splits = vueltas.filter(v => num(v.distance) && num(v.duration)).map((v, i) => {
+  const vueltas = ((d.splits && (d.splits.lapDTOs || d.splits.laps)) || []).filter(v => num(v.distance) && v.distance >= 50 && num(v.duration));
+  const porKm = vueltas.length > 0 && vueltas.slice(0, -1).every(v => v.distance >= 950 && v.distance <= 1050);
+  const splits = vueltas.map((v, i) => {
     const km = v.distance / 1000, seg = Math.round(v.duration / km), r = Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
-    return (km < 0.95 ? (Math.round(km * 100) / 100) + ' km' : 'km ' + (i + 1)) + ' ' + r + (num(v.averageHR) ? ' FC ' + Math.round(v.averageHR) : '');
+    const nombre = porKm ? (km < 0.95 ? (Math.round(km * 100) / 100) + ' km' : 'km ' + (i + 1)) : 'V' + (i + 1) + ' ' + (Math.round(km * 100) / 100) + ' km';
+    return nombre + ' ' + r + (num(v.averageHR) ? ' FC ' + Math.round(v.averageHR) : '');
   }).join(' | ');
   return [d.id, String(d.fecha || '').slice(0, 10), d.tipo || '', d.nombre || '', gC(temp), gC(sens), hum === null ? '' : Math.round(hum), String(desc), z[0], z[1], z[2], z[3], z[4], splits,
     JSON.stringify({ zonas: d.zonas, clima: d.clima, splits: d.splits }).slice(0, 45000)];
@@ -664,9 +680,15 @@ function complemento_(pedido) {
     escribirTabla_('Métricas', MET_COLS, Object.keys(actuales).sort().map(k => actuales[k]));
   }
   const nuevasAct = (datos.actividades || []).filter(d => d && d.id).map(filaDetalle_);
-  if (nuevasAct.length) {
+  const viejas = leerTabla_('Detalle actividades', DET_COLS);
+  if (nuevasAct.length || viejas.length) {
     const porId = {};
-    leerTabla_('Detalle actividades', DET_COLS).forEach(r => { r[1] = textoFecha_(r[1], tz); porId[String(r[0])] = r; });
+    viejas.forEach(r => {
+      r[1] = textoFecha_(r[1], tz);
+      let j = null;
+      try { j = JSON.parse(String(r[14] || '')); } catch (x) { j = null; }
+      porId[String(r[0])] = j ? filaDetalle_({ id: String(r[0]), fecha: r[1], tipo: r[2], nombre: r[3], zonas: j.zonas, clima: j.clima, splits: j.splits }) : r;
+    });
     nuevasAct.forEach(r => { porId[String(r[0])] = r; });
     escribirTabla_('Detalle actividades', DET_COLS, Object.keys(porId).map(k => porId[k]).sort((a, b) => String(b[1]).localeCompare(String(a[1]))).slice(0, 400));
   }

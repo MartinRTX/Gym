@@ -238,12 +238,56 @@ test('Garmin.gs 1.3: lo que manda complemento.py llena Complemento, Métricas y 
   assert.match(m['Running tolerance'], /weeklyRunningLoad: 410/);
   const corrida = res.detalles.find(d => d.id === '900001'), fuerza = res.detalles.find(d => d.id === '900002');
   assert.deepStrictEqual([corrida.temp, corrida.sens, corrida.hum, corrida.clima, corrida.z], [28.9, 31.1, 35, 'Soleado', [2, 15, 25, 6, 0]]);
-  assert.strictEqual(corrida.splits, 'km 1 5:58 FC 148 | km 2 5:52 FC 155 | 0.04 km 5:25 FC 158');
+  assert.strictEqual(corrida.splits, 'km 1 5:58 FC 148 | km 2 5:52 FC 155', 'una vuelta de menos de 50 m no cuenta');
   assert.strictEqual(fuerza.splits, '');
   // Las tablas guardan lo que mandó Garmin para que Claude lo pueda leer
   const met = ss.getSheetByName('Métricas')._celdas;
   assert.strictEqual(met[0][3], 'Lo que mandó Garmin');
   assert.ok(met.some(f => f[0] === 'Running tolerance' && String(f[3]).includes('maxRecommendedLoad')));
+});
+
+test('Garmin.gs 1.4: con la forma real de Garmin (07/12/2026): sin NONE, ratio calculado, lo que aún no calcula e intervalos', () => {
+  // Misma forma que mandó Garmin en la primera corrida real del complemento; valores inventados
+  const { api, ss } = preparar();
+  api.sincronizar_();
+  const pedir = cuerpo => JSON.parse(api.doPost({ postData: { contents: JSON.stringify(Object.assign({ k: 'clave-larga-123', action: 'complemento' }, cuerpo)) } }).texto);
+  const antes = '2026-11-25', d1 = '2026-12-06', d2 = '2026-12-07';
+  // Una fila vieja como la que dejó 1.3 (NONE, recuperación sin puntaje, ratio de la barra de Garmin)
+  ss.insertSheet('Complemento');
+  pedir({ desde: antes, hasta: antes, datos: { readiness: [{ calendarDate: antes, level: 'NONE', recoveryTime: 0 }] } });
+  ss.getSheetByName('Complemento')._celdas[1] = [antes, '', 'NONE', 0, 'Sin estado', 300, 300, 0.42, 'NONE'];
+  // Una actividad que 1.3 ya había guardado con sus splits mal etiquetados: se recalcula con lo que mandó Garmin
+  const vieja = ['555', antes, 'running', 'Intervalos', '', '', '', '', '', '', '', '', '', '0.49 km 10:07 FC 131 | 0 km 87:41 FC 127',
+    JSON.stringify({ zonas: [], clima: {}, splits: { lapDTOs: [{ distance: 490, duration: 297, averageHR: 131 }, { distance: 1940, duration: 600, averageHR: 170 }, { distance: 3, duration: 15, averageHR: 127 }] } })];
+  ss.insertSheet('Detalle actividades')._celdas.push(['ID'], vieja);
+  const estadoReal = (f, aguda, cronica) => ({ mostRecentTrainingStatus: { latestTrainingStatusData: { 3624713343: { calendarDate: f, trainingStatus: 4,
+    trainingStatusFeedbackPhrase: 'MAINTAINING_2', acuteTrainingLoadDTO: { acwrPercent: 33, acwrStatus: 'OPTIMAL', dailyTrainingLoadAcute: aguda,
+    maxTrainingLoadChronic: 534, minTrainingLoadChronic: 284.8, dailyTrainingLoadChronic: cronica, dailyAcuteChronicWorkloadRatio: null } } } },
+    mostRecentTrainingLoadBalance: { metricsTrainingLoadBalanceDTOMap: { 3624713343: { monthlyLoadAerobicLow: 50.4, monthlyLoadAerobicHigh: 400.2, monthlyLoadAnaerobic: 60.1,
+      monthlyLoadAerobicLowTargetMin: 170, monthlyLoadAerobicLowTargetMax: 360, monthlyLoadAerobicHighTargetMin: 300, monthlyLoadAerobicHighTargetMax: 490,
+      monthlyLoadAnaerobicTargetMin: 150, monthlyLoadAnaerobicTargetMax: 270, trainingBalanceFeedbackPhrase: 'AEROBIC_LOW_SHORTAGE' } } } });
+  const r = pedir({ desde: d1, hasta: d2, errores: {}, datos: {
+    readiness: [{ calendarDate: d1, level: 'NONE', recoveryTime: 0 }, { calendarDate: d2, level: 'LOW', score: 45, recoveryTime: 1580, inputContext: 'AFTER_WAKEUP_RESET' }],
+    estado: { [d1]: estadoReal(d1, 360, 370), [d2]: estadoReal(d2, 300, 360) },
+    endurance: { calendarDate: d2, overallScore: null, classification: 0 }, hill: { calendarDate: d2, overallScore: null, enduranceScore: null },
+    tolerancia: [], balance: estadoReal(d2, 300, 360),
+    actividades: [{ id: '777', tipo: 'running', fecha: d1 + ' 06:00', nombre: '3x10:00 Tempo', zonas: [{ zoneNumber: 4, secsInZone: 1400 }], clima: { temp: 61, relativeHumidity: 51 },
+      splits: { lapDTOs: [{ distance: 490, duration: 297, averageHR: 130 }, { distance: 1940, duration: 600, averageHR: 170 }, { distance: 110, duration: 184, averageHR: 142 },
+        { distance: 2, duration: 10, averageHR: 127 }] } }] } });
+  assert.ok(r.ok, r.error);
+  const res = json(api.resumen_()), c = Object.fromEntries(res.complemento.map(x => [x.f, x]));
+  assert.deepStrictEqual([c[antes].readyNivel, c[antes].recup, c[antes].ratio, c[antes].cargaEstado], [undefined, undefined, 1, undefined], 'la fila vieja queda limpia');
+  assert.deepStrictEqual([c[d1].ready, c[d1].readyNivel, c[d1].recup, c[d1].ratio], [undefined, undefined, undefined, 0.97]);
+  assert.deepStrictEqual([c[d2].ready, c[d2].readyNivel, c[d2].recup, c[d2].estado, c[d2].ratio, c[d2].cargaEstado], [45, 'Bajo', 26.3, 'Mantenimiento', 0.83, 'Óptima']);
+  const m = Object.fromEntries(res.metricas.map(x => [x.m, x.r]));
+  assert.strictEqual(m['Balance de carga (4 semanas)'], 'Aeróbico bajo 50 (meta 170–360) · Aeróbico alto 400 (meta 300–490) · Anaeróbico 60 (meta 150–270) · Te falta aeróbico bajo');
+  assert.match(m['Running tolerance'], /aún no la calcula/);
+  assert.strictEqual(m['Endurance Score'], 'Garmin aún no lo calcula');
+  assert.strictEqual(m['Hill Score'], 'Garmin aún no lo calcula');
+  const t = res.detalles.find(x => x.id === '777');
+  assert.strictEqual(t.splits, 'V1 0.49 km 10:06 FC 130 | V2 1.94 km 5:09 FC 170 | V3 0.11 km 27:53 FC 142', 'intervalos: V1, V2… y sin la vuelta de 2 m');
+  assert.deepStrictEqual([t.temp, t.hum, t.z[3]], [16.1, 51, 23.3]);
+  assert.strictEqual(res.detalles.find(x => x.id === '555').splits, 'V1 0.49 km 10:06 FC 131 | V2 1.94 km 5:09 FC 170', 'lo viejo se recalcula');
 });
 
 test('Garmin.gs: la app necesita la clave; 10 errores bloquean', () => {

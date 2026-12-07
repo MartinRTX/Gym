@@ -72,8 +72,11 @@ actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
   Garmin para que Claude lo lea) y **Detalle actividades** (zonas, clima y splits por km). Consulta `ids` para no pedir dos veces la misma actividad.
 - Reloj (garmin.js): «Readiness y carga» bajo «Cómo vas» (del día que ves; lo lento, el último hasta ese día), «Tu forma» tras Condición y,
   en cada actividad, clima, barra de zonas y splits. Todo marcado «No oficial»; sin complemento no aparece nada.
-- Los nombres de los campos se probaron con la forma que documenta la librería (`tests/complemento-ejemplo.json`); tras la primera corrida real
-  hay que revisar Crudo/Métricas y ajustar Garmin.gs si algo sale vacío.
+- Los nombres de los campos se probaron con la forma que documenta la librería (`tests/complemento-ejemplo.json`).
+- **Garmin.gs 1.4** (07/12, tras la primera corrida real): Garmin deja `dailyAcuteChronicWorkloadRatio` en null y `acwrPercent` es la posición
+  en su barra → el ratio se calcula (aguda ÷ crónica); "NONE" (días sin Readiness, reloj nuevo) queda vacío y limpia lo ya guardado;
+  Endurance/Hill (`overallScore` null) y Running tolerance (`[]`) dicen «Garmin aún no lo calcula»; balance con sus metas; splits de
+  intervalos como V1, V2… (sin vueltas < 50 m) y se recalculan los ya guardados. Economía de carrera: Garmin no manda nada para su reloj.
 
 ## v11.3 (03/12): gráficas con números, tu semana del reloj, widget «Tu reloj» y avisos
 - **Gráficas de línea** (`linea` en progreso.js, todas las de la app): un punto por día y recta entre puntos (la curva suavizada inventaba picos),
