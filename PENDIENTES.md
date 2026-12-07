@@ -10,7 +10,7 @@ Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 | Rama de trabajo | `claude/fitness-app-visual-design-x9iz7n` | Publicar = adelantar `main` a esta rama, **solo cuando Martin diga "publica"** |
 | APK Gym | carpeta `apk/` (Capacitor, carga la URL de Pages) | Compilación nueva (03/12) con Health Connect **solo peso** (`READ_WEIGHT`); firma verificada por el workflow |
 | Apps Script de Gym | repo **privado** `MartinRTX/Gym-script` (`src/AppGym.js`, `src/Maquina.js`, `src/Código.js`) | **9.2** (03/12): `saveSalud` solo acepta pasos/sueño del reloj (desde 26/11) y el peso de la báscula (solo en días sin peso); ya no importa trotes de Health Connect. **9.1** (02/12): acción `relojIA` (la IA lee el día del reloj, 12 al día) y `resumen.fuerzaDias` (cada sesión de fuerza de 35 días: grupo, series, hora y zonas); 9.0: pruebas del servidor, `panel`, límite de intentos |
-| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | v11.0 publicada (pestaña Reloj y carreras a Trote); **v11.1**: agente «Cómo vas», qué es cada dato, IA del día y sesión de fuerza empatada con el reloj |
+| Reloj Garmin | hoja **"Garmin 2026"** con `script/Garmin.gs` pegado a mano (Personal API oficial; key y clave en propiedades del script, nunca en el código) | v11.0 publicada (pestaña Reloj y carreras a Trote); **v11.1**: agente «Cómo vas», qué es cada dato, IA del día y sesión de fuerza empatada con el reloj; **v11.5**: complemento no oficial (repo **privado** `MartinRTX/garmin-complemento`, GitHub Actions 2 veces al día → acción `complemento` de **Garmin.gs 1.3**: pestañas "Complemento", "Métricas" y "Detalle actividades") en Reloj: «Readiness y carga», «Tu forma» y clima/zonas/splits de cada actividad |
 | Panel | repo público `MartinRTX/Panel` (Pages /Panel/, APK propia) | **1.8 publicada** (11/11): Gym en una llamada (`panel`) e identificador del celular |
 
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
@@ -62,6 +62,18 @@ actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
   `{ grupo: { orden, quitados } }`). Lo nuevo que empiezas a hacer se suma solo al final; lo que quitaste no regresa. «Volver al orden automático».
 - «Siguiente» ya no abre ejercicios de «Más ejercicios». El rack de Hoy cuenta lo que sueles hacer por sesión (`porSesion`), no toda la lista.
 - Prueba: `tests/e2e/mis-ejercicios-v114.prueba.js` (15 casos).
+
+## v11.5 (07/12): complemento Garmin (no oficial)
+
+- Lo que la Personal API no da lo trae el repo **privado** `garmin-complemento` (python-garminconnect 0.3.22, token cifrado en el repo,
+  sin contraseña en GitHub, sin reintentos) y lo manda con la misma clave a la acción `complemento` de **Garmin.gs 1.3**.
+- Hoja: **Complemento** (por día: Readiness, recuperación, Training Status, carga aguda/crónica, calor, umbral, economía, edad física, siestas,
+  predicciones, Endurance/Hill), **Métricas** (récords, tenis, balance de 4 semanas, running tolerance, 1RM, totales, zonas de FC; con lo que mandó
+  Garmin para que Claude lo lea) y **Detalle actividades** (zonas, clima y splits por km). Consulta `ids` para no pedir dos veces la misma actividad.
+- Reloj (garmin.js): «Readiness y carga» bajo «Cómo vas» (del día que ves; lo lento, el último hasta ese día), «Tu forma» tras Condición y,
+  en cada actividad, clima, barra de zonas y splits. Todo marcado «No oficial»; sin complemento no aparece nada.
+- Los nombres de los campos se probaron con la forma que documenta la librería (`tests/complemento-ejemplo.json`); tras la primera corrida real
+  hay que revisar Crudo/Métricas y ajustar Garmin.gs si algo sale vacío.
 
 ## v11.3 (03/12): gráficas con números, tu semana del reloj, widget «Tu reloj» y avisos
 - **Gráficas de línea** (`linea` en progreso.js, todas las de la app): un punto por día y recta entre puntos (la curva suavizada inventaba picos),

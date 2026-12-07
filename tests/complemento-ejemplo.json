@@ -1,0 +1,294 @@
+{
+ "desde": "2026-12-05",
+ "hasta": "2026-12-07",
+ "datos": {
+  "estado": {
+   "2026-12-05": {
+    "mostRecentTrainingStatus": {
+     "latestTrainingStatusData": {
+      "1": {
+       "calendarDate": "2026-12-05",
+       "trainingStatusFeedbackPhrase": "MAINTAINING_1",
+       "acuteTrainingLoadDTO": {
+        "dailyTrainingLoadAcute": 500,
+        "dailyTrainingLoadChronic": 520,
+        "dailyAcuteChronicWorkloadRatio": 0.96,
+        "acwrStatus": "OPTIMAL"
+       }
+      }
+     }
+    }
+   },
+   "2026-12-06": {
+    "mostRecentTrainingStatus": {
+     "latestTrainingStatusData": {
+      "1": {
+       "calendarDate": "2026-12-06",
+       "trainingStatusFeedbackPhrase": "MAINTAINING_1",
+       "acuteTrainingLoadDTO": {
+        "dailyTrainingLoadAcute": 500,
+        "dailyTrainingLoadChronic": 520,
+        "dailyAcuteChronicWorkloadRatio": 0.96,
+        "acwrStatus": "OPTIMAL"
+       }
+      }
+     }
+    }
+   },
+   "2026-12-07": {
+    "mostRecentTrainingStatus": {
+     "latestTrainingStatusData": {
+      "1": {
+       "calendarDate": "2026-12-07",
+       "trainingStatusFeedbackPhrase": "MAINTAINING_1",
+       "acuteTrainingLoadDTO": {
+        "dailyTrainingLoadAcute": 500,
+        "dailyTrainingLoadChronic": 520,
+        "dailyAcuteChronicWorkloadRatio": 0.96,
+        "acwrStatus": "OPTIMAL"
+       }
+      }
+     }
+    }
+   }
+  },
+  "readiness": [
+   {
+    "calendarDate": "2026-12-07",
+    "timestampLocal": "2026-12-07T05:00:00.0",
+    "level": "HIGH",
+    "score": 81,
+    "recoveryTime": 120,
+    "inputContext": "AFTER_WAKEUP_RESET"
+   }
+  ],
+  "predicciones": {
+   "time5K": 1500,
+   "time10K": 3200,
+   "timeHalfMarathon": 7100,
+   "timeMarathon": 15500
+  },
+  "endurance": {
+   "overallScore": 5400
+  },
+  "hill": {
+   "overallScore": 40
+  },
+  "calor": {
+   "calendarDate": "2026-12-07",
+   "heatAcclimationPercentage": 62,
+   "altitudeAcclimation": 0
+  },
+  "tolerancia": [
+   {
+    "calendarDate": "2026-12-07",
+    "weeklyRunningLoad": 410,
+    "maxRecommendedLoad": 520
+   }
+  ],
+  "lactato": {
+   "speed_and_heart_rate": {
+    "calendarDate": null,
+    "speed": 0.3389,
+    "heartRate": 171
+   },
+   "power": {
+    "functionalThresholdPower": 310
+   }
+  },
+  "records": [
+   {
+    "typeId": 3,
+    "activityType": "running",
+    "value": 1452.3,
+    "prStartTimeGmtFormatted": "2026-11-21T13:05:00.0",
+    "activityId": 11
+   },
+   {
+    "typeId": 5,
+    "activityType": "running",
+    "value": 7101.0,
+    "prStartTimeGmtFormatted": "2026-11-29T13:15:02.0",
+    "activityId": 12
+   },
+   {
+    "typeId": 7,
+    "activityType": "running",
+    "value": 21145.0,
+    "activityId": 12
+   }
+  ],
+  "balance": {
+   "metricsTrainingLoadBalanceDTOMap": {
+    "1": {
+     "monthlyLoadAerobicLow": 310.5,
+     "monthlyLoadAerobicHigh": 820.1,
+     "monthlyLoadAnaerobic": 40.2,
+     "trainingBalanceFeedbackPhrase": "AEROBIC_LOW_SHORTAGE"
+    }
+   }
+  },
+  "rm": [
+   {
+    "exerciseType": "BENCH_PRESS",
+    "oneRepMax": 80000
+   },
+   {
+    "exerciseType": "SQUAT",
+    "oneRepMax": 100000
+   }
+  ],
+  "economia": {},
+  "totales": {
+   "totalDistance": 1234500,
+   "totalSteps": 2100000,
+   "totalActiveDays": 98
+  },
+  "edad": {
+   "chronologicalAge": 23,
+   "fitnessAge": 21.4,
+   "achievableFitnessAge": 20.0
+  },
+  "zonasFc": [
+   {
+    "sport": "DEFAULT",
+    "zone1Floor": 101,
+    "zone2Floor": 121,
+    "zone3Floor": 141,
+    "zone4Floor": 161,
+    "zone5Floor": 176,
+    "maxHeartRateUsed": 196
+   }
+  ],
+  "siestas": {
+   "2026-12-06": [],
+   "2026-12-07": [
+    {
+     "napTimeSec": 1500
+    }
+   ]
+  },
+  "tenis": [
+   {
+    "gear": {
+     "uuid": "a1b2c3d4-0000-4000-8000-000000000001",
+     "gearTypeName": "Shoes",
+     "gearStatusName": "active",
+     "customMakeModel": "Pegasus 41",
+     "maximumMeters": 800000
+    },
+    "stats": {
+     "uuid": "a1b2c3d4-0000-4000-8000-000000000001",
+     "totalDistance": 312400.0,
+     "totalActivities": 25
+    }
+   }
+  ],
+  "actividades": [
+   {
+    "id": "900001",
+    "tipo": "running",
+    "fecha": "2026-12-07 06:01",
+    "nombre": "Hermosillo Running",
+    "zonas": [
+     {
+      "zoneNumber": 1,
+      "secsInZone": 120.0,
+      "zoneLowBoundary": 101
+     },
+     {
+      "zoneNumber": 2,
+      "secsInZone": 900.0,
+      "zoneLowBoundary": 121
+     },
+     {
+      "zoneNumber": 3,
+      "secsInZone": 1500.0,
+      "zoneLowBoundary": 141
+     },
+     {
+      "zoneNumber": 4,
+      "secsInZone": 360.0,
+      "zoneLowBoundary": 161
+     },
+     {
+      "zoneNumber": 5,
+      "secsInZone": 0.0,
+      "zoneLowBoundary": 176
+     }
+    ],
+    "clima": {
+     "temp": 84,
+     "apparentTemp": 88,
+     "relativeHumidity": 35,
+     "weatherTypeDTO": {
+      "desc": "Soleado"
+     }
+    },
+    "splits": {
+     "lapDTOs": [
+      {
+       "distance": 1000.0,
+       "duration": 358.0,
+       "averageHR": 148.0
+      },
+      {
+       "distance": 1000.0,
+       "duration": 352.0,
+       "averageHR": 155.0
+      },
+      {
+       "distance": 40.0,
+       "duration": 13.0,
+       "averageHR": 158.0
+      }
+     ]
+    }
+   },
+   {
+    "id": "900002",
+    "tipo": "strength_training",
+    "fecha": "2026-12-07 05:55",
+    "nombre": "Fuerza",
+    "zonas": [
+     {
+      "zoneNumber": 1,
+      "secsInZone": 120.0,
+      "zoneLowBoundary": 101
+     },
+     {
+      "zoneNumber": 2,
+      "secsInZone": 900.0,
+      "zoneLowBoundary": 121
+     },
+     {
+      "zoneNumber": 3,
+      "secsInZone": 1500.0,
+      "zoneLowBoundary": 141
+     },
+     {
+      "zoneNumber": 4,
+      "secsInZone": 360.0,
+      "zoneLowBoundary": 161
+     },
+     {
+      "zoneNumber": 5,
+      "secsInZone": 0.0,
+      "zoneLowBoundary": 176
+     }
+    ],
+    "clima": {
+     "temp": 84,
+     "apparentTemp": 88,
+     "relativeHumidity": 35,
+     "weatherTypeDTO": {
+      "desc": "Soleado"
+     }
+    }
+   }
+  ]
+ },
+ "errores": {},
+ "version": "1.1",
+ "action": "complemento"
+}

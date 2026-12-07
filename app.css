@@ -952,3 +952,10 @@ details.sec.mano > summary { margin-top: 14px; }
 .mis-h { margin: 16px 0 4px; font-size: 15px; }
 .mis-sug { font-style: normal; font-weight: 800; color: var(--ok); }
 .mis-pie { position: sticky; bottom: 0; background: var(--card); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 4px; margin-top: 8px; border-top: 1px solid var(--line); }
+
+/* ===== v11.5: complemento Garmin (Readiness y carga, Tu forma, detalle de cada actividad) ===== */
+.rf.forma { flex-direction: column; align-items: flex-start; gap: 2px; }
+.rf.forma b { font-size: 14px; font-weight: 600; text-align: left; }
+.garmin-det { padding: 0 0 9px; border-bottom: 1px solid var(--line); margin-top: -6px; }
+.garmin-det:last-child { border-bottom: 0; }
+.garmin-zonas { display: flex; height: 7px; border-radius: 4px; overflow: hidden; margin: 5px 0 3px; gap: 1px; }

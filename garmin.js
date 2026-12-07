@@ -239,6 +239,7 @@ function pintarReloj() {
     html`${comp('estres', n('estres') ? num0(d.estres) : '—', n('estres') ? html`<span class="vs">${etiquetaEstres(d.estres)}</span>` : '')}</div>`;
   // v11.1 El agente: cómo vas ese día y qué hacer (con reglas al instante; la IA si la pides)
   h += tarjetaComoVas(k);
+  h += tarjetaComplemento(k);   // v11.5: Readiness, Training Status y carga (complemento no oficial)
   // Sueño por etapas
   if (n('sueno')) {
     const et = [['prof', 'Profundo', 'e1'], ['lig', 'Ligero', 'e2'], ['rem', 'REM', 'e3'], ['desp', 'Despierto', 'e4']].filter(x => n(x[0]) && d[x[0]] > 0);
@@ -276,6 +277,7 @@ function pintarReloj() {
   h += secReloj('Condición', [
     vo2u && filaReloj('VO2 max', vo2u.v.toFixed(1), vo2a && vo2a.k !== vo2u.k ? html`<span class="vs${vo2u.v >= vo2a.v ? ' bien' : ' mal'}">${vo2u.v >= vo2a.v ? '+' : ''}${(Math.round((vo2u.v - vo2a.v) * 10) / 10)} en 30 días</span>` : '', 'vo2'),
     pesoG.length && filaReloj('Peso (báscula Garmin)', pesoG[pesoG.length - 1].v.toFixed(1) + ' kg', html`<span class="vs">${ddmm(pesoG[pesoG.length - 1].k)}</span>`)]);
+  h += tarjetaForma();
   // Actividades de ese día
   h += sesionFuerzaReloj(k);
   const fz = fuerzaReloj(k, fuerzaApp(k)), actDia = (GARMIN.actividades || []).filter(a => a.f === k && a !== fz);
@@ -296,7 +298,8 @@ function pintarReloj() {
   const act = (GARMIN.actividades || []).filter(a => a.f !== k).slice(0, 12);
   if (act.length) h += html`<h2>Actividades recientes</h2><div class="card">${act.map(tarjetaActividad).map(crudo)}</div>`;
   h += html`<div class="muted" style="text-align:center;font-size:12px;margin:10px 0">Datos de tu reloj por la Personal API oficial de Garmin (solo lectura). ` +
-    html`No incluye Training Readiness ni Training Status (solo están en tu reloj); «Cómo vas» hace una lectura parecida con tu HRV, sueño, pulso y Body Battery.</div>`;
+    (GARMIN.estadoComplemento ? html`Readiness, Training Status, carga, «Tu forma» y el detalle de cada actividad llegan del complemento (no oficial).</div>`
+      : html`No incluye Training Readiness ni Training Status (solo están en tu reloj); «Cómo vas» hace una lectura parecida con tu HRV, sueño, pulso y Body Battery.</div>`);
   $('vReloj').innerHTML = h;
 }
 /* ----- v11.1 El agente del reloj: cómo vas ese día, qué te recomienda y qué es cada dato ----- */
@@ -530,7 +533,7 @@ function tarjetaActividad(a) {
   return html`<div class="garmin-act"><div style="flex:1;min-width:0"><div class="t1" style="font-size:15px">${nombreTipo(a.tipo)} · ${a.nom}</div>` +
     html`<div class="muted num">${diaCorto(a.f)} ${a.h}${datos.length ? ' · ' + datos.join(' · ') : ''}</div>` +
     (efecto.length ? html`<div class="muted" style="font-size:12.5px">Efecto ${efecto.join(' · ')}</div>` : '') + '</div>' +
-    (a.aer ? html`<span class="pill num" title="Efecto aeróbico">${a.aer.toFixed(1)}</span>` : '') + '</div>';
+    (a.aer ? html`<span class="pill num" title="Efecto aeróbico">${a.aer.toFixed(1)}</span>` : '') + '</div>' + detalleActividad(a.id);
 }
 function estadoHrv() {
   const u = garminUltimo('hrv'), d = ((GARMIN && GARMIN.dias) || []).find(x => x.f === (u && u.k));
@@ -655,4 +658,71 @@ function lineasReporteGarmin() {
   if (!garminListo() || !GARMIN) return [];
   const s = garminProm('sueno', 7, false), v = garminProm('hrv', 7, false), f = garminProm('fcr', 7, false);
   return ['Reloj (7 días): sueño ' + (s === null ? '—' : horasTxt(s)) + ' · HRV ' + (v === null ? '—' : Math.round(v) + ' ms') + ' · FC reposo ' + (f === null ? '—' : Math.round(f))];
+}
+
+/* ----- v11.5 Complemento (no oficial, repo privado garmin-complemento → Garmin.gs 1.3): Readiness y carga, «Tu forma»
+   y el detalle de cada actividad. Si el complemento no está, nada de esto aparece. ----- */
+const compFilas = () => (GARMIN && GARMIN.complemento) || [];
+// El renglón de ese día; o, para datos lentos, el último que haya hasta ese día
+function compDia(k) { return compFilas().find(x => x.f === k) || null; }
+function compHasta(campo, k) {
+  const l = compFilas().filter(x => x.f <= k && x[campo] !== undefined && x[campo] !== '');
+  return l.length ? l[l.length - 1] : null;
+}
+function garminComp(campo, n) {
+  return compFilas().slice(-n).filter(x => typeof x[campo] === 'number').map(x => ({ d: ddmm(x.f), k: x.f, v: x[campo] }));
+}
+function tarjetaComplemento(k) {
+  const ec = GARMIN && GARMIN.estadoComplemento;
+  if (!ec) return '';
+  const d = compDia(k) || {}, lento = c => compHasta(c, k), cuando = x => x && x.f !== k ? html`<span class="vs">${ddmm(x.f)}</span>` : '';
+  const rd = typeof d.ready === 'number' ? d : null, cg = typeof d.aguda === 'number' ? d : null;
+  const lt = lento('ltFc') || lento('ltRitmo'), pr = lento('p5'), ca = lento('calor'), ed = lento('edadFisica'), ec2 = lento('economia'), en = lento('endurance'), hi = lento('hill');
+  const filas = [
+    rd && filaReloj('Training Readiness', Math.round(rd.ready) + (rd.readyNivel ? ' · ' + rd.readyNivel : ''), ''),
+    rd && typeof rd.recup === 'number' && filaReloj('Recuperación que pide', rd.recup ? horasTxt(rd.recup) : 'Listo', ''),
+    d.estado && filaReloj('Training Status', d.estado, ''),
+    cg && filaReloj('Carga aguda / crónica', Math.round(cg.aguda) + ' / ' + (typeof cg.cronica === 'number' ? Math.round(cg.cronica) : '—'),
+      cg.cargaEstado || typeof cg.ratio === 'number' ? html`<span class="vs${cg.cargaEstado === 'Óptima' ? ' bien' : /Alta|Muy/.test(cg.cargaEstado || '') ? ' mal' : ''}">${[cg.cargaEstado, typeof cg.ratio === 'number' ? 'ratio ' + cg.ratio : ''].filter(Boolean).join(' · ')}</span>` : ''),
+    typeof d.siestaMin === 'number' && d.siestaMin > 0 && filaReloj('Siestas', d.siestaMin + ' min', ''),
+    ca && filaReloj('Aclimatación al calor', Math.round(ca.calor) + ' %', cuando(ca)),
+    lt && filaReloj('Umbral de lactato', [typeof lt.ltFc === 'number' ? 'FC ' + Math.round(lt.ltFc) : '', lt.ltRitmo ? lt.ltRitmo + '/km' : ''].filter(Boolean).join(' · '), cuando(lt)),
+    pr && filaReloj('Predicciones', '5K ' + pr.p5 + (pr.p10 ? ' · 10K ' + pr.p10 : '') + (pr.p21 ? ' · 21K ' + pr.p21 : ''), cuando(pr)),
+    (en || hi) && filaReloj('Endurance / Hill Score', (en ? Math.round(en.endurance) : '—') + ' / ' + (hi ? Math.round(hi.hill) : '—'), ''),
+    ed && filaReloj('Edad física', String(ed.edadFisica), cuando(ed)),
+    ec2 && filaReloj('Economía de carrera', String(ec2.economia), cuando(ec2))];
+  const rdy = garminComp('ready', 30);
+  let h = html`<div class="card rsec"><div class="row between"><div class="t1">Readiness y carga</div><span class="pill">No oficial</span></div>`;
+  if (!ec.ok) h += html`<div class="tip baja" style="margin:6px 0">${ec.detalle}</div>`;
+  const f = filas.filter(Boolean);
+  h += f.length ? f.map(crudo).join('') : html`<div class="muted" style="margin-top:4px">Sin datos del complemento para este día.</div>`;
+  if (rdy.length >= 2) h += html`<div style="margin-top:8px">${linea(rdy, false, 'var(--acc)')}</div><div class="muted" style="font-size:12px">Training Readiness, últimos 30 días</div>`;
+  if (ec.ultima) h += html`<div class="muted" style="font-size:12px;margin-top:4px">Complemento: ${ddmm(String(ec.ultima).slice(0, 10))} ${String(ec.ultima).slice(11, 16)}</div>`;
+  return h + '</div>';
+}
+// «Tu forma»: lo de la pestaña Métricas de tu hoja que no sale arriba (récords, tenis, balance, 1RM…)
+const ORDEN_FORMA = ['Récords personales', 'Running tolerance', 'Balance de carga (4 semanas)', '1RM estimado', 'Zonas de FC', 'Totales de por vida'];
+const YA_ARRIBA = ['Aclimatación al calor', 'Umbral de lactato', 'Edad física', 'Economía de carrera'];
+function tarjetaForma() {
+  const met = ((GARMIN && GARMIN.metricas) || []).filter(m => !YA_ARRIBA.includes(m.m));
+  if (!met.length) return '';
+  const pos = m => { const i = ORDEN_FORMA.indexOf(m.m); return i < 0 ? (m.m.indexOf('Tenis') === 0 ? 0.5 : 99) : i; };
+  return html`<div class="card rsec"><div class="row between"><div class="t1">Tu forma</div><span class="pill">No oficial</span></div>` +
+    met.slice().sort((a, b) => pos(a) - pos(b)).map(m => crudo(html`<div class="rf forma"><span>${m.m}</span><b class="num">${m.r}</b></div>`)).join('') +
+    html`<div class="muted" style="font-size:12px;margin-top:4px">Se actualiza una vez al día.</div></div>`;
+}
+// Clima, minutos por zona de FC y splits de una actividad (pestaña Detalle actividades)
+const COLOR_ZONA = ['var(--line)', 'var(--cyan)', 'var(--ok)', 'var(--acc)', 'var(--red)'];
+function detalleActividad(id) {
+  const d = ((GARMIN && GARMIN.detalles) || []).find(x => x.id === String(id));
+  if (!d) return '';
+  const z = (d.z || []).map(v => typeof v === 'number' ? v : 0), total = z.reduce((a, b) => a + b, 0);
+  const clima = [typeof d.temp === 'number' ? Math.round(d.temp) + ' °C' : '', typeof d.sens === 'number' ? 'sensación ' + Math.round(d.sens) + ' °C' : '',
+    typeof d.hum === 'number' ? d.hum + ' % humedad' : '', d.clima].filter(Boolean).join(' · ');
+  let h = '<div class="garmin-det">';
+  if (clima) h += html`<div class="muted" style="font-size:12px">${clima}</div>`;
+  if (total > 0) h += html`<div class="garmin-zonas" title="Minutos en cada zona de FC">${z.map((v, i) => v ? crudo(html`<span style="flex:${v};background:${COLOR_ZONA[i]}"></span>`) : '')}</div>` +
+    html`<div class="muted num" style="font-size:11px">${z.map((v, i) => 'Z' + (i + 1) + ' ' + Math.round(v) + "'").join(' · ')}</div>`;
+  if (d.splits) h += html`<div class="muted num" style="font-size:11px;margin-top:2px">${d.splits}</div>`;
+  return h + '</div>';
 }
