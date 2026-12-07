@@ -20,7 +20,11 @@ function garminFicticio() {
     estado: { ultima: dias[dias.length - 1].f + ' 08:00', ok: true, detalle: '' },
     complemento: dias.slice(-10).map((d, i) => ({ f: d.f, ready: 40 + i * 4, readyNivel: 'Moderado', recup: i === 9 ? 0 : 12, estado: 'Productivo',
       aguda: 700 + i, cronica: 650, ratio: 1.08, cargaEstado: 'Óptima', p5: '25:30' + (i === 9 ? X : ''), p10: '54:10', p21: '2:02:00', p42: '4:25:00', endurance: 5600, hill: 48 })),
-    estadoComplemento: { ultima: dias[dias.length - 1].f + ' 07:23', ok: true, detalle: '' } };
+    estadoComplemento: { ultima: dias[dias.length - 1].f + ' 07:23', ok: true, detalle: '' },
+    metricas: [{ m: 'Zonas de FC', f: ayer, r: 'Z1 ≥101 · Z2 ≥121' }, { m: 'Récords personales', f: ayer, r: '5K 24:12 (21/11/26) · 21K 1:58:21 (29/11/26)' },
+      { m: 'Tenis: Pegasus 41', f: ayer, r: '312.4 km de 800' + X }, { m: 'Aclimatación al calor', f: ayer, r: '62 %' }],
+    detalles: [{ id: '1', temp: 28.9, sens: 31.1, hum: 35, clima: 'Soleado', z: [2, 15, 25, 6, 0], splits: 'km 1 5:58 FC 148 | km 2 5:52 FC 155' },
+      { id: '2', z: [10, 40, 20, 0, 0], splits: '' }] };
 }
 (async () => {
   const b = await chromium.launch();
@@ -65,6 +69,9 @@ function garminFicticio() {
     ok('Complemento: Readiness, Training Status, carga y predicciones', ['Training Readiness', 'Productivo', 'Carga aguda / crónica', '76', 'Predicciones: 5K 25:30'].every(x => txt.includes(x)), txt.slice(0, 300));
     ok('Gráfica de Readiness', txt.includes('Training Readiness') && (await p.$$eval('#vProgreso .chart svg', s => s.length)) >= 6);
     ok('Dice que el complemento no es oficial', txt.includes('complemento (no oficial)'));
+    ok('Tu forma: récords primero, luego calor y tenis', /Récords personales[\s\S]*Aclimatación al calor[\s\S]*Tenis: Pegasus 41[\s\S]*Zonas de FC/.test(txt), txt.slice(txt.indexOf('Tu forma'), txt.indexOf('Tu forma') + 200));
+    ok('Cada carrera trae clima, zonas y splits', txt.includes('29 °C · sensación 31 °C · 35 % humedad · Soleado') && txt.includes("Z3 25'") && txt.includes('km 2 5:52 FC 155'));
+    ok('Barra de zonas por actividad', (await p.$$('#vProgreso .garmin-zonas')).length === 2);
     await p.screenshot({ path: process.env.E2E_CAPTURA || '/tmp/garmin-reloj.png', fullPage: true });
     await p.evaluate(() => garminSincronizar()); await p.waitForTimeout(500);
     ok('"↻ Ahora" pide sincronizar', pedidos.some(x => x.action === 'sincronizar'));

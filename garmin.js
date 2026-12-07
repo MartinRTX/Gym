@@ -144,10 +144,11 @@ function progresoGarmin() {
   }
   // Actividades
   const act = (GARMIN.actividades || []).slice(0, 12);
+  h += tarjetaForma();
   h += html`<h2>Actividades del reloj</h2><div class="card">${act.length ? act.map(a => crudo(html`<div class="garmin-act"><div style="flex:1;min-width:0">` +
     html`<div class="t1" style="font-size:15px">${nombreTipo(a.tipo)} · ${a.nom}</div>` +
     html`<div class="muted num">${diaCorto(a.f)} ${a.h}${a.km ? ' · ' + a.km + ' km' : ''}${a.min ? ' · ' + Math.round(a.min) + ' min' : ''}${a.ritmo ? ' · ' + a.ritmo + '/km' : ''}${a.fc ? ' · FC ' + Math.round(a.fc) : ''}</div></div>` +
-    (a.aer ? html`<span class="pill num" title="Efecto aeróbico">${a.aer.toFixed(1)}</span>` : '') + '</div>'))
+    (a.aer ? html`<span class="pill num" title="Efecto aeróbico">${a.aer.toFixed(1)}</span>` : '') + '</div>' + detalleActividad(a.id)))
     : html`<div class="muted">Sin actividades en los últimos días.</div>`}</div>`;
   h += html`<div class="muted" style="text-align:center;font-size:12px;margin:10px 0">Datos de tu reloj por la Personal API oficial de Garmin (solo lectura). ` +
     (GARMIN.estadoComplemento ? html`Readiness, Training Status, carga y predicciones llegan del complemento (no oficial).</div>`
@@ -204,5 +205,31 @@ function tarjetaComplemento() {
   if (pr) h += html`<div class="muted num" style="margin-top:8px">Predicciones: 5K ${pr.p5} · 10K ${pr.p10 || '—'} · 21K ${pr.p21 || '—'} · 42K ${pr.p42 || '—'}</div>`;
   if (en || hi) h += html`<div class="muted num" style="margin-top:4px">${en ? 'Endurance ' + Math.round(en.endurance) : ''}${en && hi ? ' · ' : ''}${hi ? 'Hill Score ' + Math.round(hi.hill) : ''}</div>`;
   if (ec.ultima) h += html`<div class="muted" style="margin-top:4px;font-size:12px">Complemento: ${ddmm(String(ec.ultima).slice(0, 10))} ${String(ec.ultima).slice(11, 16)}</div>`;
+  return h + '</div>';
+}
+
+/* ----- Complemento: "Tu forma" (pestaña Métricas de tu hoja) y detalle de cada actividad ----- */
+const ORDEN_FORMA = ['Récords personales', 'Umbral de lactato', 'Aclimatación al calor', 'Running tolerance', 'Balance de carga (4 semanas)',
+  'Economía de carrera', 'Edad física', '1RM estimado', 'Zonas de FC', 'Totales de por vida'];
+function tarjetaForma() {
+  const met = (GARMIN && GARMIN.metricas) || [];
+  if (!met.length) return '';
+  const pos = m => { const i = ORDEN_FORMA.indexOf(m.m); return i < 0 ? (m.m.indexOf('Tenis') === 0 ? 4.5 : 99) : i; };
+  return html`<h2>Tu forma</h2><div class="card">` + met.slice().sort((a, b) => pos(a) - pos(b)).map(m =>
+    crudo(html`<div class="garmin-act" style="display:block"><div class="t1" style="font-size:14px">${m.m}</div><div class="muted num" style="margin-top:2px">${m.r}</div></div>`)).join('') +
+    html`<div class="muted" style="font-size:12px;margin-top:6px">Del complemento (no oficial). Se actualiza una vez al día.</div></div>`;
+}
+const COLOR_ZONA = ['var(--line)', 'var(--cyan)', 'var(--ok)', 'var(--acc)', 'var(--red)'];
+function detalleActividad(id) {
+  const d = ((GARMIN && GARMIN.detalles) || []).find(x => x.id === String(id));
+  if (!d) return '';
+  const z = (d.z || []).map(v => typeof v === 'number' ? v : 0), total = z.reduce((a, b) => a + b, 0);
+  const clima = [typeof d.temp === 'number' ? Math.round(d.temp) + ' °C' : '', typeof d.sens === 'number' ? 'sensación ' + Math.round(d.sens) + ' °C' : '',
+    typeof d.hum === 'number' ? d.hum + ' % humedad' : '', d.clima].filter(Boolean).join(' · ');
+  let h = '<div class="garmin-det">';
+  if (clima) h += html`<div class="muted" style="font-size:12px">${clima}</div>`;
+  if (total > 0) h += html`<div class="garmin-zonas" title="Minutos en cada zona de FC">${z.map((v, i) => v ? crudo(html`<span style="flex:${v};background:${COLOR_ZONA[i]}"></span>`) : '')}</div>` +
+    html`<div class="muted num" style="font-size:11px">${z.map((v, i) => 'Z' + (i + 1) + ' ' + Math.round(v) + "'").join(' · ')}</div>`;
+  if (d.splits) h += html`<div class="muted num" style="font-size:11px;margin-top:2px">${d.splits}</div>`;
   return h + '</div>';
 }
