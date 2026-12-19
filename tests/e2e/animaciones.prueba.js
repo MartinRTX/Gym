@@ -60,8 +60,8 @@ async function abrir(b, o) {
     // Solo se animan las que están en pantalla
     // Solo se dibujan las que están en pantalla: una ventana cerrada (o una tarjeta fuera de la vista) no cambia
     const foto = () => p.evaluate(() => [...document.querySelectorAll('.anim-ej svg')].map(sv => ({ d: (sv.querySelector('path[fill="var(--persona)"]') || {}).getAttribute ? sv.querySelector('path[fill="var(--persona)"]').getAttribute('d') : '', caja: sv.getClientRects().length > 0 })));
-    const f1 = await foto(); await p.waitForTimeout(600); const f2 = await foto();
-    ok('Solo se mueven las que se ven (la de una ventana cerrada se queda quieta)', f1.length === f2.length && f1.every((x, i) => x.caja ? x.d !== f2[i].d : x.d === f2[i].d), f1.map((x, i) => [x.caja, x.d !== f2[i].d]));
+    const f1 = await foto(); await p.waitForTimeout(600); const f2 = await foto(); await p.waitForTimeout(370); const f3 = await foto();   // dos tiempos: una sola foto puede caer en la misma postura
+    ok('Solo se mueven las que se ven (la de una ventana cerrada se queda quieta)', f1.length === f2.length && f1.length === f3.length && f1.every((x, i) => x.caja ? x.d !== f2[i].d || x.d !== f3[i].d : x.d === f2[i].d && x.d === f3[i].d), f1.map((x, i) => [x.caja, x.d !== f2[i].d]));
     // Apagarla en Ajustes
     await p.evaluate(() => { setAjuste('animaciones', false); pintarTab(); }); await p.waitForTimeout(300);
     ok('Se puede apagar en Ajustes', await p.evaluate(() => !document.querySelector('.ex.open .anim-ej')));

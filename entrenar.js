@@ -166,7 +166,6 @@ function pintarTodo() {
   usarProt(diaComida());
   asegurarTabReloj();
   if (garminListo()) { importarTrotesReloj(); mandarSaludReloj(); programarAvisosReloj(); setTimeout(() => garminActualizar(false), 1500); }   // tus carreras del reloj llegan solas a Trote
-  $('brand').innerHTML = html`GYM <span>${DATA.dueno ? 'MB' : (DATA.nombre || '').toUpperCase()}</span>`;
   document.title = 'Gym' + (DATA.nombre ? ' ' + DATA.nombre : '');
   pintarFecha();
   $('loading').classList.add('hide'); $('setup').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
@@ -213,9 +212,9 @@ function pesoDe(dia) {
 function pintarFecha() {
   const p = pesoDe(hoy());
   const dia = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-  const toca = (DATA.dias || [1, 2, 3, 4, 5]).includes(new Date().getDay()) ? '' : DATA.planHoy ? ', descanso en tu plan' : ', descansas (próximo: ' + DATA.sugGrupo + ')';
-  $('fecha').innerHTML = html`${dia.charAt(0).toUpperCase() + dia.slice(1)}${toca}${fresco() ? '' : ', sin conexión'}${
-    p !== null ? html` <button class="link pesohdr" ${on('corregirPesoHoy', p)} aria-label="Corregir peso de hoy">${p} kg</button>` : ''}`;
+  const toca = (DATA.dias || [1, 2, 3, 4, 5]).includes(new Date().getDay()) ? '' : DATA.planHoy ? 'Descanso en tu plan' : 'Descansas (próximo: ' + DATA.sugGrupo + ')', abajo = [toca, fresco() ? '' : toca ? 'sin conexión' : 'Sin conexión'].filter(x => x).join(', ');
+  $('fecha').innerHTML = html`<b>${dia.charAt(0).toUpperCase() + dia.slice(1)}</b>${abajo ? html`<span>${abajo}</span>` : ''}${
+    p !== null ? html`<button class="link pesohdr" ${on('corregirPesoHoy', p)} aria-label="Corregir peso de hoy">${p} kg</button>` : ''}`;
 }
 
 function verTab(t) {
@@ -462,7 +461,7 @@ function pintarEntrenar() {
     const q = BUSCA.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const res = DATA.exercises.filter(ex => (ex.ejercicio + ' ' + ex.musculo).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q));
     h += html`<h2>${res.length} resultado${res.length === 1 ? '' : 's'}</h2>${res.map(tarjetaEjercicio).map(crudo)}`;
-    if (DATA.ia) h += html`<button class="musbtn" ${on('abrirMaquina')}>📷 ¿No aparece? Tómale foto a la máquina <span>Te digo qué ejercicio es y lo agrego a tu catálogo</span></button>`;
+    if (DATA.ia || DATA.local) h += html`<button class="musbtn" ${on(DATA.local ? 'abrirNuevo' : 'abrirMaquina')}>📷 ¿No aparece? Tómale foto a la máquina <span>Te digo qué ejercicio es y lo agrego a tu catálogo</span></button>`;
     return ponerEntrenar(h, corte);
   }
   const comp = parejaDisponible();

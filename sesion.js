@@ -126,6 +126,7 @@ let ATRAS_T = 0;
 function ponerGuardia() { if (!(history.state && history.state.guardia)) history.pushState({ guardia: 1 }, ''); }
 function cerrarLoDeArriba() {
   if (TOUR_I >= 0) { terminarTour(); return true; }
+  if (BN && (BN.i || BN.rehacer)) { bnAtras(); return true; }
   if ($('kp').classList.contains('show')) { cerrarTeclado(); return true; }
   if ($('modal').classList.contains('show')) { cerrarModal(); return true; }
   if (TAB !== 'Entrenar') { verTab('Entrenar'); return true; }

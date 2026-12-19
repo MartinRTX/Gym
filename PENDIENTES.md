@@ -53,6 +53,21 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.3 (19/12, copia aparte): rutina completa, ejercicio en foco, ejercicios propios e IA
+
+- **Entrenando** (`hoy.js`): `ver=''` es la rutina completa; con un nombre (o `'cal'`) solo se ve ese (`body[data-dia=foco]` esconde fecha, barras y pestañas). Al guardar sigue el que haces a la vez o regresa la rutina. Abrir otro ya no lo junta con el anterior.
+- **A la vez / Agregar / Cambiar** usan la misma lista (`DIA.modo`: junto, agregar, cambio) con filtros por parte del cuerpo y equipo.
+- **Nada fijo**: todo se cambia, mueve o quita, antes y después de empezar. «Siempre» y «No volver a ponerlo» viven en `gym_local.cambios` (solo sin hoja; con hoja se usa el bloque A/B de siempre). Rehacer la configuración inicial los borra.
+- **Ejercicio nuevo** (`nuevo.js`): hasta 3 fotos + IA, o a mano. Sin hoja va directo a Gemini con la clave del usuario (`gym_ia_key`, solo en el celular, fuera del respaldo) y se guarda en `gym_local.propios`; con hoja usa `maquinaIA` y `nuevoEjercicio` del script 9.2 tal como está (las fotos van juntas en una).
+- **Registrar de un toque** (`diaHecho`) y **todo de una vez** (`diaTodo`): queda lo planeado o lo que corrijas.
+- Pendiente: probar la IA con una clave de verdad y fotos del gym (aquí está simulada). `DATA.ia` sigue apagado sin hoja: la IA de comida, audio y resumen todavía pide el script.
+
+## v12.2 (19/12, copia aparte): Ajustes › Mi configuración inicial
+
+- Enseña todas las respuestas de la bienvenida. Se cambia una (`abrirInicio(true, [preguntas])`) o se contesta todo otra vez; el plan nuevo se ve antes de aceptarlo.
+- Arriba ya no dice «GYM» y el nombre: solo la fecha (y el peso del día fuera de Entrenar).
+- Al rehacer se parte del plan actual y del último peso. Si te sales a medias no cambia nada. El historial y la rutina ya empezada de hoy se quedan.
+
 ## v12.1 (19/12, copia aparte; sin publicar): el día empieza con «¿Qué vamos a entrenar hoy?»
 
 - **Flujo** (`hoy.js/.css`, dentro de Entrenar): tipo → músculos, rutina sugerida o una pasada → rutina con calentamiento, tiempos y hora de término → entrenar en pestañas (hasta 3 a la vez).

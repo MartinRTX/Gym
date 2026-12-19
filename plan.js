@@ -123,6 +123,17 @@
     L('Extensión de espalda en banco', 'lumbar', 'Core', 'Corporal', 'cp', z(['Lumbar'], ['Glúteo']), { sinAnim: true }),
     L('Superman', 'lumbar', 'Core', 'Corporal', 'cpm', z(['Lumbar']), { sinAnim: true })
   ];
+  /* ----- Ejercicios que agregas tú (a mano o con la foto de la máquina) ----- */
+  // Como se dice en el gym → [zona del cuerpo, tipo, músculo]
+  const MUSCULOS = { 'Pecho': ['Pecho medio', 'empuje', 'Pecho'], 'Pecho superior': ['Pecho superior', 'inclinado', 'Pecho'], 'Hombros': ['Deltoide frontal', 'hombro', 'Hombro'], 'Hombro de lado': ['Deltoide lateral', 'lateral', 'Hombro'],
+    'Hombro de atrás': ['Deltoide posterior', 'posterior', 'Hombro'], 'Tríceps': ['Tríceps', 'triceps', 'Tríceps'], 'Espalda ancha': ['Dorsal', 'jalon', 'Espalda'], 'Espalda media': ['Espalda media', 'remo', 'Espalda'],
+    'Trapecio': ['Trapecio', 'trapecio', 'Espalda'], 'Bíceps': ['Bíceps', 'biceps', 'Bíceps'], 'Antebrazo': ['Antebrazo', 'antebrazo', 'Bíceps'], 'Cuádriceps': ['Cuádriceps', 'cuadriceps', 'Cuádriceps'],
+    'Femoral': ['Isquiosurales', 'femoral', 'Femoral y glúteo'], 'Glúteos': ['Glúteo', 'gluteo', 'Femoral y glúteo'], 'Pantorrilla': ['Pantorrilla', 'pantorrilla', 'Pantorrilla'], 'Aductores': ['Aductores', 'aductor', 'Aductores'],
+    'Abductores': ['Glúteo medio', 'abductor', 'Femoral y glúteo'], 'Abdomen': ['Abdomen', 'core', 'Core'], 'Oblicuos': ['Oblicuos', 'oblicuo', 'Core'], 'Espalda baja': ['Lumbar', 'lumbar', 'Core'] };
+  // o = { nombre, musculo: clave de MUSCULOS, modalidad, seg: se mide en segundos, apoyo: [zonas que ayudan], como: técnica }
+  const propio = o => { const m = MUSCULOS[o.musculo] || MUSCULOS.Pecho;
+    return E(o.nombre, m[1], m[2], o.modalidad, 'cpm', z([m[0]], (o.apoyo || []).filter(x => x !== m[0]).slice(0, 4)), { lib: true, propio: true, sinAnim: true, seg: !!o.seg, tecnica: o.como || '' }); };
+
   // De qué día es cada ejercicio (los mismos grupos que usa la hoja)
   const DIA = { empuje: 'Push', inclinado: 'Push', aperturas: 'Push', hombro: 'Push', lateral: 'Push', triceps: 'Push', jalon: 'Pull', remo: 'Pull', posterior: 'Pull', biceps: 'Pull', trapecio: 'Pull', antebrazo: 'Pull',
     core: 'Core', oblicuo: 'Core', lumbar: 'Core' };
@@ -226,7 +237,7 @@
     return [cardio].concat(van.map(k => M[k])).filter(c => !c.ev.some(x => (p.molestias || []).includes(x))).map(c => ({ id: c.id, t: c.t, d: c.d, min: c.min }));
   }
 
-  const PLAN = { sugerida: sugerida, calentamiento: calentamiento, diaDe: diaDe, GRASA: GRASA, CATALOGO: CATALOGO, GRUPOS: GRUPOS, imc: imc, pesoMinimo: pesoMinimo, pesoSugerido: pesoSugerido, metas: metas, dosis: dosis, rutina: rutina, alternativas: alternativas };
+  const PLAN = { MUSCULOS: MUSCULOS, propio: propio, sugerida: sugerida, calentamiento: calentamiento, diaDe: diaDe, GRASA: GRASA, CATALOGO: CATALOGO, GRUPOS: GRUPOS, imc: imc, pesoMinimo: pesoMinimo, pesoSugerido: pesoSugerido, metas: metas, dosis: dosis, rutina: rutina, alternativas: alternativas };
   if (typeof module !== 'undefined' && module.exports) module.exports = PLAN;
   else raiz.PLAN = PLAN;
 })(this);

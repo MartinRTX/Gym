@@ -93,6 +93,7 @@ function menuEjercicio(k) {
   h += item('⇄', 'Cambiar ejercicio', (variantesDe(base).length ? 'Otro equipo, ' : '') + 'máquina ocupada o molestia' + (parOn() ? ' (para los dos o solo uno)' : ''), on('elegirCambio', base));
   if (originalDe(base)) h += item('↩', 'Volver a ' + exDe(originalDe(base)).ejercicio.split(' (')[0], 'Solo hoy lo cambiaste por este', on('volverOriginal', base));
   if (parejaDisponible()) { const a = asignadoDe(base); h += item('👥', 'Quién lo hace: ' + (a ? 'solo ' + a : 'los dos'), 'En pareja, al otro se le marca «no lo hace hoy» de entrada', on('menuAsignado', base)); }
+  if (ex.propio && !st.sets.some(s => s.ok)) h += item('✕', 'Quitar de mis ejercicios', 'Lo agregaste tú. Lo que ya hiciste con él se queda guardado', on('quitarPropio', k));
   if (esExtra(baseDe(k)) && !state[baseDe(k)].sets.some(s => s.ok)) h += item('✕', 'Quitar de hoy', 'Lo añadiste desde el mapa de músculos', on('quitarDeHoy', baseDe(k)));
   $('sheet').innerHTML = h + '</div>';
   abrirModal();
@@ -172,7 +173,7 @@ function cuerpoEjercicio(ex, st) {
   else if (ex.hint && /al fallo/.test(ex.hint)) h += html`<div class="tip">${ex.hint}</div>`;
   else if (ex.sugerido && (pesoAnt === null || ex.sugerido.w > pesoAnt)) h += html`<div class="sug">Sugerido hoy: ${ex.sugerido.w} ${ex.unit} × ${ex.sugerido.r} (RPE 8)` +
     html`<button class="btn" ${on('usarSugerido', ex.name)}>Usar</button></div>`;
-  else if (!trabAnt.length) h += html`<div class="tip">Elige un peso que te deje ${ex.min}–${ex.max} reps y que te queden 1 o 2 por hacer</div>`;
+  else if (!trabAnt.length) h += ex.sinPeso ? html`<div class="tip">Llega a ${ex.min}–${ex.max} ${ex.min >= 20 ? 'segundos' : 'reps'} con buena técnica</div>` : html`<div class="tip">Elige un peso que te deje ${ex.min}–${ex.max} reps y que te queden 1 o 2 por hacer</div>`;
   else if (!/Semana de carrera/.test(ex.hint || '')) h += html`<div class="tip">Meta de hoy: mismo peso y 1 rep más en alguna serie (la última vez: ${trabAnt.map(a => a.r).join(', ')})</div>`;
   else h += html`<div class="tip">${ex.hint}</div>`;
   if (st.editAjuste) h += html`<div class="ajuste-ed"><input id="aj-${ex.name}" maxlength="120" placeholder="Ej. banco a 30°, asiento en 4, agarre neutro" value="${BORR['aj-' + ex.name] !== undefined ? BORR['aj-' + ex.name] : (ex.ajuste || '')}" ${ev('input', 'borrador', 'aj-' + ex.name, VALOR)}>` +
@@ -444,6 +445,7 @@ function agregarCalentamiento(name, silencioso) {
 // Dentro de cada grupo, los que ya has hecho van primero porque traen tu peso.
 let CAMBIO = { de: null, quien: 'ambos' };
 function elegirCambio(name, todos) {
+  if (flujoDia() && !FECHA && !parOn() && rutinaHoy() && rutinaHoy().ej.includes(name)) { cerrarModal(); return diaCambio(name); }
   if (CAMBIO.de !== name) CAMBIO = { de: name, quien: 'ambos' };
   const ex = exDe(name);
   const libres = DATA.exercises.filter(e => e.name !== name && !state[e.name].done && !cardDone(e.name));
@@ -550,6 +552,7 @@ function volverOriginal(a) {
 
 /* ----- Superserie: dos ejercicios alternados; el descanso se sugiere al terminar el par ----- */
 function elegirSuper(name) {
+  if (flujoDia() && !FECHA && rutinaHoy()) { cerrarModal(); return diaOtro(); }
   const ex = exDe(name);
   const opciones = DATA.exercises.filter(e => e.group === ex.group && e.name !== name && !state[e.name].done);
   $('sheet').innerHTML = html`<div class="t2">Alternar con…</div><div class="muted" style="margin:4px 0 8px">Haces una serie de cada uno, alternando. El descanso se sugiere al terminar el par.</div>` +

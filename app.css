@@ -318,7 +318,9 @@ body[data-rut=Trote] { --rut: var(--red); --rut-g: var(--g-red); --rut-weak: var
 
 /* Encabezado */
 .top { margin-top: 8px; }
-/* GYM MB: "MB" toma el color de la sección (Entrenar rojo, Comida ámbar, Progreso cian-verde, Músculos verde, Reloj cian) */
+/* Arriba: la fecha (v12.2; antes «GYM» y tu nombre) */
+.top { gap: 10px; margin-bottom: 12px; min-height: 44px; } .top > .row { flex: none; }
+.fecha { min-width: 0; text-wrap: balance; } .fecha b { display: block; font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; } .fecha span { font-size: 13.5px; color: var(--muted); margin-right: 8px; } .fecha .pesohdr { margin-left: 0; }
 .brand { font-size: 25px; font-weight: 900; letter-spacing: -.01em; }
 .brand span { color: var(--pri); }
 .sync { font-weight: 700; padding: 5px 11px; }
@@ -495,7 +497,7 @@ select { border-width: 1px; border-radius: 14px; }
   padding: calc(14px + var(--sat)) 16px calc(28px + var(--sab)); animation: entraLado .22s ease-out; }
 @keyframes entraLado { from { transform: translateY(16px); opacity: 0; } }
 .ajhead { margin-bottom: 14px; } .ajhead .t2 { font-size: 26px; }
-.cerrar { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--card2); color: var(--muted); font-size: 15px; font-weight: 800; }
+.cerrar { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card2); color: var(--muted); font-size: 15px; font-weight: 800; }
 .completa .opt { border-top: 1px solid var(--line); padding: 18px 0; }
 .completa .opt.tarj { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
 .completa .opt.tarj + .opt:not(.tarj) { border-top: 0; margin-top: 6px; }

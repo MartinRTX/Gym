@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra rápido y funcione sin señal.
 // Cuando subas una versión nueva de la app, cambia el número de VERSION.
-const VERSION = 'gym-v12.1';
+const VERSION = 'gym-v12.3';
 // Miniaturas de YouTube, GIF e imágenes de técnica: caché aparte que NO se borra al cambiar de versión
 const MEDIA = 'gym-media';
 const MEDIA_MAX = 150;
@@ -8,7 +8,7 @@ const MEDIA_MAX = 150;
 // (la app lo pide con ?v=N: si el catálogo cambia, sube N y se baja el nuevo)
 const DATOS = 'gym-datos';
 const ARCHIVOS = [
-  './', './index.html', './tema.js', './seguridad.js', './motor.js', './plan.js', './nutricion.js', './comida.js', './comida-buscar.js', './comida-foto.js', './animaciones.js', './bascula.js', './app.js', './entrenar.js', './series.js', './regla.js', './sesion.js', './trote.js', './comida-dia.js', './progreso.js', './maquina.js', './ruta.js', './garmin.js', './figuras.js', './local.js', './bienvenida.js', './hoy.js', './ajustes.js', './inicio.js', './app.css', './bienvenida.css', './hoy.css', './manifest.webmanifest', './fonts/archivo.woff2',
+  './', './index.html', './tema.js', './seguridad.js', './motor.js', './plan.js', './nutricion.js', './comida.js', './comida-buscar.js', './comida-foto.js', './animaciones.js', './bascula.js', './app.js', './entrenar.js', './series.js', './regla.js', './sesion.js', './trote.js', './comida-dia.js', './progreso.js', './maquina.js', './ruta.js', './garmin.js', './figuras.js', './local.js', './bienvenida.js', './hoy.js', './nuevo.js', './ajustes.js', './inicio.js', './app.css', './bienvenida.css', './hoy.css', './manifest.webmanifest', './fonts/archivo.woff2',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'
 ];
 
