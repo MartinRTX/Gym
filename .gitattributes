@@ -1,0 +1,2 @@
+# Saltos de línea LF también en Windows: con CRLF fallan revisar.js y la prueba de Progresion.gs
+* text=auto eol=lf

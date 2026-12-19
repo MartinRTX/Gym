@@ -638,7 +638,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v11.5';
+const VERSION_APP = 'v11.6';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);
@@ -692,11 +692,22 @@ async function actualizar(intento) {
     else { revisarMedallas(); setTimeout(tourSiToca, 700); }
   } catch (e) {
     if (/incompletos/.test(e.message)) registrarError(e.message, 'actualizar');
-    if (!DATA) $('loading').textContent = /Clave/.test(e.message)
-      ? 'La clave no coincide. Vuelve a abrir el link de configuración.'
-      : /Demasiados intentos/.test(e.message) ? MSJ_BLOQUEO.split(' Lo que anotes')[0]
-      : 'Necesitas internet la primera vez que abres la app.';
+    if (!DATA) falloPrimeraVez(e.message);
   }
+}
+// v11.6: si la primera vez no se pudo entrar, siempre hay cómo corregir los datos (antes era un texto sin salida)
+function falloPrimeraVez(msg) {
+  if (/Clave/.test(msg)) return corregirConfig('La clave no coincide. Escríbela otra vez o abre de nuevo tu link de configuración.');
+  $('loading').innerHTML = html`<div>${/Demasiados intentos/.test(msg) ? MSJ_BLOQUEO.split(' Lo que anotes')[0]
+    : 'No pude leer tu hoja. La primera vez necesitas internet; si sí tienes, revisa la URL.'}</div>` +
+    html`<button class="btn ghost" style="margin-top:16px" ${on('corregirConfig')}>Corregir URL o clave</button>`;
+}
+function corregirConfig(msg) {
+  $('cfgError').textContent = msg || '';
+  $('cfgError').classList.toggle('hide', !msg);
+  if (!$('setup').classList.contains('hide')) return;   // ya está abierta: no se borra lo que estés escribiendo
+  $('cfgApi').value = API; $('cfgKey').value = KEY;
+  $('loading').classList.add('hide'); $('setup').classList.remove('hide');
 }
 
 /* ===================== Estado del día ===================== */

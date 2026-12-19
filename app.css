@@ -42,7 +42,7 @@
 .herr button { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--text); padding: 11px 8px; font-weight: 650; font-size: 14.5px; }
 .rec button.mini, .ttort button.mini, .cantfila button.mini { border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 10px;
   width: 36px; height: 36px; font-weight: 800; font-size: 17px; display: inline-grid; place-items: center; padding: 0; flex: none; }
-.rec { display: flex; flex-direction: column; margin-bottom: 6px; max-height: 52vh; overflow-y: auto; }
+.rec.receta { display: flex; flex-direction: column; margin-bottom: 6px; max-height: 52vh; overflow-y: auto; }
 .ri { display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'nm nm' 'm ctl'; align-items: center; gap: 6px 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .ri .nm { grid-area: nm; min-width: 0; display: flex; flex-direction: column; }
 .ri .ctl { grid-area: ctl; display: flex; align-items: center; gap: 6px; }

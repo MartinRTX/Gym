@@ -168,7 +168,7 @@ function pintarTodo() {
   $('brand').innerHTML = html`GYM <span>${DATA.dueno ? 'MB' : (DATA.nombre || '').toUpperCase()}</span>`;
   document.title = 'Gym' + (DATA.nombre ? ' ' + DATA.nombre : '');
   pintarFecha();
-  $('loading').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
+  $('loading').classList.add('hide'); $('setup').classList.add('hide'); $('app').classList.remove('hide'); $('nav').classList.remove('hide');
   pintarTab(); pintarSync();
   programarAvisoProt(); actualizarWidgets();
 }

@@ -384,7 +384,7 @@ function pintarReceta() {
   const rolTxt = { leche: 'tu leche', proteina: 'tu proteína' };
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">${e.n}</div><button class="cerrar" ${on('cerrarReceta')} aria-label="Cerrar">✕</button></div>` +
     html`<div class="muted" style="margin:2px 0 10px">Toca una cantidad para cambiarla. ${e.id === 'licuado' ? 'Vienen cantidades estándar: cuando midas las tuyas, ponlas aquí.' : ''} Lo «genérico» es de tablas; con ⇄ eliges tu producto (o le tomas foto a la etiqueta).</div>` +
-    html`<div class="rec">${t.items.map((it, i) => {
+    html`<div class="rec receta">${t.items.map((it, i) => {
       const al = it.al, m = it.m || {}, u = al ? al.u : 'g';
       // De dónde salen sus macros: "Básico"/"USDA" es genérico; "Tuyo"/"Tu etiqueta"/"Open Food Facts" es tu producto (⇄ lo cambia)
       const generico = al && !/^p:/.test(String(al.id || it.ref)) && al.k > 0;
