@@ -657,6 +657,7 @@ function kpPeso(guardarYa) { PESO_TMP = KP.val === '' ? '' : Number(KP.val); cer
 function iniciarSesion() {
   if (FECHA) return;
   const s = sesion();
+  if (s.ended && s.log && s.log.length) s.antes = { start: s.start };   // lo de antes ya quedó: descartar esta sesión no lo toca
   if (!s.start || s.ended) { s.start = Date.now(); s.ended = false; if (!s.log) s.log = []; guardarSesion(s); }
   pedirPantalla();
 }

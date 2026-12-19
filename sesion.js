@@ -59,6 +59,10 @@ function resumenSesion() {
 function terminarSesion() {
   guardarPendientes(null, true);
   const r = resumenSesion();
+  if (!deEstaSesion().length) {
+    $('sheet').innerHTML = html`<div class="t2">No has anotado nada</div><p class="nv-txt" style="margin-top:6px">Si empezaste sin querer, termina y no cuenta en tu progreso.</p><button class="btn block" ${on('descartarSesion')}>Terminar sin guardar</button><button class="btn ghost block" ${on('cerrarModal')}>Seguir entrenando</button>`;
+    return abrirModal();
+  }
   let h = html`<div class="t2">${r.s.log.length ? '¡Buena sesión!' : 'Sesión sin ejercicios'}</div><div class="muted">${DATA.today}</div>` +
     html`<div class="stats"><div><b class="num">${r.min}</b><span class="muted">minuto${r.min === 1 ? '' : 's'}</span></div>` +
     html`<div><b class="num">${r.s.log.length}</b><span class="muted">ejercicios</span></div>` +
@@ -67,7 +71,7 @@ function terminarSesion() {
   if (r.prs.length) h += html`<div class="card" style="background:var(--acc-weak);border-color:transparent">${r.prs.map(l =>
     html`<div class="row" style="color:var(--acc);font-weight:700;margin:4px 0">${crudo(ICO.trophy)}<span>Récord de ${l.prs.join(' y ')} en ${l.ej}</span></div>`)}</div>`;
   if (r.s.log.length) h += html`<button class="btn ghost block" style="margin-top:4px" ${on('compartirSesion')}>${crudo(ICO.share.replace('class="icon"', 'class="icon" style="vertical-align:-4px;margin-right:6px"'))}Compartir resumen</button>`;
-  h += html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Seguir entrenando</button><button class="btn" ${on('cerrarSesion')}>Terminar</button></div>`;
+  h += html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Seguir entrenando</button><button class="btn" ${on('cerrarSesion')}>Terminar</button></div><button class="link hs-desc" ${on('confirmarDescartar')}>Terminar sin guardar</button>`;
   $('sheet').innerHTML = h; abrirModal();
 }
 function abrirModal(clase) {
@@ -129,6 +133,8 @@ function cerrarLoDeArriba() {
   if (BN && (BN.i || BN.rehacer)) { bnAtras(); return true; }
   if ($('kp').classList.contains('show')) { cerrarTeclado(); return true; }
   if ($('modal').classList.contains('show')) { cerrarModal(); return true; }
+  if (TAB === 'Comida' && COMIDA_DIA && HIST.dia === COMIDA_DIA) { verTab('Progreso'); return true; }
+  if (TAB === 'Progreso' && PTAB === 'Historial' && HIST.dia) { histVolver(); return true; }
   if (TAB !== 'Entrenar') { verTab('Entrenar'); return true; }
   if (flujoDia() && !FECHA) return diaAtras();
   if (BUSCA) { BUSCA = ''; pintarEntrenar(); return true; }
@@ -150,7 +156,11 @@ window.addEventListener('popstate', () => {
 });
 function cerrarSesion() {
   guardarPendientes(null, true);
-  const s = sesion(); s.ended = true; guardarSesion(s);
+  const s = sesion(), ult = s.log.reduce((a, l) => Math.max(a, l.ts || 0), s.start || Date.now());
+  // Si se te olvidó terminar, cuenta hasta 20 minutos después de lo último que anotaste
+  s.min = (s.min || 0) + Math.max(1, Math.round((Math.min(Date.now(), ult + 20 * 60000) - (s.start || Date.now())) / 60000));
+  s.ended = true; delete s.antes; guardarSesion(s);
+  if (s.log.length) histMin(hoy(), s.min);
   const conResumen = DATA.ia && s.log.length && navigator.onLine && !LS.get('gym_debrief_' + hoy(), null);
   if (conResumen) resumenCoach(s); else cerrarModal();
   OPEN = ''; detenerRest(); soltarPantalla(); pintarEntrenar();

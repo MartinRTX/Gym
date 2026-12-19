@@ -42,7 +42,7 @@ function garminFicticio() {
     const { p, errs, ctx } = await abrir(false);
     await p.evaluate(() => verTab('Progreso')); await p.waitForTimeout(300);
     const tabs = await p.$$eval('#vProgreso .seg button', bs => bs.map(x => x.textContent.trim()));
-    ok('Sin reloj conectado: Progreso tiene sus 4 pestañas', JSON.stringify(tabs) === JSON.stringify(['Semana', 'Fuerza', 'Cuerpo', 'Logros']), tabs);
+    ok('Sin reloj conectado: Progreso tiene sus 5 pestañas', JSON.stringify(tabs) === JSON.stringify(['Semana', 'Fuerza', 'Cuerpo', 'Logros', 'Historial']), tabs);
     await p.evaluate(() => abrirAjustes()); await p.waitForTimeout(200);
     ok('Ajustes ofrece conectar el reloj', await p.evaluate(() => /Reloj Garmin[\s\S]*Conectar/.test(document.getElementById('sheet').innerText)));
     ok('Sin errores de página (sin reloj)', !errs.length, errs);
@@ -52,7 +52,7 @@ function garminFicticio() {
   {
     const { p, errs, ctx } = await abrir(true);
     const prog = await p.evaluate(() => { verTab('Progreso'); return [...document.querySelectorAll('#vProgreso .seg button')].map(x => x.textContent.trim()); });
-    ok('Progreso se queda con sus 4 pestañas', prog.length === 4, prog);
+    ok('Progreso se queda con sus 5 pestañas', prog.length === 5, prog);
     ok('Con reloj: la pestaña Reloj va a la derecha de la barra', await p.evaluate(() => { const b = [...document.querySelectorAll('#nav button')].filter(x => getComputedStyle(x).display !== 'none');
       return b.length === 5 && b.sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left)[4].id === 'nReloj'; }));
     await p.evaluate(() => verTab('Reloj')); await p.waitForTimeout(800);

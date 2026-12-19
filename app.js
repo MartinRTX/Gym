@@ -65,7 +65,9 @@ const ALMACEN = {
 // Lo de cada día (sesión, comida, peso, borradores…) lleva la fecha en la clave; lo de hace semanas ya está en tu hoja
 function limpiarDiasViejos(dias) {
   const corte = sumarDias(hoy(), -dias);
-  LS.claves().forEach(k => { const m = /^gym_.+_(\d{4}-\d{2}-\d{2})(_.*)?$/.exec(k); if (m && m[1] < corte) LS.del(k); });
+  // Sin hoja, el detalle de tus comidas no está en ningún otro lado: se queda un año para tu historial
+  const ano = sumarDias(hoy(), -370);
+  LS.claves().forEach(k => { const m = /^gym_.+_(\d{4}-\d{2}-\d{2})(_.*)?$/.exec(k); if (m && m[1] < (enLocal() && /^gym_prot(meal)?_/.test(k) ? ano : corte)) LS.del(k); });
 }
 /** Un elemento de la página por su id (para el revisor de tipos, "any": puede ser un input, un select, un svg…) @returns {any} */
 const $ = id => document.getElementById(id);
@@ -649,7 +651,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v12.3';
+const VERSION_APP = 'v12.4';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

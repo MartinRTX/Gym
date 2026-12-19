@@ -11,12 +11,14 @@ function fmt(v, signo) {
 }
 const kpi = (v, l, d, good) => html`<div class="kpi"><div class="v num">${v}</div><div class="l">${l}</div>${d ? html`<div class="d${good ? ' good' : ''}">${d}</div>` : ''}</div>`;
 function pintarProgreso() {
-  const tabs = ['Semana', 'Fuerza', 'Cuerpo'].concat(DATA.local ? [] : ['Logros']);   // los logros los calcula la hoja
+  const tabs = ['Semana', 'Fuerza', 'Cuerpo'].concat(DATA.local ? [] : ['Logros'], ['Historial']);   // los logros los calcula la hoja
   if (!tabs.includes(PTAB)) PTAB = 'Semana';
+  histComidaDia();
   let h = html`<div class="seg s${tabs.length}">${tabs.map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
   if (PTAB === 'Semana') h += progresoSemana();
   else if (PTAB === 'Fuerza') h += tarjetaFuerza() + tarjetaMusculos(DATA.resumen.musculos || []);
   else if (PTAB === 'Logros') h += progresoLogros();
+  else if (PTAB === 'Historial') h = (HIST.dia ? '' : h) + vistaHistorial();
   else h += progresoCuerpo();
   $('vProgreso').innerHTML = h;
   if (PTAB === 'Cuerpo' && DATA.fotos && DATA.fotos.activas) cargarFotos();
