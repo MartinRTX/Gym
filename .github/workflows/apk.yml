@@ -1,5 +1,6 @@
 # Compila el APK de la app Gym en los servidores de GitHub (no necesitas Android Studio).
-# Se corre solo cuando cambias algo en la carpeta apk/ o este archivo, o a mano desde la pestaña Actions.
+# En esta copia solo corre a mano (pestaña Actions): falta una firma propia y cambiar la página que abre el APK
+# (server.url en apk/capacitor.config.json todavía es la de MartinRTX/Gym).
 # Resultado: en "Releases" del repo aparece Gym.apk para instalar desde el celular (solo desde main;
 # en otras ramas queda como artefacto de prueba y no reemplaza el APK que instalas).
 # Siempre se firma con la misma keystore (secretos KEYSTORE_B64 / KEYSTORE_PASS, alias gym): se instala encima.
@@ -7,10 +8,6 @@ name: APK Android
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'apk/**'
-      - '.github/workflows/apk.yml'
 
 permissions:
   contents: write
