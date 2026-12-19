@@ -113,7 +113,7 @@ function pintarComida() {
   const top = todas.slice().sort((a, b) => (cuenta[b.k] || 0) - (cuenta[a.k] || 0)).slice(0, 3).filter(f => cuenta[f.k]);
   const tipico = diaTipicoLista();
   let h = '';
-  if (COMIDA_DIA) h += html`<div class="otro">${crudo(ICO.cal)}<span>Comida del ${diaCorto(COMIDA_DIA)}</span><button class="btn" ${on('comidaDe', null)}>Volver a hoy</button></div>`;
+  if (COMIDA_DIA) h += html`<div class="otro">${crudo(ICO.cal)}<span>Comida del ${diaCorto(COMIDA_DIA)}</span>${HIST.dia === COMIDA_DIA ? html`<button class="btn" ${on('histListo')}>Listo</button>` : html`<button class="btn" ${on('comidaDe', null)}>Volver a hoy</button>`}</div>`;
   else h += tarjetaAyer();
   // Anillo: al tocarlo alterna entre lo registrado y lo que te falta
   const verFalta = RING_FALTA && falta > 0;
@@ -178,6 +178,7 @@ function cambiarProt() {
   sincronizarDia(dia, prot);
   if (dia === hoy()) { programarAvisoProt(); actualizarWidgets(); }
   pintarComida();
+  if (TAB === 'Progreso') histRefrescar();   // se corrigió desde el historial
 }
 function addProt(k) {
   agregarAProt([k], [comidaActual()]); hap('tecla');
@@ -591,6 +592,8 @@ async function dictar(id, alTerminar) {
 function quitarProt(i) {
   asegurarProt();
   const dia = diaComida(), t = etiquetas(dia, prot.length);
+  const antes = prot.slice(), ta = t.slice();
   prot.splice(i, 1); t.splice(i, 1); LS.set('gym_protmeal_' + dia, t);
   cambiarProt();
+  toast('Quitado', '', { txt: 'Deshacer', fn: () => ponerComidas(dia, antes, ta) });
 }

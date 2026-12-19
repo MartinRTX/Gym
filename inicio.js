@@ -37,7 +37,7 @@ function textoComidaIA(v) { (COMIDA_IA = COMIDA_IA || /** @type {any} */ ({})).t
 function buscarTextoIA() { abrirBuscador({ q: COMIDA_IA ? COMIDA_IA.texto : '' }); }
 function alternarItemIA(i) { const x = COMIDA_IA && COMIDA_IA.items[i]; if (x) { x.on = !x.on; pintarComida(); } }
 function descartarComidaIA() { COMIDA_IA = null; pintarComida(); }
-function verPTab(t) { PTAB = t; pintarProgreso(); window.scrollTo(0, 0); }
+function verPTab(t) { PTAB = t; HIST.dia = ''; HIST.mes = ''; pintarProgreso(); window.scrollTo(0, 0); }
 function verLogros() { cerrarModal(); verTab('Progreso'); PTAB = 'Logros'; pintarProgreso(); }
 function elegirGrafica(v) { EJ_GRAF = v; pintarProgreso(); }
 function verMusculo(m) { MUS_SEL = m; pintarProgreso(); }

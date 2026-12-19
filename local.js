@@ -5,7 +5,7 @@
 const enLocal = () => KEY === 'local';
 /** @returns {any} */
 function leerLocal() {
-  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], cambios: {} }, LS.get('gym_local', null) || {});
+  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], cambios: {}, sesiones: {} }, LS.get('gym_local', null) || {});
 }
 function guardarLocal(b) { if (!LS.set('gym_local', b)) throw new Error('Sin espacio en el celular'); }
 
@@ -20,6 +20,10 @@ const ACCION_LOCAL = {
   undoById: (b, id) => { b.series = b.series.filter(x => x.uid !== id); },
   savePeso: (b, v, dia) => { b.pesos[dia] = Number(v); },
   saveCintura: (b, v, dia) => { b.cinturas[dia] = Number(v); },
+  borrarPeso: (b, dia) => { delete b.pesos[dia]; },
+  borrarCintura: (b, dia) => { delete b.cinturas[dia]; },
+  saveSesion: (b, dia, x) => { b.sesiones[dia] = x; },   // cuánto duró el entrenamiento de ese día
+  borrarSesion: (b, dia) => { delete b.sesiones[dia]; },
   saveProteina: (b, g, detalle, dia) => { b.prot[dia] = { g: g, detalle: detalle }; },
   saveTrote: (b, t) => { b.trotes = b.trotes.filter(x => x.uid !== t.uid).concat([t]); },
   undoTrote: (b, id) => { b.trotes = b.trotes.filter(x => x.uid !== id); },

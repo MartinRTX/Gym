@@ -53,6 +53,14 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.4 (19/12, copia aparte): terminar sin guardar e historial
+
+- **Terminar sin guardar** (`descartarSesion`, en historial.js): borra lo de esa sesión (guardado y a medias) y deja la rutina sin empezar. Si ya habías terminado otra ese día, esa se queda (`sesion().antes`).
+- **Progreso › Historial** (`historial.js`): calendario y lista por día. Cada día se abre para corregir, agregar, borrar o cambiar de fecha entrenamientos, comidas, trotes y peso. Todo lo borrado trae «Deshacer».
+- Sin hoja sale todo (`gym_local`); con hoja, solo lo que anotó ese celular (`gym_ses_`, 60 días) y se corrige con `undoById` + `saveExercise`, que el script ya conoce. Con hoja no se puede borrar un peso, solo corregirlo.
+- La comida de otro día usa las pantallas de siempre: `COMIDA_DIA` es el día abierto en el historial.
+- Sin hoja, el detalle de las comidas ahora dura un año (antes se borraba a los 60 días). La duración del entrenamiento queda en `gym_local.sesiones`.
+
 ## v12.3 (19/12, copia aparte): rutina completa, ejercicio en foco, ejercicios propios e IA
 
 - **Entrenando** (`hoy.js`): `ver=''` es la rutina completa; con un nombre (o `'cal'`) solo se ve ese (`body[data-dia=foco]` esconde fecha, barras y pestañas). Al guardar sigue el que haces a la vez o regresa la rutina. Abrir otro ya no lo junta con el anterior.
