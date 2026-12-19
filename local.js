@@ -1,0 +1,141 @@
+// Tu plan sin hoja de Google: todo vive en este celular (gym_local) y contesta lo mismo que contestaría el script.
+// apiPost (app.js) manda aquí lo que va con la clave 'local'; el resto de la app no nota la diferencia.
+// (Parte de la app: se carga después de figuras.js; ver el orden en index.html)
+
+const enLocal = () => KEY === 'local';
+/** @returns {any} */
+function leerLocal() {
+  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {} }, LS.get('gym_local', null) || {});
+}
+function guardarLocal(b) { if (!LS.set('gym_local', b)) throw new Error('Sin espacio en el celular'); }
+
+const TIPO_NOM = { empuje: 'Press de pecho', inclinado: 'Press inclinado', aperturas: 'Aperturas', hombro: 'Press de hombro', lateral: 'Elevaciones laterales', posterior: 'Hombro posterior',
+  jalon: 'Jalón o dominada', remo: 'Remo', sentadilla: 'Sentadilla o prensa', bisagra: 'Peso muerto rumano', gluteo: 'Hip thrust', unilateral: 'Zancada', cuadriceps: 'Extensión de cuádriceps',
+  femoral: 'Curl femoral', pantorrilla: 'Pantorrilla', biceps: 'Curl de bíceps', triceps: 'Extensión de tríceps', core: 'Abdomen',
+  trapecio: 'Encogimientos', antebrazo: 'Antebrazo', aductor: 'Aductores', abductor: 'Abductores', oblicuo: 'Oblicuos', lumbar: 'Espalda baja' };
+
+// Lo que cambia con cada acción de la cola (las mismas que entiende el script)
+const ACCION_LOCAL = {
+  saveExercise: (b, a) => { b.series = b.series.filter(x => x.uid !== a.uid).concat([{ uid: a.uid, name: a.name, day: a.day, ts: a.ts, unit: a.unit, sets: a.sets, rpe: a.rpe, notas: a.notas }]); },
+  undoById: (b, id) => { b.series = b.series.filter(x => x.uid !== id); },
+  savePeso: (b, v, dia) => { b.pesos[dia] = Number(v); },
+  saveCintura: (b, v, dia) => { b.cinturas[dia] = Number(v); },
+  saveProteina: (b, g, detalle, dia) => { b.prot[dia] = { g: g, detalle: detalle }; },
+  saveTrote: (b, t) => { b.trotes = b.trotes.filter(x => x.uid !== t.uid).concat([t]); },
+  undoTrote: (b, id) => { b.trotes = b.trotes.filter(x => x.uid !== id); },
+  saveConfig: (b, c) => { Object.assign(b.cfg, c); },
+  savePaso: (b, name, p) => { b.pasos[name] = p; },
+  saveAjuste: (b, name, v) => { b.ajustes[name] = v; },
+  cambiarVariante: (b, de, a, bDe, bA) => { b.bloques[de] = bDe; b.bloques[a] = bA; }
+};
+async function apiLocal(accion, args) {
+  if (accion === 'data') return datosLocales();
+  if (accion !== 'batch') return [];
+  const b = leerLocal();
+  args[0].forEach(op => { if (ACCION_LOCAL[op.action]) ACCION_LOCAL[op.action].apply(null, [b].concat(op.args)); });
+  guardarLocal(b);
+  return args[0].map(op => ({ id: op.id, ok: true }));
+}
+
+const lunesLocal = k => sumarDias(k, -((new Date(k + 'T12:00:00').getDay() + 6) % 7));
+const promedioDe = l => l.length ? Math.round(l.reduce((a, x) => a + x, 0) / l.length * 100) / 100 : null;
+const porDia = (x, y) => x.day < y.day ? -1 : x.day > y.day ? 1 : x.ts - y.ts;
+const ejercicioDe = name => name.slice(name.indexOf(': ') + 2);
+const ultimoPesoLocal = b => { const k = Object.keys(b.pesos).sort().pop(); return k ? b.pesos[k] : b.perfil ? b.perfil.peso : null; };
+
+// Un ejercicio de tu rutina con la forma que espera la app y su historial (suma aunque lo hagas en dos sesiones distintas)
+function ejercicioLocal(b, grupo, e, dosis, enPlan) {
+  const name = grupo + ': ' + e.ejercicio, mias = b.series.filter(x => ejercicioDe(x.name) === e.ejercicio).sort(porDia);
+  const deHoy = mias.filter(x => x.day === hoy() && x.name === name).pop(), antes = mias.filter(x => x.day !== hoy()), ult = antes[antes.length - 1];
+  const unit = ult ? ult.unit : 'kg', paso = b.pasos[name] || (unit === 'lb' ? (e.step <= 2.5 ? 2.5 : 10) : e.step), rango = dosis.min + '–' + dosis.max;
+  /** @type {any} */
+  const ex = { group: grupo, bloque: b.bloques[name] !== undefined ? b.bloques[name] : enPlan ? 'A' : '', name: name, ejercicio: e.ejercicio, howTo: e.howTo, min: dosis.min, max: dosis.max,
+    step: paso, paso: paso, pasoFijo: !!b.pasos[name], pasoInferido: false, caida: null, zonas: e.zonas, asignado: '', inc: e.sinPeso ? 0 : e.asistida ? -paso : paso, unit: unit,
+    sets: Array.from({ length: dosis.series }, () => ({ w: e.sinPeso ? 0 : '', r: dosis.min, t: 'T' })), rirUlt: null, prog: null, up: false,
+    hint: e.seg ? 'Anota los segundos que aguantes con el cuerpo recto.' : e.sinPeso ? 'Llega a donde puedas hacer 2 más con buena técnica.'
+      : e.asistida ? 'Primera vez: pon la asistencia que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.'
+      : 'Primera vez: empieza ligero y quédate con el peso que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.',
+    anterior: ult ? ult.sets.map(s => ({ w: s.w, r: s.r, t: s.t, rpe: s.rpe || null })) : [], lastWhen: ult ? ddmm(ult.day) : '', sinPeso: !!e.sinPeso, musculo: e.musculo, sec: '', barra: e.barra || 0, mult: e.mult || 1,
+    sugerido: null, done: !!deHoy, uid: deHoy ? deHoy.uid : '', hoySets: deHoy ? deHoy.sets : [], ajuste: b.ajustes[name] || '', patron: '', modalidad: e.modalidad, descanso: dosis.descanso, ev: e.ev, sinAnim: !!e.sinAnim, variante: TIPO_NOM[e.tipo], hist: [], repsEn: {} };
+  const corp = (ultimoPesoLocal(b) || 72) * 2.2046;
+  if (!e.sinPeso) antes.forEach(x => {
+    let e1 = 0;
+    x.sets.filter(s => s.t !== 'C' && s.r > 0).forEach(s => {
+      const L = e.asistida ? corp - s.w * (x.unit === 'kg' ? 2.2046 : 1) : cargaReal(ex, s.w, x.unit), k = String(Math.round(L * 2) / 2);
+      e1 = Math.max(e1, L * (1 + s.r / 30)); ex.repsEn[k] = Math.max(ex.repsEn[k] || 0, s.r); ex.bestCarga = Math.max(ex.bestCarga || 0, L);
+    });
+    e1 = Math.round(e1 * 10) / 10;
+    if (e1 > 0) { ex.hist.push({ d: ddmm(x.day), e1: e1, k: x.day }); ex.best = Math.max(ex.best || 0, e1); ex.ultE1 = e1; }
+  });
+  return ex;
+}
+// Récords de las últimas 3 semanas: cuando la fuerza estimada pasó a la mejor anterior
+function recordsLocales(lista, series) {
+  const r = [], vistos = {};
+  lista.forEach(e => {
+    if (vistos[e.ejercicio] || e.inc < 0) return;
+    vistos[e.ejercicio] = true;
+    let mejor = 0;
+    e.hist.forEach(x => {
+      if (mejor && x.e1 > mejor + 0.05 && difDias(x.k, hoy()) <= 21) {
+        const s = series.filter(y => y.day === x.k && ejercicioDe(y.name) === e.ejercicio).pop(), t = s.sets.filter(q => q.t !== 'C').sort((c, d) => d.w - c.w || d.r - c.r)[0];
+        r.push({ ej: e.ejercicio, k: x.k, w: t.w, r: t.r, unit: s.unit, pct: Math.round((x.e1 / mejor - 1) * 1000) / 10, tipo: 'fuerza' });
+      }
+      mejor = Math.max(mejor, x.e1);
+    });
+  });
+  return r.sort((x, y) => x.k < y.k ? 1 : -1).slice(0, 5);
+}
+function trotesLocales(b, lunes) {
+  const tr = b.trotes.map(t => { const k = claveDia(new Date(t.ts)); return Object.assign({}, t, { k: k, d: ddmm(k), min: Number(t.min) || 0 }); }).sort((x, y) => y.ts - x.ts);
+  const suma = l => Math.round(l.reduce((a, t) => a + Number(t.km), 0) * 100) / 100, ult7 = tr.filter(t => difDias(t.k, hoy()) < 7);
+  const ritmos = tr.filter(t => t.min > 0 && t.km >= 1).map(t => ({ ritmo: t.min / t.km, km: t.km, d: t.d })).sort((x, y) => x.ritmo - y.ritmo);
+  return { km7: suma(ult7), ultimos: tr.slice(0, 10), ult7: ult7, mejorRitmo: ritmos[0] || null, masLarga: tr.slice().sort((x, y) => y.km - x.km)[0] || null,
+    semanas: [7, 6, 5, 4, 3, 2, 1, 0].map(n => sumarDias(lunes, -7 * n)).map(l => ({ d: ddmm(l), km: suma(tr.filter(t => t.k >= l && t.k < sumarDias(l, 7))) })) };
+}
+// Todo lo que la app espera de la hoja (la forma de getData del script), armado con tu plan y lo que has anotado
+function datosLocales() {
+  const b = leerLocal(), p = b.perfil, h = hoy(), lunes = lunesLocal(h), m = PLAN.metas(p), sesiones = PLAN.rutina(p).sesiones, lista = [];
+  // Todo el catálogo, en sus días (Push, Pull, Legs y Core); los de tu plan traen las series y repeticiones del plan
+  const delPlan = {}; sesiones.forEach(s => s.ejercicios.forEach(x => { if (!delPlan[x.ejercicio]) delPlan[x.ejercicio] = x; }));
+  const nombreDe = e => { const c = PLAN.CATALOGO.find(x => x.ejercicio === e); return (c ? PLAN.diaDe(c) : 'Push') + ': ' + e; };
+  PLAN.CATALOGO.forEach(e => lista.push(ejercicioLocal(b, PLAN.diaDe(e), e, delPlan[e.ejercicio] || PLAN.dosis(p, e, 2, false), !!delPlan[e.ejercicio])));
+  const grupos = ['Push', 'Pull', 'Legs', 'Core'], grupoDe = x => nombreDe(ejercicioDe(x.name)).split(': ')[0], series = b.series.slice().sort(porDia);
+  const ultG = series[series.length - 1], diasGym = [...new Set(series.map(x => x.day))];
+  // Lo que toca hoy en tu plan (o lo siguiente, si hoy descansas) y lo que hiciste otros días, para repetirlo
+  const semana = PLAN.rutina(p).semana, hoyD = new Date(h + 'T12:00:00').getDay(), toca = semana.find(x => x.dia === hoyD), sigue = toca || semana.slice().sort((x, y) => (x.dia - hoyD + 7) % 7 - (y.dia - hoyD + 7) % 7)[0];
+  const rutinas = sesiones.map(s => ({ nombre: s.nombre, ej: s.ejercicios.map(x => nombreDe(x.ejercicio)) })), laDeHoy = rutinas.find(x => x.nombre === sigue.sesion);
+  const pasadas = diasGym.filter(k => k !== h).reverse().slice(0, 30).map(k => ({ k: k, ej: [...new Set(series.filter(x => x.day === k).map(x => nombreDe(ejercicioDe(x.name))))] }));
+  const sug = laDeHoy.ej[0].split(': ')[0];
+  // Racha: semanas seguidas cumplidas (la de ahora suma cuando llegas)
+  const metaD = p.dias.length, enSemana = l => diasGym.filter(k => k >= l && k < sumarDias(l, 7)).length, cumple = l => enSemana(l) >= Math.min(3, metaD);
+  let racha = cumple(lunes) ? 1 : 0;
+  for (let l = sumarDias(lunes, -7); cumple(l); l = sumarDias(l, -7)) racha++;
+  const diasPeso = Object.keys(b.pesos).sort(), entre = (a, z) => diasPeso.filter(k => k > sumarDias(h, -a) && k <= sumarDias(h, -z)).map(k => b.pesos[k]);
+  const prom7 = promedioDe(entre(7, 0)), promAnt = promedioDe(entre(14, 7));
+  const cints = Object.keys(b.cinturas).sort(), cintU = cints.length ? b.cinturas[cints[cints.length - 1]] : null, dato = (o, k) => o[k] === undefined ? null : o[k];
+  const zonas = {};
+  series.filter(x => difDias(x.day, h) < 7).forEach(x => {
+    const n = x.sets.filter(s => s.t !== 'C' && s.r > 0).length, e = PLAN.CATALOGO.find(y => y.ejercicio === ejercicioDe(x.name));
+    (e ? e.zonas : []).forEach(q => { zonas[q.z] = (zonas[q.z] || 0) + n * q.w; });
+  });
+  const ayer = sumarDias(h, -1), prot7 = Object.keys(b.prot).filter(k => k < h && difDias(k, h) <= 7).map(k => b.prot[k].g).filter(Boolean), trotes = trotesLocales(b, lunes), finMes = sumarDias(b.inicio || h, 27);
+  return {
+    local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.2', ia: false,
+    planHoy: { nombre: laDeHoy.nombre, ej: laDeHoy.ej, hoy: !!toca, dia: sigue.dia }, pasadas: pasadas, perfilPlan: p,
+    chips: grupos, grupos: grupos, sugGrupo: sug, ultimoGrupo: ultG ? grupoDe(ultG) : '', ultimoGrupoFecha: ultG ? ultG.day : '', bloquePara: grupos.reduce((a, g) => { a[g] = 'A'; return a; }, {}),
+    exercises: lista, metaDias: metaD, dias: b.cfg.dias || p.dias, descargaCarrera: false, carrera: b.cfg.carrera || null, plan: null, logros: null, fotos: null, pareja: [], memoria: [],
+    mes: b.inicio && h <= finMes ? { van: diasGym.filter(k => k >= b.inicio).length, meta: m.mes.meta, fin: finMes } : null,
+    pesoHoy: dato(b.pesos, h), ultimoPeso: ultimoPesoLocal(b), promedio7: prom7, n7: entre(7, 0).length,
+    protHoy: b.prot[h] || { g: 0, detalle: '' }, protAyer: b.prot[ayer] ? Object.assign({ k: ayer }, b.prot[ayer]) : null, metaProteina: b.cfg.metaProteina || m.p, foco: b.cfg.foco || 'balanceado',
+    comidas: b.cfg.comidas || [], diaTipico: b.cfg.diaTipico || null, nutricion: b.cfg.nutricion || null,
+    cuerpo: { base: cints.length ? b.cinturas[cints[0]] : null, actual: cintU, meta: b.cfg.metaCintura || null,
+      serie: [...new Set(diasPeso.concat(cints))].sort().map(k => ({ d: ddmm(k), peso: dato(b.pesos, k), cint: dato(b.cinturas, k) })) },
+    trotes: trotes,
+    resumen: { promedio7: prom7, cambioSemana: prom7 !== null && promAnt !== null ? Math.round((prom7 - promAnt) * 100) / 100 : null,
+      cintura: cintU, cambioCintura: cints.length > 1 ? Math.round((cintU - b.cinturas[cints[0]]) * 10) / 10 : null,
+      gymDias7: diasGym.filter(k => difDias(k, h) < 7).length, protProm7: prot7.length ? Math.round(promedioDe(prot7)) : null,
+      serie30: diasPeso.filter(k => difDias(k, h) <= 30).map(k => ({ d: ddmm(k), v: b.pesos[k] })), musculos: [], zonas7: zonas, zonasDias: [], records: recordsLocales(lista, series),
+      semana: [0, 1, 2, 3, 4, 5, 6].map(i => diasGym.includes(sumarDias(lunes, i))), diasSemana: enSemana(lunes), racha: racha, km7: trotes.km7, descarga: null, subir: [], sheetUrl: '' }
+  };
+}

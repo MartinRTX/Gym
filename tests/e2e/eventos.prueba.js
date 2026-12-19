@@ -87,7 +87,7 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
   await p.locator('.seg button', { hasText: 'Fuerza' }).click(); await p.waitForTimeout(150);
   ok('Progreso: las pestañas cambian', await p.evaluate(() => PTAB === 'Fuerza'));
   await p.evaluate(() => abrirAjustes()); await p.waitForTimeout(150);
-  await p.locator('#sheet .pills button').nth(2).click(); await p.waitForTimeout(150);
+  await p.locator('#sheet [data-click=elegirDescanso]').nth(2).click(); await p.waitForTimeout(150);
   ok('Ajustes: elegir el descanso', await p.evaluate(() => ajuste('descanso', 90) === DESCANSOS[2]));
   // Fondo oscuro: tocar dentro de la hoja no cierra; tocar fuera, sí
   await p.evaluate(() => { cerrarModal(); elegirMusculo(); }); await p.waitForTimeout(250);

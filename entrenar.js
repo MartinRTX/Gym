@@ -148,6 +148,7 @@ let DIA_PINTADO = null;
 function revisarDia() { if (DATA && DIA_PINTADO && DIA_PINTADO !== hoy()) { pintarTodo(); return true; } return false; }
 function pintarTodo() {
   DIA_PINTADO = hoy();
+  GRUPOS3 = DATA.grupos && DATA.grupos.length ? DATA.grupos : PPL;
   const pend = cola(), w = wip(), viejo = state, dia = diaReg();
   aplicarProgresion(DATA.exercises, DATA.ultimoPeso);
   state = {};
@@ -174,10 +175,12 @@ function pintarTodo() {
 }
 // Lo que te toca hoy: lo que ya empezaste hoy; si los datos son de otro día, el siguiente de la rotación
 function grupoDeHoy() {
+  const rd = flujoDia() ? rutinaHoy() : null;   // lo que elegiste en «¿Qué vamos a entrenar hoy?»
+  if (rd && GRUPOS3.concat(['Core']).includes(rd.tipo)) return rd.tipo;
   const yaHoy = sesion().log.map(l => l.name.split(':')[0]).filter(g => GRUPOS3.includes(g)).pop();
   if (yaHoy) return yaHoy;
   if (DATA.todayKey === hoy() || !GRUPOS3.includes(DATA.ultimoGrupo)) return DATA.sugGrupo;
-  return DATA.ultimoGrupoFecha === hoy() ? DATA.ultimoGrupo : GRUPOS3[(GRUPOS3.indexOf(DATA.ultimoGrupo) + 1) % 3];
+  return DATA.ultimoGrupoFecha === hoy() ? DATA.ultimoGrupo : GRUPOS3[(GRUPOS3.indexOf(DATA.ultimoGrupo) + 1) % GRUPOS3.length];
 }
 // Lo que comiste un día: primero lo guardado en el celular, luego lo que tiene la hoja
 // La lista de comida en pantalla y de qué día es (si la app se quedó abierta de noche, se recarga antes de tocarla)
@@ -210,7 +213,7 @@ function pesoDe(dia) {
 function pintarFecha() {
   const p = pesoDe(hoy());
   const dia = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
-  const toca = (DATA.dias || [1, 2, 3, 4, 5]).includes(new Date().getDay()) ? '' : ', descansas (próximo: ' + DATA.sugGrupo + ')';
+  const toca = (DATA.dias || [1, 2, 3, 4, 5]).includes(new Date().getDay()) ? '' : DATA.planHoy ? ', descanso en tu plan' : ', descansas (próximo: ' + DATA.sugGrupo + ')';
   $('fecha').innerHTML = html`${dia.charAt(0).toUpperCase() + dia.slice(1)}${toca}${fresco() ? '' : ', sin conexión'}${
     p !== null ? html` <button class="link pesohdr" ${on('corregirPesoHoy', p)} aria-label="Corregir peso de hoy">${p} kg</button>` : ''}`;
 }
@@ -393,7 +396,7 @@ function pendientesHoy(activa, conDescarga) {
   if (!activa) add({ et: 'Comida de ayer', val: 'Anotar', html: tarjetaAyer() });
   add({ et: 'Aviso de pasos', val: 'Permiso', ojo: true, html: tarjetaPermisoFondo() });
   if (conDescarga && !activa) add({ et: 'Recuperación', val: 'Descarga', ojo: true, html: tarjetaDescarga() });
-  if (sencillo() && !activa) return hoyTeToca(p, tot, meta);
+  if (sencillo() && !activa && !flujoDia()) return hoyTeToca(p, tot, meta);
   return html`<div class="mosaicos">${PEND.map((t, i) => html`<button class="${t.ojo ? 'ojo' : ''}" ${t.html ? on('abrirPendiente', i) : t.fn}>` +
     html`<span class="et">${t.et}</span><span class="v num">${t.val}</span>` +
     html`${t.pct !== undefined ? html`<i style="--p:${Math.min(100, Math.round(t.pct * 100))}%"></i>` : ''}</button>`).map(crudo)}</div>`;
@@ -427,6 +430,8 @@ function abrirPendiente(i) {
   $('sheet').dataset.pend = '1';
 }
 function pintarEntrenar() {
+  if (flujoDia() && !FECHA) return pintarDia();   // elegir qué entrenar y la rutina del día (hoy.js)
+  delete document.body.dataset.dia;
   const ses = sesion(), activa = sesionActiva();
   document.body.dataset.rut = GRUPO || '';
   let h = '';
@@ -781,7 +786,7 @@ function verFotoMaq(name, borrar) {
 /* ----- Animación del movimiento (animaciones.js): se dibuja sola, sin video ni internet ----- */
 // Lugar para la animación: se monta sola en cuanto aparece en pantalla (ver montarAnimaciones)
 function placaAnimacion(ex, st, grande) {
-  if (!window.ANIM || !ajuste('animaciones', true) || !ex) return '';
+  if (!window.ANIM || !ajuste('animaciones', true) || !ex || ex.sinAnim) return '';   // sinAnim: no hay dibujo de ese movimiento (mejor nada que uno equivocado)
   const sig = st && st.sets ? st.sets.find(x => !x.ok && x.t !== 'C') : null;
   return html`<div class="anim-ej${grande ? ' grande' : ''}" data-ej="${ex.name}" data-reps="${sig && Number(sig.r) > 0 ? Number(sig.r) : 0}"></div>`;
 }

@@ -130,7 +130,7 @@ function panelZona(m, modal) {
     if (rec.n >= 4) h += html`<div class="aviso2">⏳ Ya le diste ${fmtSer(rec.n)} series ${rec.cuando}: si la sientes cargada, mejor en tu próxima sesión (48 h de recuperación).</div>`;
     if (o.pendHoy.length) h += html`<div style="margin:2px 0 8px">Ya está en tu rutina de hoy: ${o.pendHoy.slice(0, 2).map((e, i) => html`${i ? ' ' : ''}<button class="alt" ${on('irAEjercicio', e.name)}>${e.ejercicio.split(' (')[0]} → Ir</button>`)}</div>`;
     // Si el grupo que la trabaja es tu próximo día, se cubre ahí (no hace falta adelantarlo)
-    const rot = ['Push', 'Pull', 'Legs'], gHoy = rot.includes(GRUPO) ? GRUPO : DATA.sugGrupo, prox = rot[(rot.indexOf(gHoy) + 1) % 3];
+    const rot = GRUPOS3, gHoy = rot.includes(GRUPO) ? GRUPO : DATA.sugGrupo, prox = rot[(rot.indexOf(gHoy) + 1) % rot.length];
     if (est < 2 && o.top.length && o.top[0].group === prox && prox !== GRUPO) h += html`<div class="muted" style="font-size:13px;margin-bottom:6px">Tu próximo día es ${prox}: ahí la cubres. Si quieres adelantarla o no vas a ir:</div>`;
     if (o.top.length) {
       const n0 = Math.min(seriesDe(o.top[0]), Math.max(2, Math.ceil(falta / o.peso(o.top[0])) || 3));

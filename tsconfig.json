@@ -18,8 +18,10 @@
   },
   "files": [
     "tipos/globales.d.ts",
+    "tema.js",
     "seguridad.js",
     "motor.js",
+    "plan.js",
     "nutricion.js",
     "comida.js",
     "comida-buscar.js",
@@ -29,6 +31,7 @@
     "app.js",
     "entrenar.js",
     "series.js",
+    "regla.js",
     "sesion.js",
     "trote.js",
     "comida-dia.js",
@@ -36,6 +39,10 @@
     "maquina.js",
     "ruta.js",
     "garmin.js",
+    "figuras.js",
+    "local.js",
+    "bienvenida.js",
+    "hoy.js",
     "ajustes.js",
     "inicio.js"
   ]

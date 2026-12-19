@@ -5,6 +5,7 @@
 declare const MOTOR: typeof import('../motor.js');
 declare const NUT: typeof import('../nutricion.js');
 declare const ANIM: typeof import('../animaciones.js');
+declare const PLAN: typeof import('../plan.js');
 
 // APIs del navegador que Chrome tiene y el revisor aún no conoce (o con prefijo)
 declare const BarcodeDetector: any;

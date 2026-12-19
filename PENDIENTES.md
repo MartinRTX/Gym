@@ -53,6 +53,28 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.1 (19/12, copia aparte; sin publicar): el día empieza con «¿Qué vamos a entrenar hoy?»
+
+- **Flujo** (`hoy.js/.css`, dentro de Entrenar): tipo → músculos, rutina sugerida o una pasada → rutina con calentamiento, tiempos y hora de término → entrenar en pestañas (hasta 3 a la vez).
+  Se prende con el ajuste `flujoDia`: de fábrica solo sin hoja. **Quien usa hoja sigue con la pantalla de siempre** hasta prenderlo en Ajustes. Registrar otro día también usa la de siempre.
+- La rutina del día vive en `gym_rut_<día>`; las series, el peso y el guardado son los de siempre (`state`, `marcar`, `guardar`). Con dos a la vez, el descanso lo lleva la superserie de siempre.
+- **Porcentaje** (`avanceRutina`): se mide contra los ejercicios que sugiere tu objetivo para ese día y tu tiempo (o tu rutina, si es más larga); cada uno cuenta por series. El calentamiento va aparte.
+- **Sugerida y calentamiento** (`PLAN.sugerida`, `PLAN.calentamiento`): respetan equipo, molestias, nivel y minutos. Los ejercicios `lib` del catálogo son para elegir; el plan semanal no los pone.
+- **Regla** (`regla.js`): para toda la app. Cada marca es el salto del equipo. Al recorrerla hacia los números grandes sube. Tocar el número abre las teclas. En iPhone el navegador no deja vibrar.
+- Sin hoja, los grupos ya son Push, Pull, Legs y Core (antes, las sesiones del plan); el historial va por ejercicio y no se pierde.
+- Sin dibujo de movimiento (`sinAnim`): face pull, pájaros, press francés, encogimientos, plancha lateral, extensión de espalda y superman.
+
+## v12.0 (19/12, copia aparte; sin publicar): bienvenida, claro y oscuro, y la app sin hoja
+
+- **Bienvenida** (`bienvenida.js/.css`): 11 preguntas con dibujos y tu plan. Sale cuando no hay URL ni clave; quien ya usa su hoja entra por el enlace de la primera pantalla.
+  Las respuestas quedan en `gym_inicio` (si se cierra, sigue donde iba). Ajustes › Tu plan › Rehacer.
+- **Cálculos** (`plan.js`, puro y con pruebas): calorías, proteína, peso meta, rutina por días, tiempo, equipo, zonas y molestias. Menores de edad y casos médicos: sin recorte de comida ni peso meta.
+- **Dibujos** (`figuras.js`): la figura es el contorno de `ANAT` deformado con tus datos; todo usa los colores del tema.
+- **Sin hoja** (`local.js`): con la clave `local`, `apiPost` contesta desde el celular (`gym_local`) con la misma forma que el script. **Esos datos solo están en ese celular**: el respaldo de Ajustes los incluye, pero todavía no hay forma de restaurarlo.
+  No hay logros, fotos, IA ni pareja sin hoja, y lo anotado no se pasa a la hoja si luego se conecta una.
+- **Tema** (`tema.js`, en el `<head>`): automático, claro u oscuro en `<html data-tema>`. Ya no se usa `prefers-color-scheme` en los estilos; los colores están en `index.html`.
+- Los días de la rotación salen de `GRUPOS3` (de `DATA.grupos` o Push/Pull/Legs). Pendiente: rediseñar Entrenar, Comida, Progreso y Músculos, que solo cambiaron de color.
+
 ## v11.6 (19/12, copia aparte; sin publicar): fallos al anotar y al entrar
 
 - «Guardar ejercicio» sin ninguna ✓ ya no guarda la sugerencia como hecha: pregunta primero (`confirmarSinMarcar`).

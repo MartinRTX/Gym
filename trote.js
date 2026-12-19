@@ -7,7 +7,7 @@ function proximoGrupo() {
   const hoyYa = DATA.ultimoGrupoFecha === DATA.todayKey || sesion().log.some(l => GRUPOS3.includes(l.name.split(':')[0]));
   if (!hoyYa) return DATA.sugGrupo;
   const ult = sesion().log.map(l => l.name.split(':')[0]).filter(g => GRUPOS3.includes(g)).pop() || DATA.ultimoGrupo;
-  return GRUPOS3[(GRUPOS3.indexOf(ult) + 1) % 3];
+  return GRUPOS3[(GRUPOS3.indexOf(ult) + 1) % GRUPOS3.length];
 }
 /** @type {any} */
 let TROTE = { km: '', min: '', fc: '', cad: '', tipo: null, ia: null, leyendo: false };

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#F3F1F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#120F1C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="temaColor" content="#F5F7FB">
+<script src="tema.js"></script>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Gym</title>
@@ -15,36 +15,36 @@
   /* Archivo (variable en peso y ancho), guardada en la app para que funcione sin señal. Licencia: fonts/OFL-Archivo.txt
      Normal para leer; angosta y gruesa para los números (peso, reps, gramos), como el marcador del gym */
   @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/archivo.woff2) format('woff2'); }
-  /* Tema claro: mismos acentos, un tono más profundo para que se lean sobre blanco */
+  /* v12: paleta nueva. Azul cobalto para lo que se toca, coral para lo que resalta, menta para lo logrado; fondos limpios.
+     El tema lo pone tema.js en <html data-tema>: automático (el del celular), claro u oscuro */
   :root {
-    --bg: #F3F1F8; --card: #FFFFFF; --card2: #F1EEF8; --text: #191428; --muted: #66607A;
-    --line: #E3DEEE; --pri: #6A3DE0; --pri-2: #8B5CF6; --pri-weak: #EFE9FD; --on-pri: #FFFFFF;
-    --acc: #EA6A1F; --acc-weak: #FFF0E5; --on-acc: #FFFFFF;
-    --ok: #16A34A; --ok-weak: #E4F6EC; --bad: #E11D48; --bad-weak: #FDE7EC;
-    --cyan: #0891B2; --cyan-weak: #E0F5FA; --red: #E11D48; --red-weak: #FDE7EC;
-    --leg: #A87A00; --leg-weak: #FBF1D6; --on-rut: #FFFFFF;
-    --g-pri: linear-gradient(90deg, #6D3BE8, #9B5CF6); --g-red: linear-gradient(90deg, #E11D48, #F43F5E);
-    --g-cg: linear-gradient(90deg, #0891B2, #16A34A); --g-acc: linear-gradient(90deg, #EA6A1F, #F59E0B);
-    --glow: rgba(109, 59, 232, .22); --on-cg: #FFFFFF;
-    --shadow: 0 1px 2px rgba(40, 20, 90, .06), 0 4px 16px rgba(40, 20, 90, .05);
+    --bg: #F5F7FB; --card: #FFFFFF; --card2: #EDF1F8; --text: #0F1A30; --muted: #566178;
+    --line: #DCE3EF; --pri: #2F54EB; --pri-2: #5B7BFF; --pri-weak: #E6ECFF; --on-pri: #FFFFFF;
+    --acc: #C23A27; --acc-weak: #FFECE8; --on-acc: #FFFFFF;
+    --ok: #085F44; --ok-weak: #DFF5EC; --bad: #C4193F; --bad-weak: #FDE7EC;
+    --cyan: #0B6F86; --cyan-weak: #DFF3F8; --red: #B4235F; --red-weak: #FCE8F0;
+    --leg: #8A5F00; --leg-weak: #FBF1D6; --on-rut: #FFFFFF;
+    --coral: #FF6B57; --menta: #19B889; --fig: #C5D2FF; --fig2: #2F54EB; --trazo: #1E2E5C; --pelo: #1E2E5C;
+    --glow: rgba(47, 84, 235, .18); --on-cg: #FFFFFF;
+    --shadow: 0 1px 2px rgba(15, 26, 48, .05), 0 6px 18px rgba(15, 26, 48, .05);
+    --g-pri: linear-gradient(90deg, var(--pri), var(--pri)); --g-red: linear-gradient(90deg, var(--red), var(--red));
+    --g-cg: linear-gradient(90deg, var(--cyan), var(--cyan)); --g-acc: linear-gradient(90deg, var(--acc), var(--acc));
     --nav-h: 68px;
     --sat: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
     --sab: max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+    color-scheme: light;
   }
-  /* Tema oscuro: la paleta de las capturas */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #120F1C; --card: #1B1727; --card2: #241F33; --text: #F2EEFA; --muted: #A7A0BE;
-      --line: #312A45; --pri: #9B7BFF; --pri-2: #B49CFF; --pri-weak: #2A2142; --on-pri: #0E0C14;
-      --acc: #FF9A55; --acc-weak: #35231A; --on-acc: #1A0F07;
-      --ok: #4ADE80; --ok-weak: #13291C; --bad: #F43F5E; --bad-weak: #36141E;
-      --cyan: #22C3E6; --cyan-weak: #0B2A33; --red: #F43F5E; --red-weak: #36141E;
-      --leg: #F2C94C; --leg-weak: #33290F; --on-rut: #120F1C;
-      --g-pri: linear-gradient(90deg, #7C5CFF, #B266FF); --g-red: linear-gradient(90deg, #F43F5E, #FB6F84);
-      --g-cg: linear-gradient(90deg, #06B6D4, #4ADE80); --g-acc: linear-gradient(90deg, #FF9A55, #FFB46E);
-      --glow: rgba(155, 123, 255, .28); --on-cg: #0E0C14;
-      --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 24px rgba(0, 0, 0, .35);
-    }
+  :root[data-tema=oscuro] {
+    --bg: #0D1526; --card: #152038; --card2: #1E2B49; --text: #EDF2FC; --muted: #A3B1CE;
+    --line: #2B3A5C; --pri: #8BA4FF; --pri-2: #AFC0FF; --pri-weak: #1F2D57; --on-pri: #0B1430;
+    --acc: #FF9080; --acc-weak: #3A2230; --on-acc: #2B0D08;
+    --ok: #55DBAB; --ok-weak: #12362F; --bad: #FF7B90; --bad-weak: #3B1C30;
+    --cyan: #62CBE6; --cyan-weak: #12344A; --red: #FF8DB5; --red-weak: #3A1F3B;
+    --leg: #F0C45A; --leg-weak: #362F22; --on-rut: #0B1430;
+    --coral: #FF7F6E; --menta: #4FD9A6; --fig: #4A609E; --fig2: #8BA4FF; --trazo: #DCE5FF; --pelo: #22315C;
+    --glow: rgba(139, 164, 255, .2); --on-cg: #0B1430;
+    --shadow: 0 8px 24px rgba(0, 0, 0, .22);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
@@ -166,7 +166,7 @@
 
   /* Barra de sesión pegada arriba */
   .sesbar { position: sticky; top: var(--sat); z-index: 15; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px;
-            border-radius: 14px; background: linear-gradient(135deg, #5B2FD0, #7444E8); color: #fff; margin: 0 0 12px; box-shadow: 0 4px 18px rgba(60,20,160,.25); }
+            border-radius: 14px; background: var(--pri); color: var(--on-pri); margin: 0 0 12px; box-shadow: 0 4px 18px rgba(60,20,160,.25); }
   .sesbar .dotlive { width: 8px; height: 8px; border-radius: 9px; background: var(--acc); box-shadow: 0 0 0 4px rgba(255,138,61,.3); }
   .sesbar b { font-size: 16px; }
   .sesbar .btn { margin-left: auto; background: rgba(255,255,255,.2); color: #fff; padding: 8px 12px; font-size: 14px; border-radius: 10px; }
@@ -324,8 +324,11 @@
   .sheet { max-height: 92vh; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
 </style>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="bienvenida.css">
+<link rel="stylesheet" href="hoy.css">
 </head>
 <body data-tab="Entrenar">
+<div id="flujo" class="hide"></div>
 <div class="wrap">
   <div id="loading">Cargando…</div>
 
@@ -340,6 +343,7 @@
       <input id="cfgKey" placeholder="Clave secreta" autocomplete="off">
       <button class="btn block" data-click="guardarConfig">Guardar</button>
     </div>
+    <button class="link" data-click="salirDeConfig">Volver</button>
   </div>
 
   <div id="app" class="hide">
@@ -371,6 +375,7 @@
 <div class="toast" id="toast"></div>
 <script src="seguridad.js"></script>
 <script src="motor.js"></script>
+<script src="plan.js"></script>
 <script src="nutricion.js"></script>
 <script src="comida.js"></script>
 <script src="comida-buscar.js"></script>
@@ -380,6 +385,7 @@
 <script src="app.js"></script>
 <script src="entrenar.js"></script>
 <script src="series.js"></script>
+<script src="regla.js"></script>
 <script src="sesion.js"></script>
 <script src="trote.js"></script>
 <script src="comida-dia.js"></script>
@@ -387,6 +393,10 @@
 <script src="maquina.js"></script>
 <script src="ruta.js"></script>
 <script src="garmin.js"></script>
+<script src="figuras.js"></script>
+<script src="local.js"></script>
+<script src="bienvenida.js"></script>
+<script src="hoy.js"></script>
 <script src="ajustes.js"></script>
 <script src="inicio.js"></script>
 </body>
