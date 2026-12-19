@@ -53,6 +53,16 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v11.6 (19/12, copia aparte; sin publicar): fallos al anotar y al entrar
+
+- «Guardar ejercicio» sin ninguna ✓ ya no guarda la sugerencia como hecha: pregunta primero (`confirmarSinMarcar`).
+- Números imposibles: tope en el teclado (`topeSerie`) y, si el peso es más de 2.5 veces el de la última vez, pide otro toque (`pesoRaro`).
+- «− Serie» de una serie con ✓ se puede deshacer.
+- Clave o URL mal escrita la primera vez: se puede corregir ahí mismo (`corregirConfig`).
+- Récords, «Te toca subir peso» y trotes otra vez en fila: la clase `.rec` de las recetas ahora es `.rec.receta`.
+- La etiqueta del esfuerzo cabe en el botón ✓. `.gitattributes`: LF también en Windows.
+- Prueba: `tests/e2e/fallos-v116.prueba.js` (18 casos).
+
 ## v11.4 (03/12, en la rama; falta publicar): tus ejercicios arriba y editor de tu lista
 - Entrenar ya no ordena por bloque A/B del catálogo (Martin no lo sigue y sus ejercicios quedaban hasta abajo: curl invertido era el 32 de 34).
   Ahora: «Tus ejercicios» (los hechos en las últimas 8 semanas, más frecuentes arriba; si empatan, el más reciente) y «Más ejercicios» plegado.

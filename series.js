@@ -211,7 +211,7 @@ function cuerpoEjercicio(ex, st) {
 
   const hechas = st.sets.filter(s => s.ok).length;
   h += html`<div class="acts"><button class="btn" ${on('guardar', ex.name)}>${
-    hechas && hechas < st.sets.length ? 'Guardar ' + hechas + ' series' : 'Guardar ejercicio'}</button></div>`;
+    hechas && hechas < st.sets.length ? 'Guardar ' + hechas + (hechas === 1 ? ' serie' : ' series') : 'Guardar ejercicio'}</button></div>`;
   return h;
 }
 
@@ -296,7 +296,17 @@ function ponerPeso(st, i, nv) {
   if (i === primera) st.sets.forEach((s, k) => { if (k > i && !s.ok && s.t === 'T' && (s.w === old || vacio(s.w))) s.w = nv; });
 }
 function addSet(name) { const st = state[name], l = st.sets[st.sets.length - 1]; st.sets.push({ w: l.w, r: l.r, t: 'T', ok: false }); cambio(name); }
-function delSet(name) { if (state[name].sets.length > 1) state[name].sets.pop(); cambio(name); }
+// v11.6: si la que se quita ya tenía ✓, se puede deshacer (antes se perdía sin avisar)
+function delSet(name) {
+  const st = state[name];
+  if (st.sets.length <= 1) return;
+  const s = st.sets.pop();
+  cambio(name);
+  if (s.ok) toast('Quitaste una serie que ya habías marcado', '', { txt: 'Deshacer', fn: () => {
+    if (state[name] !== st || st.done) return;
+    st.sets.push(s); cambio(name);
+  } });
+}
 // El esfuerzo es de la última serie que marcaste (cada serie guarda el suyo)
 function ultimaMarcada(st) { for (let k = st.sets.length - 1; k >= 0; k--) if (st.sets[k].ok) return k; return -1; }
 function setRir(name, v) {
@@ -594,8 +604,11 @@ function kpSumar(v) {
   KP.val = String(Math.max(0, Math.round((cur + v) * 100) / 100));
   KP.nuevo = false; hap('tecla'); kpPintar();
 }
+// v11.6: lo más que se acepta en una serie. Más que esto es un dedazo (1200 reps contaba como récord de fuerza)
+const topeSerie = (ex, unit, f) => f === 'w' ? (unit === 'kg' ? 700 : 1500) : ex.sinPeso && ex.min >= 20 ? 600 : 100;   // sin peso y desde 20: son segundos (plancha)
 function kpListo(marcarSerie) {
-  const st = state[KP.name], nv = KP.val === '' ? '' : Number(KP.val);
+  const st = state[KP.name], nv = KP.val === '' ? '' : Number(KP.val), tope = topeSerie(exDe(KP.name), st.unit, KP.f);
+  if (Number(nv) > tope) { hap('atencion'); return toast('Revisa el número: ' + nv + ' es demasiado (máximo ' + tope + ')'); }   // el teclado se queda abierto
   if (KP.f === 'w') ponerPeso(st, KP.i, nv); else st.sets[KP.i].r = nv;
   const { name, i } = KP;
   cerrarTeclado();
@@ -626,7 +639,12 @@ function iniciarSesion() {
   if (!s.start || s.ended) { s.start = Date.now(); s.ended = false; if (!s.log) s.log = []; guardarSesion(s); }
   pedirPantalla();
 }
-let CERO_OK = '', ULT_SERIE = '';
+let CERO_OK = '', PESO_OK = '', ULT_SERIE = '';
+// v11.6: ¿el peso es más de 2.5 veces el de la última vez? (550 en vez de 55). Los saltos chicos con poco peso no cuentan
+function pesoRaro(ex, st, s) {
+  const ult = Math.max.apply(null, (ex.anterior || []).filter(a => a.t !== 'C').map(a => Number(a.w) || 0).concat([0])) * (ex.unit === st.unit ? 1 : st.unit === 'kg' ? 1 / KG_A_LB : KG_A_LB);
+  return s.t !== 'C' && ult > 0 && Number(s.w) > ult * 2.5 && Number(s.w) - ult >= (st.unit === 'kg' ? 15 : 30) ? Math.round(ult * 10) / 10 : 0;
+}
 function marcar(name, i) {
   desbloquearAudio();
   const st = state[name], s = st.sets[i], ex = exDe(name);
@@ -636,6 +654,11 @@ function marcar(name, i) {
   if (!s.ok && Number(s.w) === 0 && !ex.sinPeso && ex.inc > 0 && !ex.barra && ex.modalidad !== 'Corporal' && CERO_OK !== name + '#' + i) {
     CERO_OK = name + '#' + i; setTimeout(() => { if (CERO_OK === name + '#' + i) CERO_OK = ''; }, 5000);
     hap('atencion'); return toast((esPar(name) ? quienDe(name) : '') + '¿0 ' + state[name].unit + '? Pon el peso, o toca ✓ otra vez si de verdad fue sin peso');
+  }
+  const raro = s.ok ? 0 : pesoRaro(ex, st, s), claveRaro = name + '#' + i + '#' + s.w;
+  if (raro && PESO_OK !== claveRaro) {
+    PESO_OK = claveRaro; setTimeout(() => { if (PESO_OK === claveRaro) PESO_OK = ''; }, 5000);
+    hap('atencion'); return toast(quienDe(name) + '¿' + s.w + ' ' + st.unit + '? La última vez fue ' + raro + '. Corrígelo, o toca ✓ otra vez si está bien');
   }
   const base = baseVista(name), antes = enMarcha(base);
   delete CERRADAS[base];
@@ -666,7 +689,7 @@ function marcar(name, i) {
 }
 /* ----- Coach IA: después de cada serie de trabajo te dice qué hacer en la siguiente ----- */
 const RIR_DE = { 'Al fallo': 0, 'Casi (1–2 más)': 1.5, 'Sobraban 3+': 3 };
-const ETQ_E = { 'Al fallo': 'AL FALLO', 'Casi (1–2 más)': 'QUEDABAN 1–2', 'Sobraban 3+': 'SOBRABAN 3+' };
+const ETQ_E = { 'Al fallo': 'FALLO', 'Casi (1–2 más)': '1–2 MÁS', 'Sobraban 3+': '3+ MÁS' };   // caben en el botón ✓ (48 px)
 const IA_TIMER = {};
 /* v11.0: la IA por serie va apagada de entrada. El motor ya decide con tus reps y tu esfuerzo, al instante y sin señal;
    la IA solo volvía a elegir entre las MISMAS opciones del motor 1–4 s después, así que el número a veces cambiaba frente a
@@ -787,10 +810,29 @@ function cargaVol(ex, w, unit) {
   return Number(ex.inc) < 0 ? Math.max(0, (Number(DATA.ultimoPeso) || 72) * KG_A_LB - (Number(w) || 0) * (unit === 'kg' ? KG_A_LB : 1)) : cargaReal(ex, w, unit);
 }
 
+// v11.6: «Guardar ejercicio» sin ninguna ✓ guardaba como hechas las series sugeridas. Ahora pregunta primero
+function confirmarSinMarcar(name) {
+  const st = state[name], ex = exDe(name), t = st.sets.filter(s => s.t !== 'C'), l = t.length ? t : st.sets;
+  if (l.some(s => vacio(s.r))) return toast('Marca con ✓ las series que hiciste');
+  if (!ex.sinPeso && l.some(s => vacio(s.w))) return toast('Pon el peso de tus series');
+  $('sheet').innerHTML = html`<div class="t2">¿Ya hiciste ${l.length === 1 ? 'esta serie' : 'estas ' + l.length + ' series'}?</div>` +
+    html`<div class="muted" style="margin:4px 0 10px">${quienDe(name)}${ex.ejercicio}. No has marcado ninguna con ✓; estos números son la sugerencia de hoy.</div>` +
+    html`<div class="tip num">${l.map(s => (Number(s.w) ? s.w + ' ' + st.unit + ' × ' : '') + s.r).join(' · ')}</div>` +
+    html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Todavía no</button><button class="btn" ${on('guardarSinMarcar', name)}>Sí, guardar</button></div>`;
+  abrirModal();
+}
+function guardarSinMarcar(name) {
+  const st = state[name], t = st.sets.filter(s => s.t !== 'C');
+  cerrarModal();
+  if (st.done) return;
+  (t.length ? t : st.sets).forEach(s => { s.ok = true; });   // los calentamientos sin ✓ no se dan por hechos
+  guardar(name);
+}
 function guardar(name, auto, silencioso) {
   const st = state[name], ex = exDe(name);
   if (st.done) return;
   const marcadas = st.sets.filter(s => s.ok);
+  if (!marcadas.length && !auto && !silencioso) return confirmarSinMarcar(name);
   const sets = (marcadas.length ? marcadas : st.sets).filter(s => !vacio(s.r))
     .map(s => ({ w: Number(s.w || 0), r: Number(s.r), t: s.t || 'T', rpe: RPE[s.e] || '' }));
   if (!sets.length) return toast('Pon al menos las repeticiones de una serie');
