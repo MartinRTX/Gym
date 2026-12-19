@@ -607,7 +607,8 @@ function arrancar() {
     if (!b || b.classList.contains('cerrar') || !$('sheet').dataset.pend) return;
     setTimeout(() => { if ($('sheet').dataset.pend) cerrarModal(); }, 150);
   });
-  if ('serviceWorker' in navigator) {
+  // En el APK de prueba la app va adentro: sin service worker, o al instalar uno nuevo saldrían los archivos del anterior
+  if ('serviceWorker' in navigator && !(NATIVO && location.hostname === 'localhost')) {
     const teniaVersion = !!navigator.serviceWorker.controller;
     let recargada = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
