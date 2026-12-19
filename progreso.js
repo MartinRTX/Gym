@@ -11,9 +11,9 @@ function fmt(v, signo) {
 }
 const kpi = (v, l, d, good) => html`<div class="kpi"><div class="v num">${v}</div><div class="l">${l}</div>${d ? html`<div class="d${good ? ' good' : ''}">${d}</div>` : ''}</div>`;
 function pintarProgreso() {
-  const tabs = ['Semana', 'Fuerza', 'Cuerpo', 'Logros'];
+  const tabs = ['Semana', 'Fuerza', 'Cuerpo'].concat(DATA.local ? [] : ['Logros']);   // los logros los calcula la hoja
   if (!tabs.includes(PTAB)) PTAB = 'Semana';
-  let h = html`<div class="seg s4">${tabs.map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
+  let h = html`<div class="seg s${tabs.length}">${tabs.map(t => html`<button class="${PTAB === t ? 'on' : ''}" ${on('verPTab', t)}>${t}</button>`)}</div>`;
   if (PTAB === 'Semana') h += progresoSemana();
   else if (PTAB === 'Fuerza') h += tarjetaFuerza() + tarjetaMusculos(DATA.resumen.musculos || []);
   else if (PTAB === 'Logros') h += progresoLogros();
@@ -29,12 +29,16 @@ function progresoSemana() {
   let diasSemana = r.diasSemana || 0;
   if (hoyLocal && !semana[hoyIdx]) { semana[hoyIdx] = true; diasSemana++; }
   const subir = (r.subir || []).filter(s => !DATA.exercises.some(e => e.ejercicio === s.ej && state[e.name] && state[e.name].done));
-  let h = html`<div class="card"><div class="row between"><div><div class="t2">${diasSemana >= META_DIAS ? diasSemana + ' días ✓' : diasSemana + ' de ' + META_DIAS + ' días'}</div><div class="muted">esta semana · ${fmt(r.km7)} km trotados</div></div>` +
+  let h = html`<div class="card"><div class="row between"><div><div class="t2">${diasSemana >= metaDias() ? diasSemana + ' días ✓' : diasSemana + ' de ' + metaDias() + ' días'}</div><div class="muted">esta semana · ${fmt(r.km7)} km trotados</div></div>` +
     (r.racha ? html`<span class="pill acc" style="font-size:13px;padding:6px 10px">${crudo(ICO.flame)}${r.racha} semana${r.racha === 1 ? '' : 's'}</span>` : '') + '</div>' +
     html`<div class="week">${dias.map((d, i) => html`<div class="${semana[i] ? 'y' : ''}${i === hoyIdx ? ' hoy' : ''}"><i></i>${d}</div>`)}</div>` +
-    html`<div class="muted" style="margin-top:8px">La racha cuenta semanas seguidas con 3 o más días de gym.</div>` +
+    html`<div class="muted" style="margin-top:8px">La racha cuenta semanas seguidas con ${Math.min(3, metaDias())} o más días de gym.</div>` +
     (DATA.logros ? html`<button class="link" style="margin-top:10px" ${on('verPTab', 'Logros')}>` +
       html`${crudo(ICO.trophy.replace('class="icon"', 'class="icon" style="width:16px;height:16px;vertical-align:-3px"'))} Llevas ${DATA.logros.semana.pts} puntos esta semana · ver logros</button>` : '') + '</div>';
+  // Sin hoja: la meta de tu primer mes (bienvenida.js)
+  if (DATA.mes) { const van = DATA.mes.van + (hoyLocal && !(r.semana || [])[hoyIdx] ? 1 : 0);
+    h += html`<div class="card"><div class="row between"><div class="t1">Tu primer mes</div><b class="num">${van} de ${DATA.mes.meta}</b></div><div class="metabar"><div style="width:${Math.min(100, van / DATA.mes.meta * 100)}%"></div></div>` +
+      html`<div class="muted">${van >= DATA.mes.meta ? 'Meta cumplida: ya es un hábito.' : 'Entrenamientos hasta el ' + diaCorto(DATA.mes.fin) + '.'}</div></div>`; }
   if (r.descarga) h += html`<div class="card" style="background:var(--acc-weak);border-color:transparent"><div class="t1" style="color:var(--acc)">Considera una semana de descarga</div>` +
     html`<div class="muted" style="margin-top:4px">Estos ejercicios no mejoraron en sus últimas 3 sesiones: ${r.descarga.estancados.join(', ')}` +
     html`. Una semana con la mitad de series y el mismo peso suele destrabarlos.</div></div>`;
@@ -49,7 +53,7 @@ function progresoSemana() {
       ? kpi(DATA.plan.sesiones.filter(x => x.hecho).length + '/' + DATA.plan.sesiones.length, 'Trotes del plan', 'Semana ' + DATA.plan.semana + ' de ' + DATA.plan.total, DATA.plan.sesiones.every(x => x.hecho))
       : kpi(fmt(r.km7), 'Km trotados (7 días)', '', false)}${
     kpi(r.protProm7 !== null ? r.protProm7 + ' g' : '—', 'Proteína promedio', 'Meta: ' + metaProt() + ' g', r.protProm7 !== null && r.protProm7 >= metaProt())}${kpisSalud()}${kpisGarmin()}</div>`;
-  h += html`<a class="btn ghost block" style="display:block;text-align:center;text-decoration:none;margin-top:6px" href="${urlSegura(r.sheetUrl)}" target="_blank" rel="noopener">Abrir dashboard completo</a>`;
+  if (r.sheetUrl) h += html`<a class="btn ghost block" style="display:block;text-align:center;text-decoration:none;margin-top:6px" href="${urlSegura(r.sheetUrl)}" target="_blank" rel="noopener">Abrir dashboard completo</a>`;
   const boton = html`<button class="btn block reporte" ${on('copiarReporte')}>📋 COPIAR REPORTE DEL DOMINGO</button>`;
   return new Date().getDay() === 0 ? boton + h : h + boton;
 }
@@ -552,7 +556,7 @@ function barras(semanas, o) {
   const bw = (W - 10) / n, base = H - pb, alto = base - pt;
   const conDato = semanas.filter(s => s.km), prom = conDato.length ? conDato.reduce((a, s) => a + s.km, 0) / conDato.length : 0;
   const desc = 'Barras por semana: ' + semanas.map(s => s.d + ' ' + f(s.km)).join(', ');
-  let g = html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${desc}"><defs><linearGradient id="barAcc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB46E"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>`;
+  let g = html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${desc}"><defs><linearGradient id="barAcc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--coral)"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>`;
   semanas.forEach((s, i) => {
     const actual = i === n - 1, h = alto * s.km / mx, x = 5 + i * bw + 4, yy = base - Math.max(h, 4);
     g += html`<rect x="${x}" y="${yy}" width="${bw - 8}" height="${Math.max(h, 4)}" rx="6" fill="${actual ? 'url(#barAcc)' : 'var(--line)'}"/>` +

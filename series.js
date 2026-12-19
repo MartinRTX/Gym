@@ -248,6 +248,7 @@ function tipIA(n, st) {
 
 // El siguiente ejercicio pendiente: primero en la sección del que acabas de hacer, luego en las demás
 function siguiente(g, actual) {
+  if (flujoDia() && !FECHA) return siguienteDia(actual);
   if (!DATA.exercises.some(e => e.group === g)) return '';
   const secs = ordenGrupo(g).slice(0, -1).filter(x => x.length);   // «Más ejercicios» (la última) no se abre sola
   const dentro = secs.find(x => x.some(e => e.name === actual));
@@ -258,6 +259,7 @@ function siguiente(g, actual) {
 function elegirGrupo(g) {
   if (!FECHA) { GRUPO_MANUAL = g !== grupoDeHoy(); GRUPO_DIA = hoy(); }
   guardarPendientes();
+  if (flujoDia() && !FECHA) DIA.paso = g === 'Trote' ? 'cardio' : '';
   GRUPO = g; BUSCA = ''; OPEN = siguiente(g, ''); pintarEntrenar();
 }
 // Varias tarjetas pueden estar abiertas: la que tocaste (OPEN) y las que van a la mitad (las cierras tocándolas)
@@ -267,6 +269,8 @@ function enMarcha(base) {
   return va(yo) || va(pa);
 }
 function abrir(name) {
+  // En la rutina del día las pestañas mandan: aquí solo se abren y cierran los ya hechos
+  if (flujoDia() && !FECHA) { if (cardDone(name)) { OPEN = OPEN === name ? '' : name; pintarEntrenar(); } return; }
   guardarPendientes(name);
   const p = companero(name), abierta = OPEN === name || (p && OPEN === p) || (enMarcha(name) && !CERRADAS[name] && !cardDone(name));
   if (abierta) { CERRADAS[name] = true; if (p) CERRADAS[p] = true; OPEN = ''; } else { delete CERRADAS[name]; if (p) delete CERRADAS[p]; OPEN = name; }
@@ -468,6 +472,7 @@ function usarCambio(name) {
   cerrarModal();
   const de = CAMBIO.de, quien = parOn() && de ? CAMBIO.quien : 'ambos';
   CAMBIO = { de: null, quien: 'ambos' };
+  if (de && quien !== 'par') diaCambiar(de, name);
   if (quien === 'par') {
     // Tú sigues en tu ejercicio; en tu tarjeta, la pestaña del compañero pasa a la variante
     const m = mapaPar(); m[de] = name; guardarMapaPar(m);
@@ -508,7 +513,7 @@ function elegirVariante(de, a) {
     html`. ${MOTOR.comoAnotar(v).texto}.</div><div class="menu">` +
     html`<button ${on('usarVariante', de, a, false)}><span class="i">📅</span><span><b>${FECHA ? 'Usarlo ese día' : 'Solo hoy'}</b><small>${
       FECHA ? 'Sin cambiar tu rutina' : 'Mañana vuelve ' + ex.ejercicio.split(' (')[0]}</small></span></button>` +
-    (enRutina ? html`<button ${on('usarVariante', de, a, true)}><span class="i">📌</span><span><b>Siempre en mi rutina</b><small>Queda en tu bloque ${ex.bloque} (también en tu hoja)</small></span></button>` : '') +
+    (enRutina ? html`<button ${on('usarVariante', de, a, true)}><span class="i">📌</span><span><b>Siempre en mi rutina</b><small>Queda en tu bloque ${ex.bloque}${enLocal() ? '' : ' (también en tu hoja)'}</small></span></button>` : '') +
     html`</div><div class="acts"><button class="btn ghost" ${on('elegirCambio', de)}>Atrás</button></div>`;
   abrirModal();
 }
@@ -524,10 +529,14 @@ function usarVariante(de, a, siempre) {
     // El bloque pasa a la variante: aparece sola en tu rutina, sin cambio "de hoy"
     const ex = exDe(raiz), v = exDe(a), b = ex.bloque;
     ex.bloque = v.bloque; v.bloque = b;
+    // Si acomodaste tu lista, la variante toma el lugar del original (antes se quedaba el original)
+    const mis = misGuardados(), orden = (mis[ex.group] || {}).orden;
+    if (orden && orden.includes(raiz)) { mis[ex.group].orden = orden.filter(n => n !== a).map(n => n === raiz ? a : n); LS.set('gym_mis', mis); }
     LS.set('gym_data', DATA);
     encolar('cambiarVariante', [raiz, a, ex.bloque || '', v.bloque || ''], 'var-' + raiz);
   } else if (a !== raiz) c[raiz] = a;
   LS.set('gym_cambio_' + hoy(), c);
+  diaCambiar(de, a);
   BUSCA = ''; OPEN = a; ANIM_ABRE = a; hap('ok');
   pintarEntrenar(); irA(a);
   toast((siempre ? 'En tu rutina: ' : 'Solo hoy: ') + exDe(a).ejercicio);
@@ -535,6 +544,7 @@ function usarVariante(de, a, siempre) {
 function volverOriginal(a) {
   const c = cambiosHoy(), de = originalDe(a);
   delete c[de]; LS.set('gym_cambio_' + hoy(), c);
+  diaCambiar(a, de);
   cerrarModal(); OPEN = de; ANIM_ABRE = de; pintarEntrenar(); irA(de);
 }
 
@@ -547,8 +557,8 @@ function elegirSuper(name) {
     html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Cancelar</button></div>`;
   abrirModal();
 }
-function ponerSuper(a, b) { LS.set('gym_super_' + diaReg(), [a, b]); cerrarModal(); OPEN = a; pintarEntrenar(); irA(a); }
-function quitarSuper() { LS.del('gym_super_' + diaReg()); pintarEntrenar(); }
+function ponerSuper(a, b) { if (flujoDia() && !FECHA && rutinaHoy()) return diaSumar(b); LS.set('gym_super_' + diaReg(), [a, b]); cerrarModal(); OPEN = a; pintarEntrenar(); irA(a); }
+function quitarSuper() { if (flujoDia() && !FECHA && rutinaHoy()) return diaSoltar(rutinaHoy().ver); LS.del('gym_super_' + diaReg()); pintarEntrenar(); }
 
 /* ----- Teclado numérico grande ----- */
 let KP = null;
@@ -562,31 +572,35 @@ function platos(porLado, unit) {
 }
 function teclado(name, i, f) {
   const st = state[name], ex = exDe(name), s = st.sets[i];
-  KP = { name: name, i: i, f: f, val: vacio(s[f]) ? '' : String(s[f]), nuevo: true };
-  // Con el paso del equipo confirmado (ej. barra fija de 10 en 10), los ± solo ofrecen pesos que existen
-  const pf = pasoEj(ex, st);
-  const quick = f === 'w' ? (ex.pasoFijo ? [-2 * pf, -pf, pf, 2 * pf] : [-10, -5, -ex.step, ex.step, 5, 10]).map(v => Math.round(v * 100) / 100) : [-2, -1, 1, 2];
-  const unicos = quick.filter((v, k) => quick.indexOf(v) === k);
+  const v = { w: vacio(s.w) ? '' : String(s.w), r: vacio(s.r) ? '' : String(s.r) };
+  KP = { name: name, i: i, f: f, val: v[f], nuevo: true, v: v, q: { w: ex.sinPeso ? null : reglaDe(ex, st, 'w', v.w), r: reglaDe(ex, st, 'r', v.r) } };
   const num = st.sets.slice(0, i + 1).filter(x => x.t !== 'C').length;
   const como = MOTOR.comoAnotar(ex);
-  const titulo = html`${s.t === 'C' ? 'Calentamiento' : s.t === 'D' ? 'Drop' : 'Serie ' + num} · ${f === 'w' ? html`<b class="anota">${como.texto || 'Peso'} (${st.unit})</b>` : 'repeticiones'}`;
-  $('kpSheet').innerHTML = html`<div class="row between"><div class="t1">${ex.ejercicio}</div><button class="btn ghost sm" ${on('cerrarTeclado')}>✕</button></div>` +
-    html`<div class="muted" style="text-align:center;margin-top:8px">${titulo}</div><div class="disp num" id="kpDisp"></div>` +
-    (f === 'w' && ex.mult === 2 ? html`<div class="platos" id="kpPlatos"></div>` : '') +
-    (f === 'w' && como.corto === 'total' ? html`<div class="platos">Es el total${ex.modalidad === 'Barra fija' ? ' de la barra fija' : ''}: no lo dividas entre 2</div>` : '') +
-    html`<div class="quick" style="grid-template-columns:repeat(${unicos.length},1fr)">${unicos.map(v => html`<button ${on('kpSumar', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`)}</div>` +
-    teclas() +
+  const seg = ex.sinPeso && ex.min >= 20;
+  DIB_ANTES = 99;   // al abrir, los discos ya están puestos
+  $('kpSheet').innerHTML = html`<div id="kpCaja" class="teclas-off"><div class="row between"><div><div class="t1">${ex.ejercicio}</div><div class="muted">${s.t === 'C' ? 'Calentamiento' : s.t === 'D' ? 'Drop' : 'Serie ' + num}${
+      ex.sinPeso ? '' : html`, <b class="anota">${como.texto || 'Peso'} (${st.unit})</b>`}</div></div><button class="btn ghost sm" ${on('cerrarTeclado')} aria-label="Cerrar">✕</button></div>` +
+    html`<div class="rg-dib" id="kpDib"></div>${ex.sinPeso ? '' : crudo(bloqueRegla('w', 'Peso', st.unit + (ex.mult === 2 ? ' por lado' : ''), KP.q.w))}` +
+    (ex.mult === 2 ? html`<div class="platos" id="kpPlatos"></div>` : '') +
+    (!ex.sinPeso && como.corto === 'total' ? html`<div class="platos">Es el total${ex.modalidad === 'Barra fija' ? ' de la barra fija' : ''}: no lo dividas entre 2</div>` : '') +
+    html`${crudo(bloqueRegla('r', seg ? 'Tiempo' : 'Reps', seg ? 's' : '', KP.q.r))}<button class="link rg-teclas" ${on('kpVerTeclas')} id="kpModo"></button>${teclas()}` +
     html`<div class="acts"><button class="btn ghost" ${on('kpListo', false)}>Listo</button>` +
-    html`<button class="btn" ${on('kpListo', true)}>${crudo(ICO.check.replace('class="icon"', 'class="icon" style="vertical-align:-4px;margin-right:4px"'))}Y serie hecha</button></div>`;
-  kpPintar();
+    html`<button class="btn" ${on('kpListo', true)}>${crudo(ICO.check.replace('class="icon"', 'class="icon" style="vertical-align:-4px;margin-right:4px"'))}Y serie hecha</button></div></div>`;
   $('kp').classList.add('show');
+  kpPintar(); activarReglasSerie();
 }
 function teclas() { return html`<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(k => html`<button ${on('kpTecla', String(k))}>${k}</button>`)}</div>`; }
 function kpPintar() {
-  $('kpDisp').textContent = KP.val === '' ? '0' : KP.val;
+  if (!KP.v) { $('kpDisp').textContent = KP.val === '' ? '0' : KP.val; return; }
+  // Una serie: peso y repeticiones juntos, con su regla (regla.js)
+  const exR = exDe(KP.name), uR = state[KP.name].unit;
+  KP.v[KP.f] = KP.val;
+  ['w', 'r'].forEach(f => { const n = $('kpN_' + f); if (n) { n.textContent = KP.v[f] === '' ? '–' : KP.v[f]; n.classList.toggle('sel', !!KP.teclas && KP.f === f); } });
+  $('kpCaja').className = KP.teclas ? 'teclas-on' : 'teclas-off'; $('kpModo').textContent = KP.teclas ? 'Usar la regla' : 'Escribir el número';
+  $('kpDib').innerHTML = html`${exR.sinPeso ? dibReps(Number(KP.v.r) || 0, exR.min >= 20) : dibPeso(exR, Number(KP.v.w) || 0, uR)}`;
   const el = $('kpPlatos');
   if (el && KP.name) {
-    const ex = exDe(KP.name), unit = state[KP.name].unit, w = Number(KP.val) || 0;
+    const ex = exDe(KP.name), unit = state[KP.name].unit, w = Number(KP.v.w) || 0;
     const lista = platos(w, unit);
     const total = Math.round((w * 2 + (unit === 'kg' ? Math.round(ex.barra / KG_A_LB) : ex.barra)) * 10) / 10;
     el.innerHTML = w ? html`Por lado: <b>${lista ? lista.join(' + ') : 'no sale exacto con discos'}</b> · total ${total} ${unit}${ex.barra ? ' con barra' : ''}` : 'Pon el peso de un lado';
@@ -607,9 +621,13 @@ function kpSumar(v) {
 // v11.6: lo más que se acepta en una serie. Más que esto es un dedazo (1200 reps contaba como récord de fuerza)
 const topeSerie = (ex, unit, f) => f === 'w' ? (unit === 'kg' ? 700 : 1500) : ex.sinPeso && ex.min >= 20 ? 600 : 100;   // sin peso y desde 20: son segundos (plancha)
 function kpListo(marcarSerie) {
-  const st = state[KP.name], nv = KP.val === '' ? '' : Number(KP.val), tope = topeSerie(exDe(KP.name), st.unit, KP.f);
-  if (Number(nv) > tope) { hap('atencion'); return toast('Revisa el número: ' + nv + ' es demasiado (máximo ' + tope + ')'); }   // el teclado se queda abierto
-  if (KP.f === 'w') ponerPeso(st, KP.i, nv); else st.sets[KP.i].r = nv;
+  const st = state[KP.name], s = st.sets[KP.i], ex = exDe(KP.name), n = f => KP.v[f] === '' ? '' : Number(KP.v[f]);
+  for (const f of ['w', 'r']) {
+    const tope = topeSerie(ex, st.unit, f);
+    if (Number(n(f)) > tope) { hap('atencion'); return toast('Revisa el número: ' + n(f) + ' es demasiado (máximo ' + tope + ')'); }   // el teclado se queda abierto
+  }
+  if (!ex.sinPeso && n('w') !== (vacio(s.w) ? '' : Number(s.w))) ponerPeso(st, KP.i, n('w'));
+  s.r = n('r');
   const { name, i } = KP;
   cerrarTeclado();
   cambio(name);
@@ -645,6 +663,10 @@ function pesoRaro(ex, st, s) {
   const ult = Math.max.apply(null, (ex.anterior || []).filter(a => a.t !== 'C').map(a => Number(a.w) || 0).concat([0])) * (ex.unit === st.unit ? 1 : st.unit === 'kg' ? 1 / KG_A_LB : KG_A_LB);
   return s.t !== 'C' && ult > 0 && Number(s.w) > ult * 2.5 && Number(s.w) - ult >= (st.unit === 'kg' ? 15 : 30) ? Math.round(ult * 10) / 10 : 0;
 }
+// Deja a la vista «¿Cómo terminó esta serie?»
+function verEsfuerzo(name, espera) {
+  setTimeout(() => { const el = document.querySelector('[id="ex-' + baseVista(name) + '"] .rirx'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, espera);
+}
 function marcar(name, i) {
   desbloquearAudio();
   const st = state[name], s = st.sets[i], ex = exDe(name);
@@ -671,9 +693,10 @@ function marcar(name, i) {
   pinta();
   // Última serie: la tarjeta se queda abierta para que marques cómo terminó; al tocar el esfuerzo se guarda
   if (terminado(st)) {
-    setTimeout(() => { const el = document.querySelector('[id="ex-' + baseVista(name) + '"] .rirx'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 60);
+    verEsfuerzo(name, 60);
     return;
   }
+  if (flujoDia() && !FECHA && s.t !== 'C') verEsfuerzo(name, 500);   // que el descanso no tape la pregunta
   // Coach IA: espera unos segundos por si marcas el esfuerzo de esta serie; si lo marcas, pregunta al momento
   if (s.t !== 'C' && st.ia && !st.ia.pideRir && iaSerie()) IA_TIMER[name] = setTimeout(() => consejoIA(name, i), 4000);
   if (s.t === 'C' || FECHA) return;
@@ -864,7 +887,7 @@ function guardar(name, auto, silencioso) {
   const deshacerUlt = { txt: 'Deshacer', fn: () => corregir(name) };
   const vsUlt = textoCambio(cambioPct);
   if (prs.length) { hap('pr'); toast(quienDe(name) + '¡Récord de ' + prs.join(' y ') + '!' + (cambioPct >= 1 ? ' ' + vsUlt : ''), 'pr', deshacerUlt); }
-  else toast(quienDe(name) + (vsUlt || (navigator.onLine ? 'Guardado ✓' : 'Guardado en el celular; se sube con señal')), '', deshacerUlt);
+  else toast(quienDe(name) + (vsUlt || (navigator.onLine || enLocal() ? 'Guardado ✓' : 'Guardado en el celular; se sube con señal')), '', deshacerUlt);
   const p = companero(name);
   if (p && state[p].done) LS.del('gym_super_' + diaReg());
   if (silencioso) return;

@@ -59,6 +59,7 @@ else console.log('✓ sw.js guarda los ' + (scripts.length + hojas.length) + ' a
 
 // 7. Una sola capa de guardado: solo el bloque LS de app.js toca localStorage
 const directo = scripts.filter(f => {
+  if (f === 'tema.js') return false;   // corre en el <head>, antes que app.js: solo lee gym_tema para no parpadear
   let t = fs.readFileSync(path.join(RAIZ, f), 'utf8');
   if (f === 'app.js') t = t.replace(/const LS = \{[\s\S]*?\n\};/, '');
   return /\blocalStorage\s*[.\[)]/.test(t.replace(/\/\/.*$/gm, ''));

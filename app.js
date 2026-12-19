@@ -35,6 +35,10 @@ const ALMACEN = {
   // Ajustes de esta app (gym_cfg_animaciones, gym_cfg_salud…: ver ajuste())
   gym_cfg_: 'cada ajuste de la app', gym_bienvenida: 'ya viste la bienvenida', gym_tour: 'ya viste el recorrido', gym_tipcount: 'cuántas veces viste el consejo',
   gym_medallas: 'medallas que ya viste', gym_fondo_no: 'no volver a pedir el permiso de pasos en segundo plano',
+  // Bienvenida, tema y la app sin hoja de Google (v12)
+  gym_tema: 'apariencia: auto, claro u oscuro (la lee tema.js)', gym_inicio: 'tus respuestas de la bienvenida (para seguir donde ibas o rehacer el plan)',
+  gym_rut_: 'la rutina de ese día: calentamiento, ejercicios y pestañas abiertas',
+  gym_local: 'sin hoja de Google: tu plan y todo lo que has anotado (no está en ningún otro lado)',
   // Entrenar: lo de hoy
   gym_ses_: 'la sesión del día (por fecha)', gym_wip_: 'series a medio anotar (por fecha)', gym_rest: 'el descanso que va corriendo',
   gym_super_: 'la superserie del día', gym_extra_: 'ejercicios extra del día', gym_cambio_: 'cambios de ejercicio del día',
@@ -92,7 +96,7 @@ const urlSegura = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).
 const EL = { $: 'el' }, VALOR = { $: 'valor' }, MARCADO = { $: 'marcado' }, ABIERTO = { $: 'abierto' }, PADRE = { $: 'padre' }, EVENTO = { $: 'evento' };
 const ARG_VIVO = { el: el => el, valor: el => el.value, marcado: el => el.checked, abierto: el => el.open, padre: el => el.parentNode, evento: (el, e) => e };
 // Solo lo que la propia app pidió con on()/ev() (y los botones fijos de index.html): un data-click inyectado no hace nada
-const ACCIONES_OK = new Set(['guardarConfig', 'abrirAjustes', 'verTab', 'fondoTeclado', 'fondoModal']);
+const ACCIONES_OK = new Set(['guardarConfig', 'salirDeConfig', 'abrirAjustes', 'verTab', 'fondoTeclado', 'fondoModal']);
 function ev(tipo, accion) {
   ACCIONES_OK.add(accion);
   const args = Array.prototype.slice.call(arguments, 2);
@@ -199,7 +203,7 @@ function datosWidgets() {
            ruta: nombres.length ? nombres.join(' → ') : '' },
     carrera: DATA.carrera ? { fecha: DATA.carrera.fecha, nombre: nombreCarrera(DATA.carrera), dia: dia, hoy: troteDeHoy() }
       : enMantenimiento() ? { mant: true, hechos: trotesSemana(), meta: 2, dia: dia, hoy: troteDeHoy() } : null,
-    semana: { gym: gym, meta: META_DIAS, km: Math.round((kmSem || 0) * 10) / 10, peso: r.promedio7 === undefined ? null : r.promedio7,
+    semana: { gym: gym, meta: metaDias(), km: Math.round((kmSem || 0) * 10) / 10, peso: r.promedio7 === undefined ? null : r.promedio7,
               cambio: r.cambioSemana === undefined ? null : r.cambioSemana, sueno: anoche ? anoche.h : null },
     reloj: datosWidgetReloj()
   };
@@ -358,6 +362,8 @@ function iniciarNativo() {
 // Vibración con intención: ligera al teclear, golpe fuerte al marcar serie, patrón de éxito en récord
 const HAPTICOS = {
   tecla: [['impact', { style: 'LIGHT' }], 6],
+  sube:  [['impact', { style: 'MEDIUM' }], 14],   // cada marca de la regla al subir…
+  baja:  [['impact', { style: 'LIGHT' }], 7],     // …y al bajar, más suave
   ok:    [['impact', { style: 'MEDIUM' }], 15],
   serie: [['impact', { style: 'HEAVY' }], 35],
   pr:    [['notification', { type: 'SUCCESS' }], [40, 60, 40, 60, 120]],
@@ -397,7 +403,9 @@ const ICO = {
 };
 const RPE = { 'Al fallo': 10, 'Casi (1–2 más)': 8.5, 'Sobraban 3+': 7 };
 const KG_A_LB = 2.2046;
-const GRUPOS3 = ['Push', 'Pull', 'Legs'];
+// Los días de la rotación: los de la hoja, o los de tu plan si usas la app sin hoja (DATA.grupos, ver local.js)
+const PPL = ['Push', 'Pull', 'Legs'];
+let GRUPOS3 = PPL;
 const DIAS_CORTOS = ['D', 'L', 'M', 'Mi', 'J', 'V', 'S'];   // 0 = domingo … 6 = sábado
 
 /* ===================== Configuración y datos ===================== */
@@ -430,7 +438,7 @@ const FOODS = [
   { k: 'Yogurt', t: 'Yogurt griego o skyr', g: 15 },
   { k: 'Calle', t: 'Comida de la calle', g: 25 }
 ];
-const META_DIAS = 4;
+const metaDias = () => (DATA && DATA.metaDias) || 4;
 const metaProt = () => (DATA && DATA.metaProteina) || 130;
 const DESCANSOS = [60, 90, 120, 180];
 const TIPOS_TROTE = ['Fácil', 'Calidad', 'Larga', 'Carrera', 'Libre'];
@@ -468,6 +476,7 @@ function dispositivo() {
   return d;
 }
 async function apiPost(action, args, clave, ms) {
+  if ((clave || KEY) === 'local') return apiLocal(action, args);   // sin hoja: todo se guarda en este celular
   // Pareja (script 7.6+): la hoja ya no manda la clave del compañero; vas con la tuya y "para" con su nombre
   const c = clave || KEY, cuerpo = /^para:/.test(c) ? { k: KEY, para: c.slice(5) } : { k: c };
   cuerpo.d = dispositivo();
@@ -512,7 +521,7 @@ function encolar(action, args, tag, clave) {
 let ENVIOS = 0;   // lotes mandados: una lectura de la hoja que se cruzó con uno se vuelve a pedir
 async function enviar() {
   const q = cola();
-  if (flushing || !q.length || !API || navigator.onLine === false) return;
+  if (flushing || !q.length || !API || (navigator.onLine === false && !enLocal())) return;
   flushing = true; pintarSync();
   const errores = [];
   let fallo = false;
@@ -615,7 +624,7 @@ function arrancar() {
       navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
     });
   }
-  if (!API || !KEY) { $('loading').classList.add('hide'); $('setup').classList.remove('hide'); return; }
+  if (!API || !KEY) return abrirInicio();   // primera vez: las preguntas y tu plan (bienvenida.js)
 
   limpiarDiasViejos(60);
   DATA = LS.get('gym_data', null);
@@ -638,7 +647,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v11.6';
+const VERSION_APP = 'v12.1';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);
@@ -648,7 +657,7 @@ let ULT_LECTURA = 0;
 function refrescar() { if (Date.now() - ULT_LECTURA > 60000) actualizar(); }
 // Otra persona en este celular: se borra todo lo de la cuenta anterior menos la cola (sus pendientes se suben con su clave)
 function cambiarDeCuenta() {
-  LS.claves().filter(k => /^gym_/.test(k) && !['gym_queue', 'gym_api', 'gym_key', 'gym_disp'].includes(k)).forEach(k => LS.del(k));
+  LS.claves().filter(k => /^gym_/.test(k) && !['gym_queue', 'gym_api', 'gym_key', 'gym_disp', 'gym_tema', 'gym_local', 'gym_inicio'].includes(k)).forEach(k => LS.del(k));
   if (NATIVO) nativo('GymNativo', 'tomarCola').then(r => {   // las comidas del widget eran de la otra cuenta
     const ids = ((r && r.items) || []).map(x => x.id).filter(Boolean);
     if (ids.length) nativo('GymNativo', 'confirmarCola', { ids: ids });
@@ -706,8 +715,8 @@ function corregirConfig(msg) {
   $('cfgError').textContent = msg || '';
   $('cfgError').classList.toggle('hide', !msg);
   if (!$('setup').classList.contains('hide')) return;   // ya está abierta: no se borra lo que estés escribiendo
-  $('cfgApi').value = API; $('cfgKey').value = KEY;
-  $('loading').classList.add('hide'); $('setup').classList.remove('hide');
+  $('cfgApi').value = enLocal() ? '' : API; $('cfgKey').value = enLocal() ? '' : KEY;
+  ['loading', 'app', 'nav'].forEach(x => $(x).classList.add('hide')); $('setup').classList.remove('hide');
 }
 
 /* ===================== Estado del día ===================== */

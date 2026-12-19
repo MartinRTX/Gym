@@ -46,6 +46,7 @@ async function abrir(b, conDatos, modo) {
     // 2. Números imposibles
     const teclear = async (campo, txt, boton) => {
       await p.evaluate(([n, f]) => teclado(n, 0, f), [n, campo]);
+      await p.locator('#kpN_' + campo).click();   // tocar el número abre las teclas (v12.1)
       for (const c of txt) await p.locator('#kp .keys button', { hasText: new RegExp('^' + c + '$') }).click();
       await p.locator('#kp .acts button', { hasText: boton }).click(); await p.waitForTimeout(250);
     };
@@ -97,7 +98,7 @@ async function abrir(b, conDatos, modo) {
     ok('Clave equivocada: se abre la configuración con el aviso', await p.locator('#setup').isVisible() && /no coincide/.test(await p.locator('#cfgError').innerText()) && /MOCK/.test(await p.locator('#cfgApi').inputValue()));
     await p.locator('#cfgKey').fill('dem'); await p.evaluate(() => actualizar()); await p.waitForTimeout(400);
     ok('Otro intento por detrás no borra lo que escribes', await p.locator('#cfgKey').inputValue() === 'dem');
-    await p.locator('#cfgKey').fill('demo'); await p.locator('#setup button').click(); await p.waitForTimeout(1600);
+    await p.locator('#cfgKey').fill('demo'); await p.locator('#setup button', { hasText: 'Guardar' }).click(); await p.waitForTimeout(1600);
     ok('Con la clave corregida, entra', await p.locator('#app').isVisible() && !await p.locator('#setup').isVisible());
     ok('Sin errores de página (clave)', !errs.length, errs);
     await ctx.close();

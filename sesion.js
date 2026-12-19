@@ -16,6 +16,7 @@ function tickSesion() {
   if (revisarDia()) return;
   const el = $('sesT'), s = sesion();
   if (el && s.start) el.textContent = minutos(Date.now() - s.start);
+  if (new Date().getSeconds() < 2) actualizarPie();   // la hora a la que terminas
 }
 // Series de trabajo de hoy: las guardadas más las que llevas marcadas en ejercicios sin guardar
 function seriesSesion() {
@@ -128,6 +129,7 @@ function cerrarLoDeArriba() {
   if ($('kp').classList.contains('show')) { cerrarTeclado(); return true; }
   if ($('modal').classList.contains('show')) { cerrarModal(); return true; }
   if (TAB !== 'Entrenar') { verTab('Entrenar'); return true; }
+  if (flujoDia() && !FECHA) return diaAtras();
   if (BUSCA) { BUSCA = ''; pintarEntrenar(); return true; }
   if (OPEN) { abrir(OPEN); return true; }
   return false;
@@ -158,7 +160,7 @@ async function compartirSesion() {
   const r = resumenSesion(), W = 1080, H = 1350;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2A1470'); g.addColorStop(1, '#6D3BE8');
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0D1526'); g.addColorStop(1, '#2F54EB');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const F = (peso, tam) => peso + ' ' + tam + 'px Archivo, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   c.fillStyle = '#fff'; c.font = F(800, 64); c.fillText('Gym ' + (DATA.nombre || ''), 80, 140);
@@ -178,7 +180,7 @@ async function compartirSesion() {
     c.fillStyle = '#fff'; c.font = F(700, 40); y += 112;
   });
   if (r.s.log.length > 6) { c.font = F(500, 34); c.fillText('+' + (r.s.log.length - 6) + ' más', 80, y); }
-  c.fillStyle = '#FF9A55'; c.font = F(800, 44);
+  c.fillStyle = '#FF7F6E'; c.font = F(800, 44);
   const racha = DATA.resumen && DATA.resumen.racha ? '🔥 ' + DATA.resumen.racha + ' semana' + (DATA.resumen.racha === 1 ? '' : 's') + ' de racha' : '';
   c.fillText(r.prs.length ? r.prs.length + ' récord' + (r.prs.length === 1 ? '' : 's') + ' hoy' + (racha ? ' · ' + racha : '') : racha, 80, H - 90);
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));

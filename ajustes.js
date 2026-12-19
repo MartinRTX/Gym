@@ -75,6 +75,10 @@ function abrirAjustes() {
   const tarjeta = (clase, ic, color, txt, sub, fin) => html`<div class="${clase}"><span class="aic" style="--c:var(--${color})">${ic}</span><div class="txt"><div class="t1" style="font-size:15px">${txt}</div><div class="muted">${sub}</div></div>${fin || ''}</div>`;
   const fallas = LS.get('gym_jserr', []).length + LS.get('gym_errores', []).length;
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Ajustes</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
+    html`<div class="opt" style="display:block">${sec(AIC.chispa, 'pri', 'Apariencia')}<div class="pills c-pri" style="margin:0;display:grid;grid-template-columns:repeat(3,1fr)">${
+      [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(x => html`<button class="${temaElegido() === x[0] ? 'on' : ''}" ${on('elegirTema', x[0])}>${x[1]}</button>`)}</div></div>` +
+    (enLocal() ? tarjeta('opt tarj', AIC.regla, 'ok', 'Tu plan', 'Cambia tu objetivo, tus días o tu equipo y te armo la rutina otra vez', html`<button class="btn ghost sm" ${on('abrirInicio', true)}>Rehacer</button>`) : '') +
+    tog('flujoDia', enLocal(), 'Elegir qué entreno cada día', 'Al abrir pregunta qué toca, arma tu rutina con tiempos y te deja hacer varios ejercicios a la vez') +
     tog('animaciones', true, 'Animación de cada ejercicio', 'Una figura hace el movimiento con su equipo y su tempo; el músculo que trabaja en naranja', AIC.flechas, 'pri') +
     tog('sencillo', false, 'Modo sencillo', 'Para quien empieza: «Hoy te toca» en 3 pasos, una instrucción por serie y menos pestañas (sin Músculos ni Reloj)', AIC.chispa, 'ok') +
     tarjeta('opt tarj', AIC.flechas, 'pri', 'Tour de la app', '4 pasos: dónde pesarte, elegir el día, anotar series y la comida', html`<button class="btn ghost sm" ${on('iniciarTour')}>Ver</button>`) +
@@ -87,7 +91,7 @@ function abrirAjustes() {
       (DATA.memoria || []).length ? html`<button class="btn ghost sm" ${on('abrirMemoria')}>Ver</button>` : '') +
     (!scriptAlDia() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza tu script a la ' + SCRIPT_ESPERADO,
         'Tu hoja tiene la ' + (DATA.scriptVersion || 'anterior a la 7.4') + '. La app funciona, pero sin las mejoras nuevas del script (te lo manda tu coach).')
-      : !motorAlDia() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza Progresion.gs en tu script',
+      : !motorAlDia() && !enLocal() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza Progresion.gs en tu script',
         (DATA.motorFirma ? 'El motor de progresión de tu hoja es de otra versión' : 'A tu proyecto de Apps Script le falta el archivo Progresion.gs') +
         '. Mientras, la app calcula la sugerencia de cada ejercicio con su propio motor.') : '') +
     (NATIVO && APK_OK === false ? tarjeta('opt tarj aviso-script', AIC.cel, 'acc', 'Instala el APK nuevo',
@@ -114,7 +118,7 @@ function abrirAjustes() {
     html`<div class="pills c-pri" style="margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr)">${Object.keys(FOCOS).map(f => html`<button class="${f === focoMus() ? 'on' : ''}" ${on('setFoco', String(f))}>${FOCOS[f][0]}</button>`)}</div></div>` +
     tarjeta('opt', AIC.cubiertos, 'ok', 'Meta de proteína', 'Unos 1.6–2 g por kilo de tu peso',
       html`<div class="unit paso c-ok"><button ${on('cambiarMeta', -5)}>−5</button><button class="on num" style="pointer-events:none">${metaProt()} g</button><button ${on('cambiarMeta', 5)}>+5</button></div>`) +
-    html`<div class="opt" style="display:block">${sec(AIC.cal, 'acc', 'Días de aviso')}<div class="muted">Esos días te llega a las 5:00 am lo que te toca</div><div class="dias">${
+    html`<div class="opt" style="display:block">${sec(AIC.cal, 'acc', enLocal() ? 'Días de gym' : 'Días de aviso')}<div class="muted">${enLocal() ? 'Los demás días la app te marca descanso' : 'Esos días te llega a las 5:00 am lo que te toca'}</div><div class="dias">${
       [1, 2, 3, 4, 5, 6, 0].map(d => html`<button class="${(DATA.dias || []).includes(d) ? 'on' : ''}" ${on('cambiarDias', d)}>${DIAS_CORTOS[d]}</button>`)}</div></div>` +
     tarjeta('opt', AIC.regla, 'cyan', 'Meta de cintura', DATA.cuerpo && DATA.cuerpo.actual ? 'Hoy: ' + DATA.cuerpo.actual + ' cm' : 'A la altura del ombligo',
       DATA.cuerpo && DATA.cuerpo.meta
@@ -130,8 +134,9 @@ function abrirAjustes() {
     tarjeta('opt tarj', AIC.cerebro, 'acc', 'Lo que falló',
       fallas ? fallas + ' aviso' + (fallas === 1 ? '' : 's') + ' guardado' + (fallas === 1 ? '' : 's') + ' en este celular' : 'Nada falló últimamente',
       fallas ? html`<button class="btn ghost sm" ${on('abrirFallas')}>Ver</button>` : '') +
-    html`<a class="btn ghost block hoja" href="${urlSegura(DATA.resumen.sheetUrl)}" target="_blank" rel="noopener">${AIC.tabla} Abrir mi hoja de Google</a>` +
-    (NATIVO ? '' : html`<div class="opt"><div class="txt"><div class="t1" style="font-size:15px">Pasar a la app nativa (APK)</div><div class="muted">Copia tu link y pégalo en la app la primera vez</div></div>` +
+    (enLocal() ? tarjeta('opt tarj', AIC.tabla, 'cyan', 'Conectar una hoja de Google', 'Para quien ya usa Gym con su hoja. Lo que anotaste aquí no se pasa a la hoja', html`<button class="btn ghost sm" ${on('conectarHoja')}>Conectar</button>`)
+      : html`<a class="btn ghost block hoja" href="${urlSegura(DATA.resumen.sheetUrl)}" target="_blank" rel="noopener">${AIC.tabla} Abrir mi hoja de Google</a>`) +
+    (NATIVO || enLocal() ? '' : html`<div class="opt"><div class="txt"><div class="t1" style="font-size:15px">Pasar a la app nativa (APK)</div><div class="muted">Copia tu link y pégalo en la app la primera vez</div></div>` +
       html`<button class="btn ghost sm" ${on('copiarLinkConfig')}>Copiar</button></div>`) +
     html`<div class="muted" style="text-align:center;margin-top:14px;font-size:12px">Gym ${VERSION_APP}${NATIVO ? ' (app)' : ''} · ${DATA.nombre || ''}</div>`;
   abrirModal('completa');
@@ -298,7 +303,7 @@ function guardarCarrera(km) {
   setTimeout(() => enviar().then(actualizar), 1500);
 }
 function descargarRespaldo() {
-  const datos = { exportado: new Date().toISOString(), pendientes: cola().map(op => op.action === 'saveFoto' ? Object.assign({}, op, { args: ['(foto)'] }) : op), datos: DATA, sesion: sesion() };
+  const datos = { exportado: new Date().toISOString(), pendientes: cola().map(op => op.action === 'saveFoto' ? Object.assign({}, op, { args: ['(foto)'] }) : op), datos: DATA, sesion: sesion(), local: LS.get('gym_local', null) };
   const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a'); a.href = url; a.download = 'gym-respaldo-' + hoy() + '.json';
   document.body.appendChild(a); a.click(); a.remove();

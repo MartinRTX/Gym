@@ -67,7 +67,7 @@
 .tpaso { font-size: 14px; font-weight: 700; margin: 14px 0 8px; }
 .tchips { display: flex; flex-wrap: wrap; gap: 8px; }
 .tch { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); padding: 8px 13px; font-size: 14.5px; font-weight: 600; }
-.tch.on { background: var(--ok); border-color: var(--ok); color: #0E0C14; }
+.tch.on { background: var(--ok); border-color: var(--ok); color: var(--on-pri); }
 .ttort { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 600; margin-left: 4px; }
 .tmios { display: flex; gap: 8px; overflow-x: auto; margin: 8px -18px 4px; padding: 0 18px 2px; scrollbar-width: none; }
 .tmios button { flex: none; display: flex; flex-direction: column; align-items: flex-start; border: 0; border-radius: 14px; background: var(--card2); color: var(--text); padding: 10px 12px; max-width: 220px; text-align: left; }
@@ -282,8 +282,8 @@ body.descansando .ex.open .set.sig .tipo { color: var(--pri); }
 .ready .pills button { padding: 10px 4px; }
 .cuerpo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0 2px; }
 .cuerpo svg { width: 100%; max-height: 380px; }
-.cuerpo { --sil: #ECE8F4; --silb: #CFC8DC; --nzc: #DDD7E8; --z0: #C4BCD4; }
-@media (prefers-color-scheme: dark) { .cuerpo { --sil: #262230; --silb: #3A3546; --nzc: #322D3D; --z0: #4A4458; } }
+.cuerpo { --sil: #E6EBF5; --silb: #C3CDE0; --nzc: #D6DEEC; --z0: #B9C5DB; }
+[data-tema=oscuro] .cuerpo { --sil: #1E2B49; --silb: #35456C; --nzc: #2A3960; --z0: #465A8A; }
 .cuerpo .sil { fill: var(--sil); } .cuerpo .sil.borde { stroke: var(--silb); stroke-width: 2; }
 .cuerpo .nz { fill: var(--nzc); stroke: var(--card); stroke-width: 1.1; }
 .cuerpo [data-m] { stroke: var(--card); stroke-width: 1.1; stroke-linejoin: round; cursor: pointer; transition: fill .45s ease, fill-opacity .45s ease; }
@@ -313,19 +313,14 @@ body.descansando .ex.open .set.sig .tipo { color: var(--pri); }
 :root { --rut: var(--pri); --rut-g: var(--g-pri); --rut-weak: var(--pri-weak); }
 body[data-rut=Push] { --rut: var(--acc); --rut-g: var(--g-acc); --rut-weak: var(--acc-weak); }
 body[data-rut=Pull] { --rut: var(--cyan); --rut-g: var(--g-cg); --rut-weak: var(--cyan-weak); }
-body[data-rut=Core] { --rut: var(--ok); --rut-g: linear-gradient(90deg, #22C55E, var(--ok)); --rut-weak: var(--ok-weak); }
+body[data-rut=Core] { --rut: var(--ok); --rut-g: var(--ok); --rut-weak: var(--ok-weak); }
 body[data-rut=Trote] { --rut: var(--red); --rut-g: var(--g-red); --rut-weak: var(--red-weak); }
 
 /* Encabezado */
 .top { margin-top: 8px; }
 /* GYM MB: "MB" toma el color de la sección (Entrenar rojo, Comida ámbar, Progreso cian-verde, Músculos verde, Reloj cian) */
-:root { --marca: var(--g-red); }
-body[data-tab=Comida] { --marca: linear-gradient(90deg, var(--acc), #FACC15); }
-body[data-tab=Progreso] { --marca: var(--g-cg); }
-body[data-tab=Musculos] { --marca: linear-gradient(90deg, var(--ok), #A3E635); }
-body[data-tab=Reloj] { --marca: var(--g-cg); }
 .brand { font-size: 25px; font-weight: 900; letter-spacing: -.01em; }
-.brand span { background: var(--marca); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 2px; }
+.brand span { color: var(--pri); }
 .sync { font-weight: 700; padding: 5px 11px; }
 .sync.ok { border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
 .gear { width: 38px; height: 38px; border-radius: 50%; background: transparent; border: 1px solid var(--line); }
@@ -339,7 +334,7 @@ h2 { letter-spacing: .1em; font-size: 11.5px; margin-top: 22px; }
 .t2 { letter-spacing: -.02em; }
 
 /* Botones: los principales con degradado y brillo */
-.btn { background: var(--g-pri); color: #fff; box-shadow: 0 8px 22px -8px var(--glow); letter-spacing: -.01em; }
+.btn { background: var(--g-pri); color: var(--on-pri); box-shadow: 0 8px 22px -8px var(--glow); letter-spacing: -.01em; }
 .btn.ghost { box-shadow: none; }
 .btn.acc { background: var(--g-acc); color: var(--on-acc); }
 .btn.verde { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); box-shadow: none; }
@@ -374,7 +369,7 @@ h2 { letter-spacing: .1em; font-size: 11.5px; margin-top: 22px; }
 .ex-ico { background: var(--rut-weak); color: var(--rut); border-radius: 12px; }
 .ex.done .ex-ico { background: var(--ok-weak); color: var(--ok); }
 .ex-name { font-size: 16px; letter-spacing: -.01em; }
-.mod { color: var(--rut); border-color: color-mix(in srgb, var(--rut) 40%, transparent); background: color-mix(in srgb, var(--rut) 10%, transparent); border-radius: 7px; }
+.mod { color: var(--rut); border-color: color-mix(in srgb, var(--rut) 40%, transparent); background: color-mix(in srgb, var(--rut) 6%, transparent); border-radius: 7px; }
 .unit { border-width: 1px; border-radius: 12px; background: var(--card2); }
 .unit button.on { background: var(--rut); color: var(--on-pri); border-radius: 9px; }
 .tip { border-radius: 14px; }
@@ -384,7 +379,7 @@ h2 { letter-spacing: .1em; font-size: 11.5px; margin-top: 22px; }
 .val, .chk { border-width: 1px; border-radius: 14px; }
 .set.hecho { background: color-mix(in srgb, var(--ok) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 30%, transparent); }
 .set.hecho .val { background: transparent; border-color: color-mix(in srgb, var(--ok) 25%, transparent); }
-.set.hecho .chk { background: var(--ok); border-color: var(--ok); color: #0E0C14; }
+.set.hecho .chk { background: var(--ok); border-color: var(--ok); color: var(--on-pri); }
 .sets-h { letter-spacing: .08em; }
 
 /* Barra de sesión arriba */
@@ -410,13 +405,13 @@ h2 { letter-spacing: .1em; font-size: 11.5px; margin-top: 22px; }
 /* Registrar trote */
 .card.trote .cap-t { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .card.trote .sincro { font-size: 12.5px; font-weight: 700; color: var(--cyan); }
-.cap { border: 0; background: var(--g-pri); color: #fff; box-shadow: 0 10px 24px -10px var(--pri); }
+.cap { border: 0; background: var(--g-pri); color: var(--on-pri); box-shadow: 0 10px 24px -10px var(--pri); }
 .cap .icon { width: 18px; height: 18px; }
 .datos3 > div { background: var(--card2); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
 .datos3 > div > .muted { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .datos3 .val { border: 0; background: transparent; text-align: left; padding: 0; height: 38px; font-size: 24px; }
 .datos3 .val.vacio { font-size: 15px; }
-.card.trote .pills button.on, body[data-rut=Trote] .pills button.on { background: var(--cyan); border-color: var(--cyan); color: #0E0C14; }
+.card.trote .pills button.on, body[data-rut=Trote] .pills button.on { background: var(--cyan); border-color: var(--cyan); color: var(--on-pri); }
 .card.trote .pills button { border-color: color-mix(in srgb, var(--cyan) 35%, transparent); }
 .medal.int { background: var(--red-weak); color: var(--red); } .medal.fac { background: var(--cyan-weak); color: var(--cyan); }
 .rojo { color: var(--red); } .cian { color: var(--cyan); }
@@ -431,7 +426,7 @@ h2 { letter-spacing: .1em; font-size: 11.5px; margin-top: 22px; }
 .ring .v { font-size: 46px; letter-spacing: -.04em; line-height: 1.05; }
 .ring .v small { font-size: 20px; color: var(--muted); font-weight: 700; }
 .protcard .falta { margin-top: 2px; }
-.pill.prio { background: var(--red); color: #fff; text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
+.pill.prio { background: var(--red); color: var(--on-pri); text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; }
 .consejo { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 9%, transparent); color: var(--muted); font-size: 13.5px; }
 .iacard { border-color: color-mix(in srgb, var(--pri) 40%, transparent); }
 .iacard .btn { background: var(--g-cg); color: var(--on-cg); box-shadow: 0 10px 24px -10px var(--cyan); }
@@ -510,15 +505,15 @@ select { border-width: 1px; border-radius: 14px; }
 .asec { display: flex; align-items: center; gap: 8px; font-size: 15.5px; margin-bottom: 6px; }
 .asec svg { width: 19px; height: 19px; display: block; }
 .completa .pills button { border-width: 1px; border-radius: 12px; padding: 12px 6px; font-weight: 700; background: var(--card2); }
-.pills.c-cyan button.on { background: linear-gradient(135deg, #06B6D4, #22D3EE); border-color: transparent; color: #0E0C14; }
+.pills.c-cyan button.on { background: var(--cyan); border-color: transparent; color: var(--on-pri); }
 .pills.c-pri button.on { background: var(--g-pri); border-color: transparent; color: #fff; }
 .pills.c-red button.on { background: var(--g-red); border-color: transparent; color: #fff; }
 .unit.paso { border: 0; background: transparent; gap: 6px; overflow: visible; }
 .unit.paso button { min-width: 40px; height: 40px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--card2); color: var(--muted); }
-.unit.paso button.on { min-width: 76px; color: #0E0C14; border: 0; background: var(--ok); }
+.unit.paso button.on { min-width: 76px; color: var(--on-pri); border: 0; background: var(--ok); }
 .unit.paso.c-cyan button.on { background: var(--cyan); }
 .dias { gap: 8px; } .dias button { border-width: 1px; border-radius: 12px; padding: 11px 0; }
-.dias button.on { background: var(--g-pri); border-color: transparent; color: #fff; }
+.dias button.on { background: var(--g-pri); border-color: transparent; color: var(--on-pri); }
 .completa input[type=date] { background: var(--card); border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); border-radius: 16px; padding: 14px 16px; font-weight: 700; letter-spacing: .05em; }
 .hoja { display: flex !important; align-items: center; justify-content: center; gap: 10px; text-decoration: none; margin-top: 8px; padding: 16px; border-radius: 18px; }
 .hoja svg { width: 20px; height: 20px; color: var(--ok); }
@@ -724,11 +719,11 @@ body.sencillo #nEntrenar { order: 2; } body.sencillo #nProgreso { order: 3; }
 .hoytoca li i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: var(--card); border: 2px solid var(--line); color: var(--pri); }
 .hoytoca li small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); margin-top: 1px; }
 .hoytoca li.ok button { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--ok); }
-.hoytoca li.ok i { background: var(--ok); border-color: var(--ok); color: #fff; }
-.hoytoca li.ya button { background: var(--pri); color: #fff; }
+.hoytoca li.ok i { background: var(--ok); border-color: var(--ok); color: var(--on-pri); }
+.hoytoca li.ya button { background: var(--pri); color: var(--on-pri); }
 .hoytoca li.ya small { color: inherit; opacity: .85; }
 .hoytoca li.ya i { border-color: currentColor; background: transparent; color: inherit; }
-.facil { background: var(--pri); color: #fff; border-radius: 14px; padding: 12px 14px; font-weight: 650; font-size: 16px; line-height: 1.35; margin-bottom: 10px; }
+.facil { background: var(--pri); color: var(--on-pri); border-radius: 14px; padding: 12px 14px; font-weight: 650; font-size: 16px; line-height: 1.35; margin-bottom: 10px; }
 .exfoto { display: block; width: 100%; height: 120px; object-fit: cover; border-radius: 14px; margin-bottom: 10px; }
 .exfoto.grande { height: 190px; }
 .exfoto-vacia { display: block; width: 100%; border: 1.5px dashed var(--line); background: none; color: var(--text); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-weight: 650; text-align: left; }
@@ -757,8 +752,7 @@ body.sencillo #nEntrenar { order: 2; } body.sencillo #nProgreso { order: 3; }
 .anim-tempo { font-size: 13px; margin: 0 2px 8px; }
 
 /* ===== v9.5 ===== */
-:root { --act: #0E7490; --on-act: #FFFFFF; --act-weak: #E0F5FA; --on-dia: #FFFFFF; --dia: var(--pri); }
-@media (prefers-color-scheme: dark) { :root { --act: #22C3E6; --on-act: #06222A; --act-weak: #0B2A33; --on-dia: #120F1C; } }
+:root { --act: var(--pri); --on-act: var(--on-pri); --act-weak: var(--pri-weak); --on-dia: var(--on-pri); --dia: var(--pri); }
 /* Color de cada día: Push naranja, Pull rojo, Legs amarillo, Core verde, Trote cian */
 body[data-rut=Push] { --dia: var(--acc); } body[data-rut=Pull] { --dia: var(--red); } body[data-rut=Legs] { --dia: var(--leg); }
 body[data-rut=Core] { --dia: var(--ok); } body[data-rut=Trote] { --dia: var(--cyan); }
@@ -807,19 +801,9 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .ex-head .empezar { flex: none; padding: 9px 14px; font-size: 14px; border-radius: 12px; margin-left: 6px; }
 
 /* ===== v9.8 ===== */
-@media (prefers-color-scheme: light) {
-  :root { --acc: #C2410C; --ok: #15803D; --leg: #8A6400; --cyan: #0E7490; --red: #BE123C; --muted: #5B5570; }
-  #nav button { color: #4F4A60; }
-  .chip .cht small, .chip.on .cht small { opacity: 1; }
-  /* Texto verde o cian sobre su fondo clarito: un tono más */
-  .food b, .pill.ok, .btn.verde, .ruta li .n, .rapido { color: #116030; }
-  .mod, .equipo { color: #0B5F75; }
-  .unit.paso button.on { color: #fff; }
-}
-@media (prefers-color-scheme: dark) {
-  /* Sobre morado o rojo claro, texto oscuro */
-  .dias button.on, .pills button.on, .pills.c-pri button.on, .pills.c-red button.on { color: #0E0C14; }
-}
+.chip .cht small, .chip.on .cht small { opacity: 1; }
+.unit.paso button.on { color: var(--on-pri); }
+.dias button.on, .pills button.on, .pills.c-pri button.on, .pills.c-red button.on, .pills.c-cyan button.on { color: var(--on-pri); }
 
 /* v10.4 (auditoría): los enlaces y el ▶ de técnica medían ~20 px de alto, difíciles de atinar con el dedo.
    Una zona de toque invisible más grande (~44 px) alrededor de cada uno, sin mover nada de lugar */
