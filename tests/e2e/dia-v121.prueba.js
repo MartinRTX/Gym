@@ -76,20 +76,24 @@ const revisar = (p, sel) => p.evaluate(sel => {
     ok(n + ': quitar uno baja el porcentaje y avisa cuánto falta', /Te falta 1/.test(await p.locator('#diaPie').innerText()), await p.locator('#diaPie').innerText());
     await p.locator('#toast', { hasText: 'Deshacer' }).getByText('Deshacer').click();
     ok(n + ': y se puede deshacer', (await rut()).ej.length === r.ej.length);
-    // 4. Empezar: calentamiento primero
+    // 4. Empezar: la rutina completa y, al abrir algo, solo eso
     await toca('.btn', 'Empezar');
-    ok(n + ': empieza por el calentamiento, en 0 %', await V.locator('.dia-pest .on').innerText().then(x => /Calentamiento/.test(x)) && await p.evaluate(() => sesionActiva() && avanceRutina(rutinaHoy()).cal === 0));
+    ok(n + ': al empezar sale toda la rutina, con el calentamiento primero', await V.locator('.dia-fila.viva').count() === r.ej.length + 1 && (await rut()).ver === '' && await V.locator('.dia-fila.sigue').innerText().then(x => /Calentamiento/.test(x)));
+    await foto('empezada'); await toca('.dia-fila.viva .cuerpo', 'Calentamiento');
+    ok(n + ': empieza por el calentamiento, en 0 %', /Calentamiento/.test(await V.locator('h1').innerText()) && await p.evaluate(() => sesionActiva() && avanceRutina(rutinaHoy()).cal === 0));
     await V.locator('.dia-chk').nth(0).click(); await foto('calentamiento');
     await p.evaluate(() => pintarTodo());
     ok(n + ': si se vuelve a pintar a medio calentamiento, ahí sigues', (await rut()).ver === 'cal');
     ok(n + ': cada calentamiento hecho sube su porcentaje', await p.evaluate(() => avanceRutina(rutinaHoy()).cal) === Math.round(100 / r.cal.length));
     for (let k = 1; k < r.cal.length; k++) await V.locator('.dia-chk').nth(k).click();
     await p.waitForTimeout(400); r = await rut();
-    ok(n + ': al terminar el calentamiento abre el primer ejercicio', r.ver === r.ej[0] && await V.locator('.dia-pest [role=tab]').count() === 1 && await p.evaluate(n => document.getElementById('ex-' + n) !== null, r.ver));
+    ok(n + ': al terminar el calentamiento regresa a la rutina y marca el que sigue', r.ver === '' && await V.locator('.dia-fila.sigue b').innerText() === await p.evaluate(n => exDe(n).ejercicio, r.ej[0]));
+    await toca('.dia-fila.sigue .cuerpo'); r = await rut();
+    ok(n + ': al abrir un ejercicio se ve solo ese', r.ver === r.ej[0] && !await p.locator('.nav').isVisible() && !await p.locator('#fecha').isVisible() && !await V.locator('.sesbar, .dia-pie, .dia-fila, .dia-pest').count() && await p.evaluate(n => document.getElementById('ex-' + n) !== null, r.ver));
     await foto('un ejercicio');
     // Dos a la vez
-    await V.locator('[aria-label="Hacer otro ejercicio a la vez"]').click(); await p.waitForTimeout(300); await foto('a la vez', '#sheet');
-    await p.locator('#sheet .dia-fila').first().click(); await p.waitForTimeout(300); r = await rut();
+    await V.locator('[aria-label="Hacer otro ejercicio a la vez"]').click(); await p.waitForTimeout(300); await foto('a la vez');
+    await V.locator('#diaLista .dia-fila').first().click(); await p.waitForTimeout(300); r = await rut();
     ok(n + ': dos ejercicios a la vez, cada uno en su pestaña', r.act.length === 2 && await V.locator('.dia-pest [role=tab]').count() === 2 && r.ver === r.act[1], r.act);
     await foto('dos a la vez');
     await V.locator('.dia-pest [role=tab]').first().click();
@@ -97,7 +101,7 @@ const revisar = (p, sel) => p.evaluate(sel => {
     await p.evaluate(() => pintarTodo()); ok(n + ': al llegar datos nuevos no te cambia de pestaña', (await rut()).ver === r.act[0]);
     await p.evaluate(() => diaOtraRutina()); await foto('a la mitad');
     ok(n + ': entrenar otra cosa no borra lo que llevas', /Seguir con tu rutina de pierna/.test(await V.innerText())); await toca('.dia-plan');
-    ok(n + ': y regresas a donde ibas', (await rut()).ver === r.act[0] && await V.locator('.dia-pest').count() === 1);
+    ok(n + ': y regresas a donde ibas', (await rut()).ver === r.act[0] && await V.locator('.dia-pest').count() === 1, await rut());
     // 5. La regla
     const A = r.act[0], ix = await p.evaluate(n => state[n].sets.findIndex(s => s.t !== 'C'), A);
     await p.evaluate(([n, i]) => teclado(n, i, 'w'), [A, ix]); await p.waitForTimeout(400);
@@ -129,7 +133,7 @@ const revisar = (p, sel) => p.evaluate(sel => {
     await p.evaluate(() => { const d = document.querySelector('.rest'); if (d) d.classList.remove('show'); window.scrollTo(0, 0); }); await foto('sigue');
     // Cerrar la app a la mitad
     await p.reload(); await p.waitForTimeout(1300);
-    ok(n + ': al reabrir sigue donde ibas', JSON.stringify((await rut()).ej) === JSON.stringify(r.ej) && await V.locator('.dia-pest').count() === 1 && await p.evaluate(() => avanceRutina(rutinaHoy()).cal) === 100);
+    ok(n + ': al reabrir sigue donde ibas', JSON.stringify((await rut()).ej) === JSON.stringify(r.ej) && (await rut()).ver === r.ver && await V.locator('.ex.open').count() === 1 && await p.evaluate(() => avanceRutina(rutinaHoy()).cal) === 100);
     for (let k = 0; k < 9; k++) { const q = await p.evaluate(() => { const r = rutinaHoy(), n = r.ej.find(x => !cardDone(x)); if (n) { state[n].sets.forEach(x => { x.w = x.w || 20; x.r = x.r || 10; x.ok = true; }); guardar(n); } return n || ''; }); await p.waitForTimeout(250); if (!q) break; }
     await p.waitForTimeout(400);
     ok(n + ': con todos hechos llega al 100 %', await p.evaluate(() => avanceRutina(rutinaHoy()).pct) === 100 && /Terminaste tu rutina/.test(await V.innerText()), await p.evaluate(() => avanceRutina(rutinaHoy())));
@@ -137,7 +141,7 @@ const revisar = (p, sel) => p.evaluate(sel => {
     await p.evaluate(() => { terminarSesion(); }); await p.waitForTimeout(400); await p.evaluate(() => { const x = [...document.querySelectorAll('#sheet button')].find(x => /cerrar|listo|terminar/i.test(x.textContent)); if (x) x.click(); cerrarModal(); }); await p.waitForTimeout(500);
     if (await p.evaluate(() => !!sesion().ended)) { ok(n + ': al cerrar la sesión queda el resumen con el porcentaje', /100 %/.test(await V.innerText()), (await V.innerText()).slice(0, 200)); await foto('fin');
       await toca('.btn', 'Entrenar otra cosa'); await toca('.dia-op', 'Core'); await toca('.dia-atajo.pri'); await toca('.btn', 'Empezar');
-      ok(n + ': después de terminar puedes entrenar otra cosa', await p.evaluate(() => sesionActiva() && rutinaHoy().tipo === 'Core' && avanceRutina(rutinaHoy()).hechos === 0) && await V.locator('.dia-pest').count() === 1);
+      ok(n + ': después de terminar puedes entrenar otra cosa', await p.evaluate(() => sesionActiva() && rutinaHoy().tipo === 'Core' && avanceRutina(rutinaHoy()).hechos === 0) && await V.locator('.dia-fila.viva').count() > 1);
       await p.evaluate(n => { const r = rutinaHoy(); r.tipo = 'Legs'; r.ej = DATA.exercises.filter(e => cardDone(e.name)).map(e => e.name); guardarRutina(r); }); } else ok(n + ': la sesión se cerró', false, await p.locator('#sheet').innerText());
     // Mañana: otra vez pregunta, y ahora sí hay rutina pasada
     const hechos = await p.evaluate(() => { const l = leerLocal(), k = sumarDias(hoy(), -1), n = rutinaHoy().ej.length; l.series.forEach(x => { x.day = k; x.ts -= 864e5; }); guardarLocal(l); ['gym_rut_', 'gym_ses_', 'gym_super_'].forEach(c => LS.del(c + hoy())); LS.keys ? 0 : 0; return n; });
@@ -167,7 +171,7 @@ const revisar = (p, sel) => p.evaluate(sel => {
     await p.evaluate(() => diaTipo('Legs')); await foto(2); await p.evaluate(() => diaSugerida()); await foto(3);
     const r = await p.evaluate(() => rutinaHoy().ej.map(n => { const e = PLAN.CATALOGO.find(x => x.ejercicio === exDe(n).ejercicio); return [e.eq.includes('m'), e.ev.includes('rodilla')]; }));
     ok('En casa y con la rodilla mala: solo lo que puedes hacer', r.length >= 2 && r.every(x => x[0] && !x[1]), r);
-    await p.evaluate(() => { diaEmpezar(); diaSaltarCal(); }); await foto(4);
+    await p.evaluate(() => { diaEmpezar(); }); await foto('4a'); await p.evaluate(() => { diaAbrir(rutinaHoy().ej[0]); }); await foto(4);
     await p.evaluate(() => { const n = rutinaHoy().ver; teclado(n, 0, 'r'); }); await foto(5, '#kpSheet');
     const caja = await p.locator('#kpSheet').boundingBox();
     ok('360 × 640: la regla cabe completa', caja.y >= 0 && caja.y + caja.height <= 641, caja);
@@ -204,8 +208,8 @@ const revisar = (p, sel) => p.evaluate(sel => {
     await p.evaluate(() => { setAjuste('flujoDia', true); OPEN = ''; pintarEntrenar(); }); const r = [];
     for (const t of ['Push', 'Pull', 'Legs', 'Full']) r.push(await p.evaluate(t => { diaTipo(t); const pas = rutinasPasadas(t).length, sug = sugeridaDia(t, []).length; diaSugerida(); const x = [t, pas, sug, tiempoRutina(rutinaHoy())]; return x; }, t));
     ok('Con hoja y prendido: sugiere con tus ejercicios y tiempos', r.filter(x => x[2] > 0 && x[3] > 5).length >= 3, r);
-    await p.evaluate(() => { diaEmpezar(); diaSaltarCal(); }); await p.waitForTimeout(300); if (process.env.FOTOS) await p.screenshot({ path: process.env.FOTOS + '/hoja.png' });
-    ok('Con hoja: entrena en pestañas sin errores', await p.locator('.dia-pest').count() === 1 && !errs.length, errs);
+    await p.evaluate(() => { diaEmpezar(); diaAbrir(rutinaHoy().ej[0]); }); await p.waitForTimeout(300); if (process.env.FOTOS) await p.screenshot({ path: process.env.FOTOS + '/hoja.png' });
+    ok('Con hoja: entrena con el ejercicio en foco, sin errores', await p.locator('#vEntrenar .ex.open').count() === 1 && !await p.locator('.nav').isVisible() && !errs.length, errs);
     await ctx.close();
   }
   await b.close();

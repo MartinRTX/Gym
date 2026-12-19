@@ -5,7 +5,7 @@
 const enLocal = () => KEY === 'local';
 /** @returns {any} */
 function leerLocal() {
-  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {} }, LS.get('gym_local', null) || {});
+  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], cambios: {} }, LS.get('gym_local', null) || {});
 }
 function guardarLocal(b) { if (!LS.set('gym_local', b)) throw new Error('Sin espacio en el celular'); }
 
@@ -26,15 +26,33 @@ const ACCION_LOCAL = {
   saveConfig: (b, c) => { Object.assign(b.cfg, c); },
   savePaso: (b, name, p) => { b.pasos[name] = p; },
   saveAjuste: (b, name, v) => { b.ajustes[name] = v; },
+  // Cambio para siempre en tu plan: ese ejercicio ya no sale (a = '') o sale otro en su lugar
+  cambioPlan: (b, de, a) => { const antes = Object.keys(b.cambios).filter(k => b.cambios[k] === de); (antes.length ? antes : [de]).forEach(k => { if (k === a) delete b.cambios[k]; else b.cambios[k] = a; }); },
   cambiarVariante: (b, de, a, bDe, bA) => { b.bloques[de] = bDe; b.bloques[a] = bA; }
 };
 async function apiLocal(accion, args) {
   if (accion === 'data') return datosLocales();
+  if (accion === 'nuevoEjercicio') return nuevoLocal(args[0]);
   if (accion !== 'batch') return [];
   const b = leerLocal();
   args[0].forEach(op => { if (ACCION_LOCAL[op.action]) ACCION_LOCAL[op.action].apply(null, [b].concat(op.args)); });
   guardarLocal(b);
   return args[0].map(op => ({ id: op.id, ok: true }));
+}
+
+// El catálogo de la app más los ejercicios que agregaste (los que quitaste siguen para leer lo que ya hiciste con ellos)
+const catalogoLocal = b => PLAN.CATALOGO.concat(b.propios.map(o => Object.assign(PLAN.propio(o), { quitado: !!o.quitado })));
+const igualNombre = (a, b) => sinAcento(a).replace(/\s+/g, ' ').trim() === sinAcento(b).replace(/\s+/g, ' ').trim();
+function nuevoLocal(o) {
+  const b = leerLocal(), ya = catalogoLocal(b).find(e => !e.quitado && igualNombre(e.ejercicio, o.nombre));
+  if (ya) return { ya: true, ejercicio: ya.ejercicio, grupo: PLAN.diaDe(ya) };
+  b.propios = b.propios.filter(x => !igualNombre(x.nombre, o.nombre)).concat([o]); guardarLocal(b);
+  return { ya: false, ejercicio: o.nombre, grupo: PLAN.diaDe(PLAN.propio(o)) };
+}
+// Los ejercicios de una lista con tus cambios de siempre puestos (sin repetir; si te quedarías sin nada, se queda como estaba)
+function conCambios(nombres, cambios) {
+  const l = [...new Set(nombres.map(n => cambios && cambios[n] !== undefined ? cambios[n] : n).filter(Boolean))];
+  return l.length ? l : nombres;
 }
 
 const lunesLocal = k => sumarDias(k, -((new Date(k + 'T12:00:00').getDay() + 6) % 7));
@@ -56,7 +74,7 @@ function ejercicioLocal(b, grupo, e, dosis, enPlan) {
       : e.asistida ? 'Primera vez: pon la asistencia que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.'
       : 'Primera vez: empieza ligero y quédate con el peso que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.',
     anterior: ult ? ult.sets.map(s => ({ w: s.w, r: s.r, t: s.t, rpe: s.rpe || null })) : [], lastWhen: ult ? ddmm(ult.day) : '', sinPeso: !!e.sinPeso, musculo: e.musculo, sec: '', barra: e.barra || 0, mult: e.mult || 1,
-    sugerido: null, done: !!deHoy, uid: deHoy ? deHoy.uid : '', hoySets: deHoy ? deHoy.sets : [], ajuste: b.ajustes[name] || '', patron: '', modalidad: e.modalidad, descanso: dosis.descanso, ev: e.ev, sinAnim: !!e.sinAnim, variante: TIPO_NOM[e.tipo], hist: [], repsEn: {} };
+    sugerido: null, done: !!deHoy, uid: deHoy ? deHoy.uid : '', hoySets: deHoy ? deHoy.sets : [], ajuste: b.ajustes[name] || '', patron: '', modalidad: e.modalidad, descanso: dosis.descanso, ev: e.ev, sinAnim: !!e.sinAnim, variante: TIPO_NOM[e.tipo], tecnica: e.tecnica || '', propio: !!e.propio, hist: [], repsEn: {} };
   const corp = (ultimoPesoLocal(b) || 72) * 2.2046;
   if (!e.sinPeso) antes.forEach(x => {
     let e1 = 0;
@@ -95,11 +113,12 @@ function trotesLocales(b, lunes) {
 }
 // Todo lo que la app espera de la hoja (la forma de getData del script), armado con tu plan y lo que has anotado
 function datosLocales() {
-  const b = leerLocal(), p = b.perfil, h = hoy(), lunes = lunesLocal(h), m = PLAN.metas(p), sesiones = PLAN.rutina(p).sesiones, lista = [];
+  const b = leerLocal(), p = b.perfil, h = hoy(), lunes = lunesLocal(h), m = PLAN.metas(p), lista = [], cat = catalogoLocal(b), enCat = n => cat.find(x => x.ejercicio === n);
+  const sesiones = PLAN.rutina(p).sesiones.map(s => Object.assign({}, s, { ejercicios: conCambios(s.ejercicios.map(x => x.ejercicio), b.cambios).filter(enCat).map((n, i) => s.ejercicios.find(x => x.ejercicio === n) || Object.assign({ tipo: enCat(n).tipo, ejercicio: n }, PLAN.dosis(p, enCat(n), i, false))) }));
   // Todo el catálogo, en sus días (Push, Pull, Legs y Core); los de tu plan traen las series y repeticiones del plan
   const delPlan = {}; sesiones.forEach(s => s.ejercicios.forEach(x => { if (!delPlan[x.ejercicio]) delPlan[x.ejercicio] = x; }));
-  const nombreDe = e => { const c = PLAN.CATALOGO.find(x => x.ejercicio === e); return (c ? PLAN.diaDe(c) : 'Push') + ': ' + e; };
-  PLAN.CATALOGO.forEach(e => lista.push(ejercicioLocal(b, PLAN.diaDe(e), e, delPlan[e.ejercicio] || PLAN.dosis(p, e, 2, false), !!delPlan[e.ejercicio])));
+  const nombreDe = e => { const c = enCat(e); return (c ? PLAN.diaDe(c) : 'Push') + ': ' + e; };
+  cat.filter(e => !e.quitado).forEach(e => lista.push(ejercicioLocal(b, PLAN.diaDe(e), e, delPlan[e.ejercicio] || PLAN.dosis(p, e, 2, false), !!delPlan[e.ejercicio])));
   const grupos = ['Push', 'Pull', 'Legs', 'Core'], grupoDe = x => nombreDe(ejercicioDe(x.name)).split(': ')[0], series = b.series.slice().sort(porDia);
   const ultG = series[series.length - 1], diasGym = [...new Set(series.map(x => x.day))];
   // Lo que toca hoy en tu plan (o lo siguiente, si hoy descansas) y lo que hiciste otros días, para repetirlo
@@ -116,13 +135,13 @@ function datosLocales() {
   const cints = Object.keys(b.cinturas).sort(), cintU = cints.length ? b.cinturas[cints[cints.length - 1]] : null, dato = (o, k) => o[k] === undefined ? null : o[k];
   const zonas = {};
   series.filter(x => difDias(x.day, h) < 7).forEach(x => {
-    const n = x.sets.filter(s => s.t !== 'C' && s.r > 0).length, e = PLAN.CATALOGO.find(y => y.ejercicio === ejercicioDe(x.name));
+    const n = x.sets.filter(s => s.t !== 'C' && s.r > 0).length, e = enCat(ejercicioDe(x.name));
     (e ? e.zonas : []).forEach(q => { zonas[q.z] = (zonas[q.z] || 0) + n * q.w; });
   });
   const ayer = sumarDias(h, -1), prot7 = Object.keys(b.prot).filter(k => k < h && difDias(k, h) <= 7).map(k => b.prot[k].g).filter(Boolean), trotes = trotesLocales(b, lunes), finMes = sumarDias(b.inicio || h, 27);
   return {
     local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.2', ia: false,
-    planHoy: { nombre: laDeHoy.nombre, ej: laDeHoy.ej, hoy: !!toca, dia: sigue.dia }, pasadas: pasadas, perfilPlan: p,
+    planHoy: { nombre: laDeHoy.nombre, ej: laDeHoy.ej, hoy: !!toca, dia: sigue.dia }, pasadas: pasadas, perfilPlan: p, cambios: b.cambios,
     chips: grupos, grupos: grupos, sugGrupo: sug, ultimoGrupo: ultG ? grupoDe(ultG) : '', ultimoGrupoFecha: ultG ? ultG.day : '', bloquePara: grupos.reduce((a, g) => { a[g] = 'A'; return a; }, {}),
     exercises: lista, metaDias: metaD, dias: b.cfg.dias || p.dias, descargaCarrera: false, carrera: b.cfg.carrera || null, plan: null, logros: null, fotos: null, pareja: [], memoria: [],
     mes: b.inicio && h <= finMes ? { van: diasGym.filter(k => k >= b.inicio).length, meta: m.mes.meta, fin: finMes } : null,

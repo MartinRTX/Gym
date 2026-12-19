@@ -3,7 +3,7 @@
 // (Parte de la app: se carga después de local.js; ver el orden en index.html)
 
 /** @type {any} */
-let BN = null;   // { i: paso, r: respuestas, rehacer: viene de Ajustes }
+let BN = null;   // { i: paso, r: respuestas, rehacer: viene de Ajustes, solo: [preguntas a cambiar] o null si son todas }
 const BN_VACIO = { objetivo: '', nombre: '', edad: '', sexo: '', talla: 170, peso: 70, cuerpo: null, meta: null, pesoMeta: null, zonas: [], exp: null, dias: [], min: 60, equipo: '', molestias: [], medico: false, actividad: null };
 const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES_BN = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -87,9 +87,15 @@ const BN_PASOS = [
 ];
 
 /* ----- Abrir, pintar y moverse ----- */
-function abrirInicio(rehacer) {
-  const g = LS.get('gym_inicio', null);
-  BN = { i: rehacer || !g ? 0 : g.i, r: Object.assign({}, BN_VACIO, g ? g.r : {}), rehacer: !!rehacer };
+// Lo que contestaste, con tu último peso anotado
+function respuestasHoy() {
+  const b = leerLocal(), dias = Object.keys(b.pesos).sort();
+  return Object.assign({}, BN_VACIO, b.perfil, dias.length ? { peso: b.pesos[dias[dias.length - 1]] } : {});
+}
+// rehacer: desde «Mi configuración inicial» (parte de tu plan actual, y nada cambia hasta que aceptas el nuevo); solo: las preguntas a cambiar
+function abrirInicio(rehacer, solo) {
+  const g = LS.get('gym_inicio', null), deAntes = rehacer && leerLocal().perfil;
+  BN = { i: solo ? solo[0] : rehacer || !g ? 0 : g.i, r: JSON.parse(JSON.stringify(deAntes ? respuestasHoy() : Object.assign({}, BN_VACIO, g ? g.r : {}))), rehacer: !!rehacer, solo: solo || null };
   cerrarModal();
   ['loading', 'setup', 'app', 'nav'].forEach(x => $(x).classList.add('hide'));
   $('flujo').classList.remove('hide'); document.body.classList.add('en-flujo');
@@ -97,21 +103,24 @@ function abrirInicio(rehacer) {
 }
 function cerrarInicio() { BN = null; $('flujo').classList.add('hide'); $('flujo').innerHTML = ''; document.body.classList.remove('en-flujo'); }
 function pintarInicio(entra) {
-  const n = BN_PASOS.length, fin = BN.i >= n, q = BN_PASOS[BN.i], r = BN.r, osc = temaActual() === 'oscuro', viejo = $('bnCuerpo'), y = viejo ? viejo.scrollTop : 0, paso = Math.min(BN.i + 1, n);
+  const n = BN_PASOS.length, fin = BN.i >= n, q = BN_PASOS[BN.i], r = BN.r, osc = temaActual() === 'oscuro', viejo = $('bnCuerpo'), y = viejo ? viejo.scrollTop : 0;
+  // Al cambiar una sola respuesta, el avance es de esas preguntas y el plan
+  const total = BN.solo ? BN.solo.length + 1 : n, paso = BN.solo ? (fin ? total : BN.solo.indexOf(BN.i) + 1) : Math.min(BN.i + 1, n);
   $('flujo').innerHTML = html`<header class="bn-top">${BN.i || BN.rehacer ? html`<button class="bn-ico" ${on('bnAtras')} aria-label="Atrás">${ICO_ATRAS}</button>` : html`<span class="bn-ico"></span>`}` +
-    html`<div class="bn-av" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${paso}"><i style="width:${paso / n * 100}%"></i></div>` +
+    html`<div class="bn-av" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${paso}"><i style="width:${paso / total * 100}%"></i></div>` +
     html`<button class="bn-ico" ${on('bnTema')} aria-label="${osc ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}">${osc ? ICO_SOL : ICO_LUNA}</button></header>` +
     html`<main class="bn-cuerpo${entra ? ' entra' : ''}" id="bnCuerpo">${fin ? crudo(planListo(bnNum(r))) : html`<h1 tabindex="-1" id="bnTit">${q.t}</h1><p class="bn-sub">${q.s}</p>${crudo(q.c(r))}${
       BN.i === 0 && !BN.rehacer ? html`<button class="bn-plano" ${on('bnConHoja')}>Ya uso Gym con una hoja de Google</button>` : ''}`}</main>` +
-    html`<footer class="bn-pie"><button class="bn-sig" id="bnSig" ${fin ? on('bnTerminar') : on('bnSiguiente')}${fin || q.ok(r) ? '' : ' disabled'}>${fin ? 'Empezar a entrenar' : q.boton ? q.boton(r) : 'Siguiente'}</button></footer>`;
+    html`<footer class="bn-pie"><button class="bn-sig" id="bnSig" ${fin ? on('bnTerminar') : on('bnSiguiente')}${fin || q.ok(r) ? '' : ' disabled'}>${fin ? BN.rehacer ? 'Usar este plan' : 'Empezar a entrenar' : BN.solo && BN.i === BN.solo[BN.solo.length - 1] ? 'Ver mi plan nuevo' : q.boton ? q.boton(r) : 'Siguiente'}</button></footer>`;
   if (entra) $('bnTit').focus({ preventScroll: true }); else $('bnCuerpo').scrollTop = y;
   activarReglas();
 }
-function bnGuardar() { LS.set('gym_inicio', { i: BN.i, r: BN.r }); }
-function bnSiguiente() { if (!BN_PASOS[BN.i].ok(BN.r)) return; BN.i++; $('toast').className = 'toast'; bnGuardar(); hap('tecla'); pintarInicio(true); }
+function bnGuardar() { if (!BN.rehacer) LS.set('gym_inicio', { i: BN.i, r: BN.r }); }
+function bnSiguiente() { if (!BN_PASOS[BN.i].ok(BN.r)) return; BN.i = !BN.solo ? BN.i + 1 : BN.solo[BN.solo.indexOf(BN.i) + 1] || BN_PASOS.length; $('toast').className = 'toast'; bnGuardar(); hap('tecla'); pintarInicio(true); }
 function bnAtras() {
-  if (BN.i === 0) { cerrarInicio(); return pintarTodo(); }
-  BN.i--; bnGuardar(); pintarInicio(true);
+  const s = BN.solo, primera = BN.i === (s ? s[0] : 0);
+  if (primera) { const deAjustes = BN.rehacer; cerrarInicio(); pintarTodo(); if (deAjustes) abrirConfigInicial(); return; }
+  BN.i = !s ? BN.i - 1 : BN.i >= BN_PASOS.length ? s[s.length - 1] : s[s.indexOf(BN.i) - 1]; bnGuardar(); pintarInicio(true);
 }
 // El peso meta se vuelve a proponer cuando cambia algo de lo que depende
 function bnProponer() { const r = BN.r; if (r.cuerpo !== null && r.meta !== null && Number(r.peso) && Number(r.talla)) r.pesoMeta = PLAN.pesoSugerido(bnNum(r)); }
@@ -182,12 +191,13 @@ function planListo(r) {
     html`<section><h2>Tu primer mes</h2><p class="bn-mes"><b>Completa ${m.mes.meta} de ${m.mes.total} entrenamientos</b> y encuentra tu peso de trabajo en cada ejercicio. Sumar días importa más que cargar mucho.</p></section>`;
 }
 function bnTerminar() {
-  const b = leerLocal(), r = bnNum(BN.r), antes = b.perfil, m = PLAN.metas(r);
+  const b = leerLocal(), r = bnNum(BN.r), antes = b.perfil, pesoAntes = antes ? respuestasHoy().peso : null, m = PLAN.metas(r);
   r.nombre = r.nombre.trim();
-  b.perfil = r; b.inicio = b.inicio || hoy(); b.bloques = {};
-  if (!antes || antes.peso !== r.peso) b.pesos[hoy()] = r.peso;
+  b.perfil = r; b.inicio = b.inicio || hoy(); b.bloques = {}; b.cambios = {};
+  if (!antes || Number(pesoAntes) !== r.peso) b.pesos[hoy()] = r.peso;
   b.cfg.metaProteina = m.p; b.cfg.dias = r.dias;
   try { guardarLocal(b); } catch (e) { return toast('Tu celular no tiene espacio para guardar el plan'); }
+  LS.set('gym_inicio', { i: 0, r: r });
   API = 'local'; KEY = 'local'; LS.set('gym_api', API); LS.set('gym_key', KEY);
   LS.set('gym_bienvenida', true); LS.set('gym_tour', true); LS.del('gym_peso_' + hoy());
   // Tus ejercicios salen arriba, en el orden del plan
@@ -197,9 +207,35 @@ function bnTerminar() {
     mis[g] = mis[g] || { orden: [], quitados: [] }; if (!mis[g].orden.includes(n)) mis[g].orden.push(n);
   }));
   LS.set('gym_mis', mis);
-  setAjuste('flujoDia', true); LS.del('gym_rut_' + hoy());   // cada día empieza con «¿Qué vamos a entrenar hoy?» (hoy.js)
-  setAjuste('ruta', false); setAjuste('sencillo', r.exp === 0); setAjuste('descanso', { fuerza: 180, musculo: 120, grasa: 90 }[r.objetivo] || 60);
+  if (!antes) setAjuste('flujoDia', true);   // cada día empieza con «¿Qué vamos a entrenar hoy?» (hoy.js)
+  setAjuste('ruta', false); // Lo que moviste a mano en Ajustes se queda, salvo que cambies la respuesta de la que sale
+  if (!antes || antes.exp !== r.exp) setAjuste('sencillo', r.exp === 0);
+  if (!antes || antes.objetivo !== r.objetivo) setAjuste('descanso', { fuerza: 180, musculo: 120, grasa: 90 }[r.objetivo] || 60);
   DATA = datosLocales(); LS.set('gym_data', DATA);
+  // Si ya ibas a medio entrenamiento, tu rutina de hoy sigue; solo cambia cuánto pide tu objetivo
+  const hoyVa = rutinaHoy();
+  if (hoyVa && hoyVa.empezada) { hoyVa.meta = Math.max(1, sugeridaDia(hoyVa.tipo, hoyVa.zonas).length); guardarRutina(hoyVa); } else LS.del('gym_rut_' + hoy());
   const c = nutCfg(); c.metas = { k: m.k, c: m.c, f: m.f, fib: m.fib }; guardarNut(c);
   location.reload();
+}
+
+/* ----- Ajustes › Mi configuración inicial: todo lo que contestaste; se cambia una respuesta o se vuelve a empezar ----- */
+const OBJETIVOS_BN = { musculo: 'Ganar músculo', grasa: 'Bajar grasa', fuerza: 'Ganar fuerza', condicion: 'Mejorar condición' };
+function abrirConfigInicial() {
+  const r = respuestasHoy(), lista = (l, nombres, nada) => l.length ? l.map((k, i) => i ? nombres[k][0].toLowerCase() : nombres[k][0]).join(', ') : nada;
+  const fila = (pasos, t, v) => html`<button class="conf-fila" ${on('abrirInicio', true, pasos)}><span><small>${t}</small><b>${v}</b></span>${ICO_FLECHA}</button>`;
+  $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Mi configuración inicial</div><button class="cerrar" ${on('abrirAjustes')} aria-label="Volver a Ajustes">${ICO_ATRAS}</button></div>` +
+    html`<p class="conf-nota">Toca lo que quieras cambiar y te armo el plan otra vez. Tus entrenamientos guardados no se borran.</p>` +
+    html`<button class="conf-obj" ${on('abrirInicio', true, [0, 4])}>${DIB(r.objetivo)}<span><small>Tu objetivo</small><b>${OBJETIVOS_BN[r.objetivo] || 'Sin elegir'}</b><i>Cambiar</i></span></button><div class="conf-lista">${[
+      fila([1], 'Tus datos', r.nombre + ', ' + r.edad + ' años'),
+      fila([2], 'Estatura y peso', r.talla + ' cm, ' + numeroBN(Number(r.peso)) + ' kg'),
+      fila([3, 4], 'Tu cuerpo hoy y tu meta', adulto(r) && r.pesoMeta ? 'Llegar a ' + numeroBN(r.pesoMeta) + ' kg' : 'Más fuerte'),
+      fila([5], 'Lo que quieres mejorar', lista(r.zonas, ZONAS_META, 'Todo parejo')),
+      fila([6], 'Experiencia', ['Nunca o casi nunca', 'Unos meses', 'Más de un año seguido'][r.exp] || ''),
+      fila([7], 'Días y tiempo', [1, 2, 3, 4, 5, 6, 0].filter(d => r.dias.includes(d)).map(d => DIAS_CORTOS[d]).join(', ') + ' (' + r.min + ' min)'),
+      fila([8], 'Equipo', { c: 'Gimnasio completo', p: 'Gimnasio pequeño', m: 'En casa con mancuernas' }[r.equipo] || ''),
+      fila([9], 'Molestias', lista(r.molestias, PUNTOS_DOLOR, 'Nada me duele') + (r.medico ? ' (con indicación médica)' : '')),
+      fila([10], 'Tu día fuera del gimnasio', ['Casi siempre sentado', 'De pie o caminando', 'Trabajo físico'][r.actividad] || '')]}</div>` +
+    html`<button class="btn block conf-todo" ${on('abrirInicio', true)}>Volver a contestar todo</button>`;
+  abrirModal('completa'); $('sheet').scrollTop = 0;
 }

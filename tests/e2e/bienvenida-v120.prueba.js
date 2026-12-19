@@ -110,7 +110,7 @@ const revisar = p => p.evaluate(() => {
       ok('Ajustes: modo oscuro a mano', await p.evaluate(() => document.documentElement.dataset.tema) === 'oscuro');
       await p.reload(); await p.waitForTimeout(900);
       ok('El modo elegido se recuerda', await p.evaluate(() => document.documentElement.dataset.tema + getComputedStyle(document.body).backgroundColor) === 'oscurorgb(13, 21, 38)');
-      await p.evaluate(() => abrirAjustes()); await p.locator('#sheet button', { hasText: 'Rehacer' }).click(); await p.waitForTimeout(300);
+      await p.evaluate(() => abrirAjustes()); await p.locator('#sheet .conf-obj').click(); await p.locator('#sheet button', { hasText: 'Volver a contestar todo' }).click(); await p.waitForTimeout(300);
       ok('Rehacer: las respuestas siguen puestas', await p.locator('.bn-op.on').innerText().then(t => /Ganar músculo/.test(t)));
       await p.locator('[aria-label="Atrás"]').click(); await p.waitForTimeout(300);
       ok('Atrás desde la primera pregunta regresa a la app', await p.locator('#app').isVisible());

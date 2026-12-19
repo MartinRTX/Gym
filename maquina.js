@@ -169,7 +169,7 @@ function elegirMusculo(m) {
     atr.map(x => html`<button ${on('elegirMusculo', x.m)}><i style="background:${col[zonaZ(x.v, x.m)]}"></i>${x.m} <b class="num">${fmtSer(x.v)}/${x.meta}</b></button>`)}</div>`;
   h += html`<div class="regiones">${Object.keys(REGIONES).map(r => html`<div><div class="muted">${r}</div><div class="mchips" style="margin-top:4px">${REGIONES[r].map(x =>
     html`<button class="${x === m ? 'on' : ''}" ${on('elegirMusculo', x)}><i style="background:${col[zonaZ(z[x] || 0, x)]}"></i>${x}</button>`)}</div></div>`)}</div>`;
-  if (DATA.ia) h += html`<button class="musbtn" ${on('abrirMaquina')}>📷 ¿Una máquina que no conoces? <span>Tómale foto y te digo qué trabaja</span></button>`;
+  if (DATA.ia || DATA.local) h += html`<button class="musbtn" ${on(DATA.local ? 'abrirNuevo' : 'abrirMaquina')}>📷 ¿Una máquina que no conoces? <span>Tómale foto y te digo qué trabaja</span></button>`;
   $('sheet').innerHTML = h;
   if (!$('modal').classList.contains('show')) abrirModal();
   $('sheet').scrollTop = 0;

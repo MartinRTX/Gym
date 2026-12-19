@@ -43,6 +43,7 @@
     "local.js",
     "bienvenida.js",
     "hoy.js",
+    "nuevo.js",
     "ajustes.js",
     "inicio.js"
   ]

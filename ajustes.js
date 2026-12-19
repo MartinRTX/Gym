@@ -75,10 +75,11 @@ function abrirAjustes() {
   const tarjeta = (clase, ic, color, txt, sub, fin) => html`<div class="${clase}"><span class="aic" style="--c:var(--${color})">${ic}</span><div class="txt"><div class="t1" style="font-size:15px">${txt}</div><div class="muted">${sub}</div></div>${fin || ''}</div>`;
   const fallas = LS.get('gym_jserr', []).length + LS.get('gym_errores', []).length;
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Ajustes</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
+    (enLocal() && leerLocal().perfil ? html`<button class="conf-obj" ${on('abrirConfigInicial')}>${DIB(leerLocal().perfil.objetivo)}<span><small>Mi configuración inicial</small><b>${OBJETIVOS_BN[leerLocal().perfil.objetivo]}</b><i>Cambiar mi objetivo o mis respuestas</i></span></button>` : '') +
+    (enLocal() ? tarjeta('opt tarj', AIC.cerebro, 'pri', 'Inteligencia artificial', claveIA() ? 'Conectada: reconoce máquinas por foto' : 'Conéctala para reconocer máquinas por foto', html`<button class="btn ghost sm" ${on('abrirIA')}>${claveIA() ? 'Ver' : 'Conectar'}</button>`) : '') +
     html`<div class="opt" style="display:block">${sec(AIC.chispa, 'pri', 'Apariencia')}<div class="pills c-pri" style="margin:0;display:grid;grid-template-columns:repeat(3,1fr)">${
       [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(x => html`<button class="${temaElegido() === x[0] ? 'on' : ''}" ${on('elegirTema', x[0])}>${x[1]}</button>`)}</div></div>` +
-    (enLocal() ? tarjeta('opt tarj', AIC.regla, 'ok', 'Tu plan', 'Cambia tu objetivo, tus días o tu equipo y te armo la rutina otra vez', html`<button class="btn ghost sm" ${on('abrirInicio', true)}>Rehacer</button>`) : '') +
-    tog('flujoDia', enLocal(), 'Elegir qué entreno cada día', 'Al abrir pregunta qué toca, arma tu rutina con tiempos y te deja hacer varios ejercicios a la vez') +
+    tog('flujoDia', enLocal(), 'Elegir qué entreno cada día', 'Al abrir pregunta qué toca, arma tu rutina con tiempos y te deja hacer varios ejercicios a la vez', AIC.cal, 'ok') +
     tog('animaciones', true, 'Animación de cada ejercicio', 'Una figura hace el movimiento con su equipo y su tempo; el músculo que trabaja en naranja', AIC.flechas, 'pri') +
     tog('sencillo', false, 'Modo sencillo', 'Para quien empieza: «Hoy te toca» en 3 pasos, una instrucción por serie y menos pestañas (sin Músculos ni Reloj)', AIC.chispa, 'ok') +
     tarjeta('opt tarj', AIC.flechas, 'pri', 'Tour de la app', '4 pasos: dónde pesarte, elegir el día, anotar series y la comida', html`<button class="btn ghost sm" ${on('iniciarTour')}>Ver</button>`) +

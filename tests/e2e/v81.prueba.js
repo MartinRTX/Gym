@@ -72,7 +72,7 @@ async function pagina(b, hora, extra) {
   p = await pagina(b, '2026-10-22T18:30:00');
   r = await p.evaluate(() => { const m = [...document.querySelectorAll('.mosaicos button')], prot = m.find(x => /Proteína/.test(x.textContent)); prot.click();
     const x = $('sheet').querySelector('.cerrar'); return { ojo: prot.classList.contains('ojo'), hoja: !!$('sheet').querySelector('.prot6'), cerrar: x && getComputedStyle(x).width }; });
-  ok('6:30 pm: Proteína con punto abre su tarjeta, ✕ de 38px', r.ojo && r.hoja && r.cerrar === '38px', r);
+  ok('6:30 pm: Proteína con punto abre su tarjeta, ✕ de 44px', r.ojo && r.hoja && r.cerrar === '44px', r);
   ok('Sin errores de página (2)', !p.errs.length, p.errs);
   // 14. Otro día (FECHA): sin mosaicos, con tarjeta de peso; rack no aparece
   r = await p.evaluate(() => { cambiarFecha(sumarDias(hoy(), -1)); return { mos: !!document.querySelector('.mosaicos'), rack: !!document.querySelector('.rack'), otro: !!document.querySelector('.otro') }; });
