@@ -62,6 +62,7 @@ actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 - **Sugerida y calentamiento** (`PLAN.sugerida`, `PLAN.calentamiento`): respetan equipo, molestias, nivel y minutos. Los ejercicios `lib` del catálogo son para elegir; el plan semanal no los pone.
 - **Regla** (`regla.js`): para toda la app. Cada marca es el salto del equipo. Al recorrerla hacia los números grandes sube. Tocar el número abre las teclas. En iPhone el navegador no deja vibrar.
 - Sin hoja, los grupos ya son Push, Pull, Legs y Core (antes, las sesiones del plan); el historial va por ejercicio y no se pierde.
+- **APK de prueba** (`apk-prueba.yml`): cada subida a `flujo-inicial` deja «Gym Prueba» en Releases, con la app adentro (`apk/preparar-prueba.js`), otra identidad y firma solo de pruebas. No necesita internet ni toca el APK de siempre.
 - Sin dibujo de movimiento (`sinAnim`): face pull, pájaros, press francés, encogimientos, plancha lateral, extensión de espalda y superman.
 
 ## v12.0 (19/12, copia aparte; sin publicar): bienvenida, claro y oscuro, y la app sin hoja
