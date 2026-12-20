@@ -112,6 +112,15 @@ function garminFicticio() {
   await p.locator('#vMusculos .reloj-mus').click(); await p.waitForTimeout(300);
   ok('Tocarlo te lleva al Reloj', await p.evaluate(() => TAB === 'Reloj'));
   await p.screenshot({ path: process.env.E2E_CAPTURA || '/tmp/reloj-v111.png', fullPage: true });
+  // v12.10: Actividades recientes: las 3 más nuevas y «Ver todas»
+  await p.evaluate(() => { GARMIN.actividades = GARMIN.actividades.concat([5, 6, 7, 8].map(i => ({ id: 'x' + i, f: '2020-01-0' + i, h: '06:00', tipo: 'strength_training', nom: 'Fuerza', min: 60 }))); verTab('Reloj'); }); await p.waitForTimeout(300);
+  const nAct = () => p.evaluate(() => { const h = [...document.querySelectorAll('#vReloj h2')].find(x => /Actividades recientes/.test(x.textContent)); return h ? h.nextElementSibling.querySelectorAll('.reloj-todas').length + '|' + (h.nextElementSibling.children.length - 1) : ''; });
+  const total = await p.evaluate(() => GARMIN.actividades.filter(a => a.f !== hoy()).length);
+  ok('Actividades recientes: solo 3 y el botón «Ver todas»', await nAct() === '1|3' && new RegExp('Ver todas \\(' + total + '\\)').test(await txt('#vReloj .reloj-todas')), [await nAct(), total]);
+  await p.locator('#vReloj .reloj-todas').click(); await p.waitForTimeout(250);
+  ok('«Ver todas» las despliega y cambia a «Ver menos»', await nAct() === '1|' + total && /Ver menos/.test(await txt('#vReloj .reloj-todas')), await nAct());
+  await p.locator('#vReloj .reloj-todas').click(); await p.waitForTimeout(250);
+  ok('«Ver menos» regresa a 3', await nAct() === '1|3');
   ok('Sin errores de página', !errs.length, errs);
   await b.close();
   console.log(res.join('\n'));

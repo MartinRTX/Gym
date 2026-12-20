@@ -113,7 +113,7 @@ function detalleFila(ex) {
 function filaEjercicio(n, i, r) {
   const ex = exDe(n), abre = DIA.edita === n;
   return html`<div class="dia-fila${abre ? ' abre' : ''}"><button class="cuerpo" ${on('diaEditar', n)} aria-expanded="${abre ? 'true' : 'false'}">${musculoSvg([zonaDe(ex)])}<div class="txt"><b>${ex.ejercicio}</b><span>${detalleFila(ex)}</span></div></button><span class="min num">${Math.max(1, Math.round(minEjercicio(n)))} min</span><button class="dia-x" ${on('diaQuitar', n)} aria-label="Quitar ${ex.ejercicio}">✕</button>${
-      abre ? html`<div class="mas"><button ${on('diaCambio', n)}>Cambiar</button><button ${on('diaMover', n, -1)}${i ? '' : ' disabled'}>Subir</button><button ${on('diaMover', n, 1)}${i < r.ej.length - 1 ? '' : ' disabled'}>Bajar</button>${
+      abre ? html`<div class="mas"><button ${on('diaCambio', n)}>Cambiar</button><button ${on('diaMover', n, -1)}${i ? '' : ' disabled'}>Subir</button><button ${on('diaMover', n, 1)}${i < r.ej.length - 1 ? '' : ' disabled'}>Bajar</button><button ${on('diaQuitar', n)}>Quitar</button>${
         DATA.local ? html`<button class="ancho" ${on('diaNunca', n)}>No volver a ponerlo en mi plan</button>` : ''}</div>` : ''}</div>`;
 }
 // Entrenando: se toca para verlo solo a él; el círculo lo registra tal como estaba planeado
@@ -216,7 +216,8 @@ function verFoco(r) {
   if (cal) return h + html`<h1 class="dia-t">Calentamiento</h1><div class="dia-lista">${r.cal.map((c, i) => filaCal(c, i, true))}</div><button class="btn block foco-ok" ${on('diaCalTodo')}>Ya calenté</button>`;
   if (r.act.length > 1) h += html`<div class="dia-pest" role="tablist" aria-label="Lo que haces a la vez">${r.act.map(n => html`<button role="tab" aria-selected="${r.ver === n ? 'true' : 'false'}" class="${r.ver === n ? 'on' : ''}${n === turno && n !== r.ver ? ' turno' : ''}" ${on('diaVer', n)}><b>${exDe(n).ejercicio}</b><small class="num">${cuenta(n)}${n === turno ? ', te toca' : ''}</small></button>`)}</div>`;
   const abre = OPEN; OPEN = r.ver;
-  h += html`${tarjetaEjercicio(exDe(r.ver))}${r.act.length > 1 ? html`<button class="link dia-saltar" ${on('diaSoltar', r.ver)}>Dejar ${exDe(r.ver).ejercicio} para después</button>` : ''}`;
+  h += html`${tarjetaEjercicio(exDe(r.ver))}${r.act.length > 1 ? html`<button class="link dia-saltar" ${on('diaSoltar', r.ver)}>Dejar ${exDe(r.ver).ejercicio} para después</button>` : ''}${
+    state[r.ver] && !state[r.ver].sets.some(s => s.ok) ? html`<button class="link dia-saltar quitar" ${on('diaQuitar', r.ver)}>Quitar ${exDe(r.ver).ejercicio} de la rutina</button>` : ''}`;
   OPEN = abre;
   return h;
 }
@@ -294,7 +295,9 @@ function conRutina(fn) { const r = rutinaHoy(); if (!r) return; fn(r); guardarRu
 function diaMover(n, d) { conRutina(r => { const i = r.ej.indexOf(n), j = i + d; if (j < 0 || j >= r.ej.length) return; r.ej.splice(i, 1); r.ej.splice(j, 0, n); hap('tecla'); }); }
 function diaQuitar(n) {
   const r = rutinaHoy(), i = r.ej.indexOf(n);
-  conRutina(x => { x.ej.splice(i, 1); x.act = x.act.filter(y => y !== n); });
+  // v12.10: también desde el ejercicio abierto a media rutina; si era el que veías, vuelves a la rutina (o al que haces a la vez)
+  if (OPEN === n) OPEN = '';
+  conRutina(x => { x.ej.splice(i, 1); x.act = x.act.filter(y => y !== n); if (x.ver === n) { x.ver = x.act[0] || ''; OPEN = x.ver; } });
   toast(exDe(n).ejercicio + ': fuera de la rutina', '', { txt: 'Deshacer', fn: () => conRutina(x => { if (!x.ej.includes(n)) x.ej.splice(i, 0, n); }) });
 }
 function diaQuitarCal(i) { const c = rutinaHoy().cal[i]; conRutina(r => { r.cal.splice(i, 1); }); toast(c.t + ': fuera', '', { txt: 'Deshacer', fn: () => conRutina(r => { r.cal.splice(i, 0, c); }) }); }

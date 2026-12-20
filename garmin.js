@@ -172,7 +172,7 @@ const G_DATO = {
   spo2: { t: 'SpO2', f: v => num0(v) + ' %', arriba: true }, vo2: { t: 'VO2 max', f: v => v.toFixed(1), arriba: true },
   peso: { t: 'Peso (báscula)', f: v => v.toFixed(1) + ' kg', arriba: null }
 };
-let RELOJ_DIA = null, RELOJ_GRAF = 'sueno';
+let RELOJ_DIA = null, RELOJ_GRAF = 'sueno', RELOJ_TODAS = false;
 function garminDia(k) { return ((GARMIN && GARMIN.dias) || []).find(x => x.f === k) || null; }
 function garminDiasK() { return ((GARMIN && GARMIN.dias) || []).map(x => x.f).sort(); }
 function relojDia(paso) {
@@ -181,6 +181,7 @@ function relojDia(paso) {
   RELOJ_DIA = ks[Math.max(0, Math.min(ks.length - 1, i + paso))]; hap('tecla'); pintarReloj();
 }
 function relojGraf(c) { RELOJ_GRAF = c; hap('tecla'); pintarReloj(); }
+function relojTodas() { RELOJ_TODAS = !RELOJ_TODAS; hap('tecla'); pintarReloj(); }
 // Ese día contra tu promedio de los 30 días de antes (sin contarlo)
 function garminVsAntes(campo, k) {
   const d = garminDia(k), v = d && d[campo];
@@ -203,7 +204,7 @@ function caraReloj(d, k) {
   const bb = d && typeof d.bbmax === 'number' ? Math.max(0, Math.min(100, d.bbmax)) : null;
   const pa = d && typeof d.pasos === 'number' ? Math.min(1, d.pasos / META_PASOS()) : null;
   const aro = (r, c, pct, cls) => html`<circle cx="110" cy="110" r="${r}" class="aro-f"/>` + (pct ? html`<circle cx="110" cy="110" r="${r}" class="${cls}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}" transform="rotate(-90 110 110)"/>` : '');
-  return html`<div class="cara"><svg viewBox="0 0 220 220" role="img" aria-label="Body Battery ${bb === null ? 'sin dato' : bb}">${crudo(aro(R1, C1, bb === null ? 0 : bb / 100, 'aro-bb') + aro(R2, C2, pa || 0, 'aro-pasos'))}</svg>` +
+  return html`<div class="cara"><svg viewBox="0 0 220 220" role="img" aria-label="Body Battery ${bb === null ? 'sin dato' : bb}">${crudo(aro(R1, C1, bb === null ? 0 : bb / 100, 'aro-bb ' + (bb >= 60 ? 'alto' : bb >= 30 ? 'medio' : 'bajo')) + aro(R2, C2, pa || 0, 'aro-pasos'))}</svg>` +
     html`<div class="centro"><small>${k === hoy() ? 'Hoy' : k === sumarDias(hoy(), -1) ? 'Ayer' : diaCorto(k)}</small><b class="num">${bb === null ? '—' : bb}</b><span>Body Battery</span>` +
     html`<em class="num">${d && typeof d.pasos === 'number' ? num0(d.pasos) + ' pasos' : ''}</em></div></div>`;
 }
@@ -295,8 +296,10 @@ function pintarReloj() {
     if (RELOJ_GRAF === 'sueno') h += nochesReloj(7);
     if (RELOJ_GRAF === 'pasos') { const sem = garminSemanas('pasos', 8); if (sem.length >= 2) h += html`<div class="card chart"><div class="t1">Pasos al día (promedio por semana)</div>${barras(sem, { unidad: 'pasos' })}</div>`; }
   }
-  const act = (GARMIN.actividades || []).filter(a => a.f !== k).slice(0, 12);
-  if (act.length) h += html`<h2>Actividades recientes</h2><div class="card">${act.map(tarjetaActividad).map(crudo)}</div>`;
+  // v12.10: solo las 3 más nuevas; «Ver todas» despliega el resto (antes salían todas y la pantalla no acababa)
+  const act = (GARMIN.actividades || []).filter(a => a.f !== k), ver = RELOJ_TODAS ? act : act.slice(0, 3);
+  if (act.length) h += html`<h2>Actividades recientes</h2><div class="card">${ver.map(tarjetaActividad).map(crudo)}${
+    act.length > 3 ? html`<button class="btn ghost block reloj-todas" ${on('relojTodas')}>${RELOJ_TODAS ? 'Ver menos' : 'Ver todas (' + act.length + ')'}</button>` : ''}</div>`;
   h += html`<div class="muted" style="text-align:center;font-size:12px;margin:10px 0">Datos de tu reloj por la Personal API oficial de Garmin (solo lectura). ` +
     (GARMIN.estadoComplemento ? html`Readiness, Training Status, carga, «Tu forma» y el detalle de cada actividad llegan del complemento (no oficial).</div>`
       : html`No incluye Training Readiness ni Training Status (solo están en tu reloj); «Cómo vas» hace una lectura parecida con tu HRV, sueño, pulso y Body Battery.</div>`);
@@ -712,7 +715,8 @@ function tarjetaForma() {
     html`<div class="muted" style="font-size:12px;margin-top:4px">Se actualiza una vez al día.</div></div>`;
 }
 // Clima, minutos por zona de FC y splits de una actividad (pestaña Detalle actividades)
-const COLOR_ZONA = ['var(--line)', 'var(--gris2)', 'var(--gris)', 'color-mix(in srgb, var(--text) 70%, var(--card))', 'var(--text)'];
+// v12.10: en Reloj cada zona lleva su color (--z1…--z4 en app.css); fuera de Reloj siguen en grises
+const COLOR_ZONA = ['var(--line)', 'var(--z1, var(--gris2))', 'var(--z2, var(--gris))', 'var(--z3, color-mix(in srgb, var(--text) 70%, var(--card)))', 'var(--z4, var(--text))'];
 function detalleActividad(id) {
   const d = ((GARMIN && GARMIN.detalles) || []).find(x => x.id === String(id));
   if (!d) return '';

@@ -102,7 +102,7 @@ function tomarFotoNuevo(cual) {
   inp.click();
 }
 function quitarFotoNuevo(cual) { delete NUEVO.fotos[cual]; pintarNuevo(); }
-function galeriaNuevo(si) { NUEVO.galeria = si; }
+function galeriaNuevo(si) { NUEVO.galeria = !!si; hap('tecla'); pintarNuevo(); }
 function aManoNuevo() { NUEVO.paso = 'ficha'; NUEVO.error = ''; pintarNuevo(); }
 function fotosNuevo() { NUEVO.paso = 'fotos'; pintarNuevo(); }
 
@@ -167,7 +167,8 @@ function pintarNuevo() {
   if (N.paso === 'fotos') {
     h = cab('Ejercicio nuevo') + html`<p class="nv-txt">Tómale fotos a la máquina y la IA te propone la ficha. Con la etiqueta acierta más.</p>` +
       html`<div class="nv-fotos">${FOTOS_NUEVO.map(x => { const f = N.fotos[x[0]]; return html`<div class="nv-foto${f ? ' lista' : ''}"><button ${on('tomarFotoNuevo', x[0])} aria-label="${(f ? 'Cambiar foto, ' : 'Tomar foto, ') + x[1]}">${f ? html`<img src="${fotoUrl(f)}" alt="">` : html`<i>${crudo(ICO_CAM)}</i>`}<span><b>${x[1]}</b><small>${x[2]}</small></span></button>${f ? html`<button class="dia-x" ${on('quitarFotoNuevo', x[0])} aria-label="Quitar foto: ${x[1]}">✕</button>` : ''}</div>`; })}</div>` +
-      html`<label class="nv-gal"><input type="checkbox"${N.galeria ? ' checked' : ''} ${ev('change', 'galeriaNuevo', MARCADO)}> Usar fotos que ya tengo en mi galería</label>${N.error ? html`<p class="nv-error" role="alert">${N.error}</p>` : ''}` +
+      // v12.10: dos botones claros en vez de la casilla: la cámara (por defecto) o fotos que ya tienes
+      html`<div class="nv-chips nv-origen" role="group" aria-label="De dónde salen las fotos">${[[false, 'Tomar con la cámara'], [true, 'Elegir de la galería']].map(x => html`<button class="${N.galeria === x[0] ? 'on' : ''}" aria-pressed="${N.galeria === x[0] ? 'true' : 'false'}" ${on('galeriaNuevo', x[0])}>${x[1]}</button>`)}</div>${N.error ? html`<p class="nv-error" role="alert">${N.error}</p>` : ''}` +
       html`<button class="btn block" ${on('reconocerNuevo')}${hay.length ? '' : ' disabled'}>${iaLista() || !DATA.local ? 'Reconocer con IA' : 'Conectar la IA y reconocer'}</button><button class="btn ghost block" ${on('aManoNuevo')}>Escribirlo yo</button>`;
   } else if (N.paso === 'leyendo') {
     h = cab('Viendo tus fotos') + html`<div class="nv-fotos leyendo">${hay.map(x => html`<img src="${fotoUrl(N.fotos[x[0]])}" alt="${x[1]}">`)}</div><div class="esq" style="position:relative;height:72px;border-radius:16px"><div class="brillo"></div><span>Buscando qué ejercicio es…</span></div>`;
@@ -189,6 +190,7 @@ async function guardarNuevo() {
   const falta = !nombre ? 'Ponle nombre' : !f.musculo ? 'Elige qué músculo trabaja más' : !f.modalidad ? 'Elige con qué se hace' : '';
   if (falta) { $('nvMal').textContent = falta; return $('nvMal').scrollIntoView({ block: 'center' }); }
   const igual = DATA.exercises.find(e => igualNombre(e.ejercicio, nombre));
+  NUEVO.error = '';
   if (igual) { $('nvMal').textContent = 'Ya tienes uno con ese nombre. Cámbiale algo para distinguirlo'; return; }
   const e = PLAN.propio(Object.assign({}, f, { nombre: nombre })), grupo = PLAN.diaDe(e), d = PLAN.dosis(perfilDia(), e, 2, false);
   try {
@@ -199,12 +201,22 @@ async function guardarNuevo() {
       DATA.exercises.push(ex); state[ex.name] = nuevoEstado(ex, false, ''); state[ex.name].dia = diaReg(); LS.set('gym_data', DATA);
     } else {
       if (!navigator.onLine) throw new Error('Necesitas señal para agregarlo a tu hoja');
-      N.guardando = true; pintarNuevo();
-      await conLimite(apiPost('nuevoEjercicio', [{ grupo: grupo, ejercicio: nombre, series: d.series, min: d.min, max: d.max, anotar: e.howTo || 'Peso 0', musculo: e.musculo, secundario: '', zonas: e.zonas.map(x => x.z + ':' + x.w).join(', '), modalidad: f.modalidad, como: f.como }]), 30000);
+      N.guardando = true; N.error = ''; pintarNuevo();
+      // v12.10: una hoja grande puede tardar más de 30 s en meter la fila (y Apps Script a veces arranca lento). Si se acaba
+      // el tiempo, igual se pudo haber guardado: se vuelve a leer la hoja y, si ya está, cuenta como guardado. Reintentar no
+      // duplica: el script contesta «ya» si el ejercicio existe
+      try {
+        await apiPost('nuevoEjercicio', [{ grupo: grupo, ejercicio: nombre, series: d.series, min: d.min, max: d.max, anotar: e.howTo || 'Peso 0', musculo: e.musculo, secundario: '', zonas: e.zonas.map(x => x.z + ':' + x.w).join(', '), modalidad: f.modalidad, como: f.como }], null, 90000);
+      } catch (err) {
+        if (err.message !== 'tiempo') throw err;
+        await actualizar().catch(() => {});
+        if (!DATA.exercises.some(x => x.name === grupo + ': ' + nombre || igualNombre(x.ejercicio, nombre))) throw err;
+      }
       await actualizar();
     }
   } catch (err) {
-    N.guardando = false; N.error = /desconocida/i.test(err.message) ? 'Tu script todavía no puede agregar ejercicios: agrégale Maquina.gs' : 'No se guardó: ' + (err.message === 'tiempo' ? 'tu hoja tardó demasiado' : err.message);
+    N.guardando = false; N.error = /desconocida/i.test(err.message) ? 'Tu script todavía no puede agregar ejercicios: agrégale Maquina.gs'
+      : err.message === 'tiempo' ? 'Tu hoja tardó mucho en contestar y no se alcanzó a guardar. Toca Guardar otra vez (no se duplica)' : 'No se guardó: ' + err.message;
     return NUEVO === N && pintarNuevo();
   }
   const name = grupo + ': ' + nombre, foto = N.fotos.maquina || N.fotos.otra || N.fotos.etiqueta;
