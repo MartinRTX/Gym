@@ -94,7 +94,9 @@ function menuEjercicio(k) {
   if (originalDe(base)) h += item('', 'Volver a ' + exDe(originalDe(base)).ejercicio.split(' (')[0], 'Solo hoy lo cambiaste por este', on('volverOriginal', base));
   if (parejaDisponible()) { const a = asignadoDe(base); h += item('', 'Quién lo hace: ' + (a ? 'solo ' + a : 'los dos'), 'En pareja, al otro se le marca «no lo hace hoy» de entrada', on('menuAsignado', base)); }
   if (ex.propio && !st.sets.some(s => s.ok)) h += item('✕', 'Quitar de mis ejercicios', 'Lo agregaste tú. Lo que ya hiciste con él se queda guardado', on('quitarPropio', k));
-  if (esExtra(baseDe(k)) && !state[baseDe(k)].sets.some(s => s.ok)) h += item('✕', 'Quitar de hoy', 'Lo añadiste desde el mapa de músculos', on('quitarDeHoy', baseDe(k)));
+  const rq = flujoDia() && !FECHA ? rutinaHoy() : null;   // v12.10: con la rutina del día, quitarlo de la rutina (sin series hechas)
+  if (rq && rq.ej.includes(base) && !state[base].sets.some(s => s.ok)) h += item('✕', 'Quitar de la rutina', 'Solo de la de hoy; puedes deshacerlo', on('cerrarY', 'diaQuitar', base));
+  else if (esExtra(baseDe(k)) && !state[baseDe(k)].sets.some(s => s.ok)) h += item('✕', 'Quitar de hoy', 'Lo añadiste desde el mapa de músculos', on('quitarDeHoy', baseDe(k)));
   $('sheet').innerHTML = h + '</div>';
   abrirModal();
 }
