@@ -53,6 +53,14 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.10 (20/12)
+
+- Quitar un ejercicio con la rutina empezada: «Quitar … de la rutina» en el ejercicio abierto (si no lleva series), «Quitar» con texto en Editar, y en su menú. Con «Deshacer».
+- Ejercicio nuevo con hoja: espera hasta 90 s; si se acaba el tiempo, vuelve a leer la hoja y si ya está cuenta como guardado. El error viejo se borra al reintentar (antes salía «tu hoja tardó demasiado» con el botón en «Guardando…»). Reintentar no duplica (el script contesta «ya»).
+- Foto de máquina nueva: botones «Tomar con la cámara» / «Elegir de la galería». En el APK de prueba se declara la app de cámara (`<queries>` con IMAGE_CAPTURE): sin eso, Android 11+ la esconde y Capacitor abre la galería. **El apk.yml de Martin (main/para-martin) no lo tiene**: si él quiere la cámara, hay que agregarlo igual.
+- Reloj con colores (solo esa pantalla): verde/ámbar en «Cómo vas» y en la tabla de la semana, etapas del sueño en azules/violeta/rosa, Body Battery según carga, zonas de pulso de azul a rojo.
+- Actividades recientes: 3 y «Ver todas (N)» / «Ver menos».
+
 ## v12.9 (20/12): más color solo en Comida
 
 - Pedido del dueño: Comida es la única pantalla con varios colores. Un color por macro: proteína coral, carbohidratos ámbar, grasa violeta, calorías verde (`--m-*` en app.css, solo con `body[data-tab=Comida]`). En Comida `--ok` pasa a coral. El resto de la app sigue en azul.

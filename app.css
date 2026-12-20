@@ -968,3 +968,18 @@ body[data-tab=Comida] .mm.gr .et, body[data-tab=Comida] .mm.gr b { color: var(--
 body[data-tab=Comida] .mm b small { color: var(--muted); }
 body[data-tab=Comida] .mm i { background: color-mix(in srgb, var(--card2) 70%, transparent); }
 body[data-tab=Comida] .protcard .t2 { color: var(--m-prot); }
+
+/* v12.10: Reloj (y lo de Garmin que sale ahí) también lleva colores, como Comida. Verde = va mejor, ámbar = ojo,
+   etapas del sueño en azules y violeta, zonas de pulso de azul a rojo, Body Battery según qué tan cargada está */
+body[data-tab=Reloj] { --ok: #15803D; --ok-weak: #E7F6EC; --acc: #B45309; --acc-weak: #FDF1E3; --bad: #C4193F;
+  --s1: #1E3A8A; --s2: #3B82F6; --s3: #8B5CF6; --s4: #EC4899; --z1: #60A5FA; --z2: #22C55E; --z3: #F59E0B; --z4: #EF4444; }
+[data-tema=oscuro] body[data-tab=Reloj] { --ok: #4ADE80; --ok-weak: #15301F; --acc: #FBBF24; --acc-weak: #36290F; --bad: #FF7088;
+  --s1: #3B82F6; --s2: #93C5FD; --s3: #A78BFA; --s4: #F472B6; }
+body[data-tab=Reloj] .e1 { background: var(--s1); } body[data-tab=Reloj] .e2 { background: var(--s2); }
+body[data-tab=Reloj] .e3 { background: var(--s3); } body[data-tab=Reloj] .e4 { background: var(--s4); }
+body[data-tab=Reloj] .noches rect.e1 { fill: var(--s1); } body[data-tab=Reloj] .noches rect.e2 { fill: var(--s2); }
+body[data-tab=Reloj] .noches rect.e3 { fill: var(--s3); } body[data-tab=Reloj] .noches rect.e4 { fill: var(--s4); }
+body[data-tab=Reloj] .aro-bb.alto { stroke: #4ADE80; } body[data-tab=Reloj] .aro-bb.medio { stroke: #FBBF24; } body[data-tab=Reloj] .aro-bb.bajo { stroke: #FF6B6B; }
+body[data-tab=Reloj] .aro-pasos { stroke: #00AFF2; }
+body[data-tab=Reloj] .comovas.cuidado .cv-estado { color: var(--acc); } body[data-tab=Reloj] .comovas.bien .cv-estado { color: var(--ok); }
+.reloj-todas { margin-top: 10px; }

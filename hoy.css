@@ -187,3 +187,5 @@ body[data-dia=foco] .ex.open .ex-name { font-size: 22px; line-height: 1.15; lett
 .hs-in { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .hs-in .eq, .todo-datos .eq { display: block; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
 .todo-datos .eq { text-align: left; }
 .completa .aj2 a.hoja { display: flex !important; justify-content: flex-start; } .aj2 .hoja svg.aj-ir { width: 18px; height: 18px; color: var(--muted); }
+.dia-saltar.quitar { color: var(--muted); margin-top: 0; }
+.nv-origen { margin: 12px 0 6px; } .nv-origen button { flex: 1; }
