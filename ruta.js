@@ -223,7 +223,7 @@ function verSemana() {
 }
 function tarjetaMusculos(ms) {
   const z = zonasVivas();
-  const col = ['var(--muted)', 'var(--acc)', 'var(--ok)', 'var(--bad)'];
+  const col = ['var(--muted)', 'color-mix(in srgb, var(--text) 38%, var(--card))', 'color-mix(in srgb, var(--text) 88%, var(--card))', 'var(--bad)'];
   let h = html`<h2>Tus músculos</h2><div class="card"><div class="muted" style="margin-bottom:2px">Series efectivas de 7 días por zona contra tu meta${
     focoMus() !== 'balanceado' ? ' (objetivo: ' + FOCOS[focoMus()][0] + ')' : ''}. Toca una zona y te digo qué hacer.</div>` +
     html`<div class="cuerpo">${svgCuerpo(z, false)}${svgCuerpo(z, true)}</div>` +
@@ -265,7 +265,7 @@ function relojEnMusculos() {
 function pintarMusculos() {
   const g = GRUPO && GRUPO !== 'Trote' ? GRUPO : DATA.sugGrupo;
   const zh = zonasHoy(), total = Object.values(zh).reduce((a, b) => a + b, 0);
-  const col = ['var(--muted)', 'var(--acc)', 'var(--ok)', 'var(--bad)'];
+  const col = ['var(--muted)', 'color-mix(in srgb, var(--text) 38%, var(--card))', 'color-mix(in srgb, var(--text) 88%, var(--card))', 'var(--bad)'];
   // Zonas que trabaja directo la rutina de hoy (lo recomendado + lo que añadiste desde el mapa)
   const rutina = recomendadosHoy(g), deHoy = [];
   rutina.forEach(e => (e.zonas || []).forEach(x => { if (x.w >= 1 && !deHoy.includes(x.z)) deHoy.push(x.z); }));

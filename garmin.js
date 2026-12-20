@@ -712,7 +712,7 @@ function tarjetaForma() {
     html`<div class="muted" style="font-size:12px;margin-top:4px">Se actualiza una vez al día.</div></div>`;
 }
 // Clima, minutos por zona de FC y splits de una actividad (pestaña Detalle actividades)
-const COLOR_ZONA = ['var(--line)', 'var(--cyan)', 'var(--ok)', 'var(--acc)', 'var(--red)'];
+const COLOR_ZONA = ['var(--line)', 'var(--gris2)', 'var(--gris)', 'color-mix(in srgb, var(--text) 70%, var(--card))', 'var(--text)'];
 function detalleActividad(id) {
   const d = ((GARMIN && GARMIN.detalles) || []).find(x => x.id === String(id));
   if (!d) return '';

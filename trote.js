@@ -52,7 +52,7 @@ function tarjetaPolar() {
   } else msg = 'Bien polarizado: ' + p.pct + ' % fácil. Así se construye la base sin acumular fatiga.';
   return crudo(html`<div class="card"><div class="row between"><div class="t1">Fácil vs. intenso · 7 días</div><span class="num muted">${Math.round(p.total * 10) / 10} km</span></div>` +
     html`<div class="polar"><div class="f" style="width:${p.facil / p.total * 100}%"></div><div class="i" style="width:${p.intenso / p.total * 100}%"></div><div class="meta"></div></div>` +
-    html`<div class="leyenda"><span><i style="background:var(--cyan)"></i>Fácil ${p.pct} %</span><span><i style="background:var(--acc)"></i>Intenso ${100 - p.pct} %</span><span>| meta: 80 / 20</span></div>` +
+    html`<div class="leyenda"><span><i style="background:var(--text)"></i>Fácil ${p.pct} %</span><span><i style="background:var(--gris)"></i>Intenso ${100 - p.pct} %</span><span>| meta: 80 / 20</span></div>` +
     html`<div class="${cls}" style="margin:10px 0 0">${msg}</div></div>`);
 }
 // Hidratación al guardar: temperatura actual de Hermosillo (Open-Meteo, gratis y sin clave) + duración + intensidad
