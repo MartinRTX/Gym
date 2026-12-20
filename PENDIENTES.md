@@ -53,6 +53,12 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.8 (20/12, copia aparte): «Mi configuración inicial» también con hoja
+
+- Ajustes › Tu plan › «Mi configuración inicial» sale también con hoja (antes solo sin hoja). Sin respuestas dice «Empezar» y abre las preguntas; al aceptar (`bnTerminarHoja`) se guardan en `gym_perfil` y en `DATA.perfilPlan`, se mandan con `saveConfig { perfilPlan, dias, metaProteina }`, se prende «Elegir qué entreno cada día» y las metas de comida. No se vuelve modo sin hoja ni se toca lo anotado.
+- La rutina del día con hoja (`sugeridaDia`): primero los ejercicios del plan que estén en el Catálogo de la hoja, luego los tuyos del mismo grupo, hasta los minutos que contestaste.
+- **Script 9.3** (AppGym.gs, se entrega aparte): `saveConfig` guarda `perfilPlan` limpio (`perfilPlanLimpio_`) en el CFG del usuario y `getData` lo devuelve, para que lo vean sus otros celulares. Gana el más reciente (campo `f`). Con el 9.2 funciona igual, pero solo en ese celular. `SCRIPT_ESPERADO` sigue en 9.2.
+
 ## v12.7 (20/12, copia aparte): un solo color, azul 0 175 242
 
 - Blanco y negro se veía feo: ahora hay **un acento**, `#00AFF2` (el que eligió el dueño). `--pri` es ese azul para rellenos, con texto oscuro encima (`--on-pri`). Para texto azul, `--pri-t` (en claro es `#006C96`, porque `#00AFF2` sobre blanco no se lee).

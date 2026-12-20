@@ -39,6 +39,7 @@ const ALMACEN = {
   gym_tema: 'apariencia: auto, claro u oscuro (la lee tema.js)', gym_inicio: 'tus respuestas de la bienvenida (para seguir donde ibas o rehacer el plan)',
   gym_rut_: 'la rutina de ese día: calentamiento, ejercicios y pestañas abiertas',
   gym_ia_key: 'tu clave de Gemini (solo en este celular; no sale en el respaldo)', gym_ia_claude: 'tu clave de Claude (solo en este celular; no sale en el respaldo)',
+  gym_perfil: 'con hoja: tus respuestas de «Mi configuración inicial» (la hoja también las guarda desde el script 9.3)',
   gym_ia_prov: 'qué IA contesta sin hoja: gemini o claude', gym_ia_mem: 'lo que la IA aprendió de ti sin hoja (máx. 12 líneas)',
   gym_local: 'sin hoja de Google: tu plan y todo lo que has anotado (no está en ningún otro lado)',
   // Entrenar: lo de hoy
@@ -665,7 +666,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v12.7';
+const VERSION_APP = 'v12.8';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);
@@ -709,7 +710,7 @@ async function actualizar(intento) {
     if (ENVIOS !== n0 && (intento || 0) < 2) return actualizar((intento || 0) + 1);
     ULT_LECTURA = Date.now();
     const igual = DATA && JSON.stringify(d) === JSON.stringify(DATA);
-    DATA = d; LS.set('gym_data', d);
+    conPerfilHoja(d); DATA = d; LS.set('gym_data', d);
     if (!igual || DIA_PINTADO !== hoy()) pintarTodo();   // si no cambió nada, no se borra lo que estés escribiendo
     if (!NATIVO_LISTO) iniciarNativo();                   // primera vez en este celular (sin datos guardados)
     seguroNut(primerSyncNut, 'primer envío');           // script 7.7 recién puesto: sube hoy y ayer a la pestaña Comidas

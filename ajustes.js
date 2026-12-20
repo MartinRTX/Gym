@@ -65,7 +65,7 @@ function abrirAjustes() {
   if (!DATA) return;
   const yaAbierto = !!document.querySelector('#sheet .aj2'), y = $('sheet').scrollTop;
   const c = DATA.carrera, mem = (DATA.memoria || []).length, fallas = LS.get('gym_jserr', []).length + LS.get('gym_errores', []).length;
-  const perfil = enLocal() ? leerLocal().perfil : null, U = unidadPref() || 'kg';
+  const perfil = perfilGuardado(), U = unidadPref() || 'kg';
   const avisos = [
     !scriptAlDia() ? ajInfo('Actualiza tu script a la ' + SCRIPT_ESPERADO, 'Tu hoja tiene la ' + (DATA.scriptVersion || 'anterior a la 7.4') + '. La app funciona, pero sin lo nuevo del script.')
       : !motorAlDia() && !enLocal() ? ajInfo('Actualiza Progresion.gs en tu script', 'Mientras, la app calcula sola la sugerencia de cada ejercicio.') : '',
@@ -75,7 +75,8 @@ function abrirAjustes() {
   const html1 = html`<div class="aj2"><div class="row between ajhead"><div class="t2">Ajustes</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     (avisos.length ? html`<div class="aj-lista aviso-script">${avisos}</div>` : '') +
     ajGrupo('Tu plan', [
-      perfil ? ajIr('Mi configuración inicial', OBJETIVOS_BN[perfil.objetivo] + ' · ' + perfil.dias.length + ' días · ' + perfil.min + ' min', '', on('abrirConfigInicial'), 'conf-obj') : '',
+      perfil ? ajIr('Mi configuración inicial', OBJETIVOS_BN[perfil.objetivo] + ' · ' + perfil.dias.length + ' días · ' + perfil.min + ' min', '', on('abrirConfigInicial'), 'conf-obj')
+        : !enLocal() ? ajIr('Mi configuración inicial', 'Contesta las preguntas y tu rutina de cada día sale de ellas', 'Empezar', on('abrirInicio', true), 'conf-obj') : '',
       html`<div class="opt aj-fila aj-col">${ajTxt(enLocal() ? 'Días de gym' : 'Días de aviso', enLocal() ? 'Los demás días te marca descanso' : 'Esos días te llega a las 5 am lo que toca')}<div class="dias">${
         AJ_DIAS.map(d => html`<button class="${(DATA.dias || []).includes(d) ? 'on' : ''}" aria-pressed="${(DATA.dias || []).includes(d) ? 'true' : 'false'}" ${on('cambiarDias', d)}>${DIAS_CORTOS[d]}</button>`)}</div></div>`,
       ajInfo('Meta de proteína', 'Unos 1.6 a 2 g por kilo', ajPaso('cambiarMeta', 5, metaProt() + ' g', 'la meta de proteína')),

@@ -39,10 +39,14 @@ const zonasElegidas = (tipo, nombres) => (MUSCULOS_DIA[tipo] || []).filter(x => 
 function sugeridaDia(tipo, nombres) {
   const z = zonasElegidas(tipo, nombres);
   if (DATA.local) return conCambios(PLAN.sugerida(perfilDia(), tipo, z).ejercicios.map(x => x.ejercicio), DATA.cambios).map(n => DATA.exercises.find(e => e.ejercicio === n)).filter(Boolean).map(e => e.name);
-  // Con hoja: los tuyos primero, hasta llenar una hora
-  const l = [], de = g => ordenGrupo(g).flat().filter(e => trabajaZonas(e, z.flat()));
+  // Con hoja: los tuyos primero, hasta llenar una hora. Con «Mi configuración inicial» (v12.7), primero los del plan que
+  // estén en tu Catálogo, y el tiempo y el número de ejercicios salen de tus respuestas
+  const p = DATA.perfilPlan, sug = p ? PLAN.sugerida(p, tipo, z).ejercicios : null;
+  const tope = p ? Math.max(20, (Number(p.min) || 60) - 8) : 52, max = sug ? Math.max(2, Math.min(7, sug.length)) : 7;
+  const l = sug ? sug.map(x => DATA.exercises.find(e => e.ejercicio === x.ejercicio && delDia(e, tipo))).filter(Boolean).map(e => e.name).slice(0, max) : [];
+  const de = g => ordenGrupo(g).flat().filter(e => trabajaZonas(e, z.flat()));
   const cand = tipo === 'Full' ? GRUPOS3.map(g => de(g).slice(0, 2)).flat() : de(tipo);
-  cand.forEach(e => { if (l.length < 7 && !l.includes(e.name) && (l.length < 2 || l.concat([e.name]).reduce((a, n) => a + minEjercicio(n, true), 0) <= 52)) l.push(e.name); });
+  cand.forEach(e => { if (l.length < max && !l.includes(e.name) && (l.length < 2 || l.concat([e.name]).reduce((a, n) => a + minEjercicio(n, true), 0) <= tope)) l.push(e.name); });
   return l;
 }
 // Lo que hiciste otros días de este tipo: [{ k: fecha, ej: [nombres] }], lo más reciente primero
