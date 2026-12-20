@@ -53,6 +53,12 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## APK de prueba que se actualiza solo (20/12)
+
+- El APK «Gym Prueba» ya no lleva la app adentro: abre https://abrownr4-sys.github.io/Gimnasio/ (GitHub Pages de `flujo-inicial`, repo público), como el de Martin abre el suyo. Cada push se ve al abrir la app; el APK solo se reinstala si cambia lo nativo (apk/).
+- Cambia el origen (de https://localhost a github.io): los datos de la app de prueba anterior no pasan solos. Se decidió empezar de cero.
+- Commits con el correo privado de GitHub (`…@users.noreply.github.com`); el historial se reescribió para quitar el correo personal.
+
 ## v12.8 (20/12, copia aparte): «Mi configuración inicial» también con hoja
 
 - Ajustes › Tu plan › «Mi configuración inicial» sale también con hoja (antes solo sin hoja). Sin respuestas dice «Empezar» y abre las preguntas; al aceptar (`bnTerminarHoja`) se guardan en `gym_perfil` y en `DATA.perfilPlan`, se mandan con `saveConfig { perfilPlan, dias, metaProteina }`, se prende «Elegir qué entreno cada día» y las metas de comida. No se vuelve modo sin hoja ni se toca lo anotado.

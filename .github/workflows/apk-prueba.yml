@@ -1,5 +1,6 @@
-# APK de PRUEBA: la app de esta rama va adentro (no abre ninguna página de internet) y se instala como «Gym Prueba»,
-# aparte de la app Gym de siempre. Cada compilación se instala encima de la anterior sin borrar los datos.
+# APK de PRUEBA: abre la página de esta copia (https://abrownr4-sys.github.io/Gimnasio/, GitHub Pages de la rama
+# flujo-inicial), así que la app se actualiza sola al subir algo; el APK solo hace falta otra vez si cambia lo nativo.
+# Se instala como «Gym Prueba», aparte de la app Gym de siempre, y encima de la anterior.
 # Sale en Releases, en «Gym Prueba» (etiqueta apk-prueba). El APK de siempre es otro archivo: apk.yml.
 # La firma (apk/prueba.p12) es solo para pruebas y está en el repo a propósito: no sirve para publicar la app.
 name: APK de prueba
@@ -37,7 +38,7 @@ jobs:
       - name: Instalar Capacitor
         run: npm install --no-audit --no-fund
 
-      - name: Meter la app de esta rama en el APK
+      - name: Que el APK abra la página de esta copia
         run: node preparar-prueba.js
 
       - name: Crear el proyecto Android
@@ -97,13 +98,13 @@ jobs:
           CERT=$("$BT/apksigner" verify --print-certs Gym-Prueba.apk | grep -m1 "SHA-256 digest" | awk '{print $NF}')
           if [ "$CERT" != "5a3befabe25ab9aea0006440dd34b6e74ba6a4376717cf0c5469feabeab50cb5" ]; then echo "La firma NO es la de siempre: $CERT"; exit 1; fi
 
-      - name: Revisar que lleva la app adentro y su propio nombre
+      - name: Revisar que abre la página de esta copia y lleva su propio nombre
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/aapt" dump badging Gym-Prueba.apk | grep -E "^package|^application-label:|^sdkVersion|^targetSdk"
           "$BT/aapt" dump badging Gym-Prueba.apk | grep -q "package: name='com.gimnasio.prueba'"
-          unzip -p Gym-Prueba.apk assets/public/hoy.js | cmp - ../hoy.js
-          if unzip -p Gym-Prueba.apk assets/capacitor.config.json | grep -q '"url"'; then echo "El APK todavía abre una página"; exit 1; fi
+          unzip -p Gym-Prueba.apk assets/capacitor.config.json | grep -q '"url": "https://abrownr4-sys.github.io/Gimnasio/"' || { echo "El APK no abre la página de esta copia"; exit 1; }
+          unzip -p Gym-Prueba.apk assets/public/error.html | grep -q 'abrownr4-sys.github.io/Gimnasio' || { echo "Falta la página sin señal"; exit 1; }
 
       - name: Revisar permisos (Health Connect solo lee el peso de la báscula; v11.2)
         run: |
