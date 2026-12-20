@@ -116,7 +116,7 @@ try {
 } catch (e) { errores++; console.error('✗ tsconfig.json: ' + e.message); }
 
 // 10. Sin emojis nuevos: los que quedan son de versiones anteriores y se van quitando (al quitar, baja EMOJIS_DE_ANTES)
-const EMOJIS_DE_ANTES = 171;
+const EMOJIS_DE_ANTES = 0;
 {
   const re = /\p{Extended_Pictographic}/gu, por = {};
   let n = 0;

@@ -1,8 +1,8 @@
 // Ejercicio nuevo: con fotos de la máquina (la IA lo reconoce y propone la ficha) o escrito a mano. Siempre lo confirmas tú antes de guardarlo.
-// Sin hoja, la IA contesta directo a este celular con tu propia clave de Gemini; con hoja, contesta tu script (Maquina.gs).
+// Sin hoja, la IA contesta directo a este celular con tu propia clave (Gemini o Claude, ver ia.js); con hoja, contesta tu script (Maquina.gs).
 // (Parte de la app: se carga después de hoy.js; ver el orden en index.html)
 
-const claveIA = () => LS.get('gym_ia_key', '');
+const claveIA = () => claveDeProv(provIA());
 const iaLista = () => !!DATA && (DATA.local ? !!claveIA() : !!DATA.ia);
 const URL_IA = 'https://generativelanguage.googleapis.com/v1beta/models/';
 const MODELOS_IA = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];   // si uno está lleno o no te toca, sigue el otro
@@ -35,30 +35,50 @@ async function pedirGemini(clave, cuerpo, modelos) {
   }
   throw ultimo;
 }
+// Cuál IA usar (Gemini o Claude) y su clave. La que eliges es la que contesta todo: máquinas, comida, series y resumen.
+let IA_VOLVER = false, IA_VER = '';
 function abrirIA(volver) {
-  const ya = claveIA();
-  $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Inteligencia artificial</div><button class="cerrar" ${volver ? on('pintarNuevo') : on('abrirAjustes')} aria-label="Regresar">${ICO_ATRAS}</button></div>` +
-    html`<p class="nv-txt">${ya ? 'Conectada. Reconoce máquinas por foto para agregarlas a tus ejercicios.' : 'Para reconocer máquinas por foto, la app usa Gemini, la IA de Google, con una clave tuya.'}</p>` +
-    html`${ya ? '' : html`<ol class="nv-pasos"><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta de Google.</li><li>Toca «Crear clave de API» y cópiala.</li><li>Pégala aquí.</li></ol>`}` +
-    html`<label class="nv-campo"><span>${ya ? 'Cambiar mi clave' : 'Tu clave'}</span><input class="campo" id="iaClave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave"></label>` +
-    html`<button class="btn block" id="iaOk" ${on('guardarClaveIA', !!volver)}>Probar y conectar</button><p class="nv-nota" id="iaMsg" role="status"></p>` +
-    html`<p class="nv-nota">La clave solo se guarda en este celular. Tus fotos se mandan a Google cuando pides reconocer una máquina. Con el uso gratuito, Google puede revisarlas y usarlas para mejorar sus productos: que no salgan personas.</p>` +
-    (ya ? html`<button class="link nv-quitar" ${on('quitarClaveIA')}>Desconectar la IA</button>` : '');
+  if (volver !== undefined) { IA_VOLVER = !!volver; IA_VER = ''; }
+  const p = IA_VER || provIA(), P = PROVEEDORES_IA[p], ya = claveDeProv(p), activa = ya && p === provIA();
+  const pasos = p === 'claude'
+    ? html`<ol class="nv-pasos"><li>Abre la <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a> y entra o crea tu cuenta (es aparte de la de claude.ai).</li><li>En Billing agrega saldo: Claude se paga por uso, no tiene plan gratis.</li><li>En API keys toca «Create key», cópiala y pégala aquí.</li></ol>`
+    : html`<ol class="nv-pasos"><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta de Google.</li><li>Toca «Crear clave de API» y cópiala.</li><li>Pégala aquí.</li></ol>`;
+  const nota = p === 'claude'
+    ? 'La clave solo se guarda en este celular. Lo que le pides a la IA (tus series, comidas y fotos) se manda a Anthropic, que no lo usa para entrenar sus modelos. Cada consulta cuesta unos centavos de tu saldo.'
+    : 'La clave solo se guarda en este celular. Lo que le pides a la IA (tus series, comidas y fotos) se manda a Google. Con el uso gratuito, Google puede revisarlo y usarlo para mejorar sus productos: que no salgan personas en las fotos.';
+  $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Inteligencia artificial</div><button class="cerrar" ${IA_VOLVER ? on('pintarNuevo') : on('abrirAjustes')} aria-label="Regresar">${ICO_ATRAS}</button></div>` +
+    html`<p class="nv-txt">${activa ? P.nombre + ' está conectada: reconoce máquinas, lee tus comidas y fotos, te aconseja entre series y te da el resumen al terminar.' : 'Reconoce máquinas, lee tus comidas y fotos, te aconseja entre series y te da el resumen al terminar. Usa una clave tuya.'}</p>` +
+    html`<div class="aj-lista">${ajSeg('Qué IA usar', '', [['gemini', 'Gemini'], ['claude', 'Claude']], p, 'verProvIA')}</div>` +
+    (ya ? '' : pasos) +
+    html`<label class="nv-campo"><span>${ya ? 'Cambiar mi clave de ' + P.nombre : 'Tu clave de ' + P.nombre}</span><input class="campo" id="iaClave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave"></label>` +
+    html`<button class="btn block" id="iaOk" ${on('guardarClaveIA', p)}>Probar y conectar</button><p class="nv-nota" id="iaMsg" role="status"></p>` +
+    (ya && !activa ? html`<button class="btn ghost block" ${on('usarProvIA', p)}>Usar ${P.nombre}</button>` : '') +
+    html`<p class="nv-nota">${nota}</p>` +
+    (ya ? html`<button class="link nv-quitar" ${on('quitarClaveIA', p)}>Quitar la clave de ${P.nombre}</button>` : '');
   abrirModal('completa');
 }
-async function guardarClaveIA(volver) {
-  const k = $('iaClave').value.trim(), b = $('iaOk'), di = t => { if ($('iaMsg')) $('iaMsg').textContent = t; };
+function verProvIA(p) { IA_VER = p; abrirIA(); }
+function usarProvIA(p) { LS.set('gym_ia_prov', p); IA_VER = ''; iaCambio(); toast('Ahora contesta ' + PROVEEDORES_IA[p].nombre); abrirIA(); }
+// Con o sin IA cambian los botones de la app (fotos de comida, foco del día…)
+function iaCambio() { if (DATA && DATA.local) { DATA.ia = !!claveIA(); LS.set('gym_data', DATA); } }
+async function guardarClaveIA(p) {
+  const k = $('iaClave').value.trim(), b = $('iaOk'), di = t => { if ($('iaMsg')) $('iaMsg').textContent = t; }, P = PROVEEDORES_IA[p];
   if (!k) return di('Pega tu clave para probarla');
-  if (!/^[\w.-]{20,200}$/.test(k)) return di('Eso no parece una clave: cópiala completa, sin espacios');
+  if (!/^[\w.-]{20,240}$/.test(k)) return di('Eso no parece una clave: cópiala completa, sin espacios');
   if (!navigator.onLine) return di('Necesitas internet para probarla');
   b.disabled = true; b.textContent = 'Probando…'; di('');
-  try { await pedirGemini(k, { contents: [{ role: 'user', parts: [{ text: 'Responde solo: ok' }] }] }); }
-  catch (e) { if ($('iaOk')) { b.disabled = false; b.textContent = 'Probar y conectar'; } return di(e.clave ? 'Google no aceptó esa clave. Cópiala otra vez' : e.message); }
-  if (!LS.set('gym_ia_key', k)) return di('Tu celular no tiene espacio para guardarla');
-  hap('ok'); toast('IA conectada');
-  if ($('iaOk')) { if (volver && NUEVO) pintarNuevo(); else abrirIA(); }
+  try { await pedirIA('', [{ text: 'Responde solo: ok' }], { max: 64, tope: 30000 }, p, k); }
+  catch (e) { if ($('iaOk')) { b.disabled = false; b.textContent = 'Probar y conectar'; } return di(e.clave ? P.de + ' no aceptó esa clave. Cópiala otra vez' : e.message); }
+  if (!LS.set(P.clave, k)) return di('Tu celular no tiene espacio para guardarla');
+  LS.set('gym_ia_prov', p); IA_VER = ''; iaCambio();
+  hap('ok'); toast(P.nombre + ' conectada');
+  if ($('iaOk')) { if (IA_VOLVER && NUEVO) pintarNuevo(); else abrirIA(); }
 }
-function quitarClaveIA() { LS.del('gym_ia_key'); toast('IA desconectada'); abrirIA(); }
+function quitarClaveIA(p) {
+  LS.del(PROVEEDORES_IA[p].clave);
+  if (p === provIA()) { const otra = p === 'claude' ? 'gemini' : 'claude'; if (claveDeProv(otra)) LS.set('gym_ia_prov', otra); }
+  iaCambio(); toast('Clave quitada'); abrirIA();
+}
 
 /* ----- 1. Las fotos ----- */
 function abrirNuevo() {
@@ -120,11 +140,9 @@ async function reconocerNuevo() {
   try {
     const cat = DATA.exercises.filter(e => !/^Otro ejercicio/.test(e.ejercicio)).map(e => e.ejercicio); let o;
     if (DATA.local) {
-      const partes = [{ text: JSON.stringify({ catalogo: cat, musculos: Object.keys(PLAN.MUSCULOS) }) }];
-      hay.forEach(x => partes.push({ text: 'Foto: ' + x[1].toLowerCase() }, /** @type {any} */ ({ inline_data: { mime_type: 'image/jpeg', data: yo.fotos[x[0]].b64 } })));
-      const txt = await pedirGemini(claveIA(), { systemInstruction: { parts: [{ text: SISTEMA_IA }] }, contents: [{ role: 'user', parts: partes }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 4096 } });
-      const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('La IA contestó algo que no entendí. Prueba otra vez');
-      try { o = JSON.parse(m[0]); } catch (e) { throw new Error('La IA contestó algo que no entendí. Prueba otra vez'); }
+      const partes = /** @type {any[]} */ ([{ text: JSON.stringify({ catalogo: cat, musculos: Object.keys(PLAN.MUSCULOS) }) }]);
+      hay.forEach(x => partes.push({ text: 'Foto: ' + x[1].toLowerCase() }, { b64: yo.fotos[x[0]].b64, mime: 'image/jpeg' }));
+      o = await pedirJson(SISTEMA_IA, partes, { temp: 0.2, tope: 45000 });
     } else {
       const l = hay.map(x => yo.fotos[x[0]]);
       o = await conLimite(apiPost('maquinaIA', [l.length > 1 ? juntarFotos(l) : l[0].b64, 'image/jpeg', { catalogo: DATA.exercises.map(e => ({ n: e.ejercicio, g: e.group })), zonas: ZONAS, nota: l.length > 1 ? 'Son ' + l.length + ' fotos juntas de la misma máquina, de arriba a abajo: ' + hay.map(x => x[1].toLowerCase()).join(', ') + '. Lee la etiqueta.' : '' }]), 60000);

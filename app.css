@@ -162,7 +162,7 @@ details.hechos > summary { color: var(--ok); }
 .iitem button.mini { border: 1.5px solid var(--line); background: var(--card); border-radius: 10px; width: 32px; height: 32px; font-weight: 800; }
 .iitem button.mini.on { background: var(--pri); border-color: var(--pri); color: var(--on-pri); }
 .iitem.off .nm, .iitem.off .g { opacity: .4; text-decoration: line-through; }
-.food.fav b::after { content: ' ⭐'; font-size: 11px; }
+.food.fav b::after { content: ' · fav'; font-size: 11px; color: var(--muted); }
 .food.quitar { border-color: var(--acc); }
 @media (prefers-reduced-motion: no-preference) { ::view-transition-group(*) { animation-duration: .28s; } }
 /* v5.7: RIR en línea, pareja, técnica y video */
@@ -807,7 +807,7 @@ body[data-rut], body:not([data-rut]) { --rut: var(--act); --rut-g: var(--act); -
 .unit.paso button.on { color: var(--on-pri); }
 .dias button.on, .pills button.on, .pills.c-pri button.on, .pills.c-red button.on, .pills.c-cyan button.on { color: var(--on-pri); }
 
-/* v10.4 (auditoría): los enlaces y el ▶ de técnica medían ~20 px de alto, difíciles de atinar con el dedo.
+/* v10.4 (auditoría): los enlaces y el de técnica medían ~20 px de alto, difíciles de atinar con el dedo.
    Una zona de toque invisible más grande (~44 px) alrededor de cada uno, sin mover nada de lugar */
 .link, .vidbtn { position: relative; }
 .link::after, .vidbtn::after { content: ''; position: absolute; inset: -12px -4px; }

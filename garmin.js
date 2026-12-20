@@ -393,7 +393,7 @@ function sesionFuerzaReloj(k) {
     const dato = (c, t, v) => html`<div><b class="num">${v}</b>${crudo(c ? nombreQue(c, t) : html`<span>${t}</span>`)}</div>`;
     h += html`<div class="datos4 reloj-fz">${dato('', 'minutos', a.min ? Math.round(a.min) : '—')}${dato('', 'pulso', a.fc ? Math.round(a.fc) + (a.fcm ? '/' + Math.round(a.fcm) : '') : '—')}` +
       html`${dato('kcala', 'kcal', a.kcal ? Math.round(a.kcal) : '—')}${dato('carga', 'carga', a.carga ? Math.round(a.carga) : '—')}</div>` +
-      html`<div class="muted" style="font-size:12.5px">⌚ ${a.nom || 'Fuerza'} · ${a.h}${a.aer ? ' · efecto aeróbico ' + a.aer.toFixed(1) : ''}${vs !== null ? ' · carga ' + (vs >= 0 ? '+' : '') + vs + ' % vs tus sesiones de fuerza' : ''}</div>`;
+      html`<div class="muted" style="font-size:12.5px">${a.nom || 'Fuerza'} · ${a.h}${a.aer ? ' · efecto aeróbico ' + a.aer.toFixed(1) : ''}${vs !== null ? ' · carga ' + (vs >= 0 ? '+' : '') + vs + ' % vs tus sesiones de fuerza' : ''}</div>`;
   }
   if (app && !a) h += html`<div class="tip" style="margin:10px 0 0">No la grabaste en el reloj. Inicia «Fuerza» en tu Garmin al empezar y aquí se suman tu pulso, calorías y carga.</div>`;
   if (a && !app) h += html`<div class="tip" style="margin:10px 0 0">El reloj grabó fuerza, pero en la app no hay series de ese día: los músculos salen de lo que anotas en la app.</div>`;
@@ -513,15 +513,15 @@ function tarjetaComoVas(k) {
   if (L.reco.length) h += html`<div class="cv-reco"><b>${k === hoy() ? 'Qué te recomiendo' : 'Lo que deja ese día'}</b>${L.reco.map(r => html`<div>${r}</div>`)}</div>`;
   const ia = iaReloj()[k];
   if (ia && ia.titulo) {
-    h += html`<div class="cv-ia"><div class="row between"><b>✨ ${ia.titulo}</b>${relojIAlista() ? html`<button class="link" ${on('analizarRelojIA')}>${RELOJ_IA_CARGANDO === k ? '…' : 'Otra vez'}</button>` : ''}</div>` +
+    h += html`<div class="cv-ia"><div class="row between"><b>${ia.titulo}</b>${relojIAlista() ? html`<button class="link" ${on('analizarRelojIA')}>${RELOJ_IA_CARGANDO === k ? '…' : 'Otra vez'}</button>` : ''}</div>` +
       html`<div style="margin-top:4px;line-height:1.45">${ia.resumen}</div>` +
       (ia.puntos || []).map(p => html`<div class="cv-ia-p"><b>${p.dato}</b> ${p.texto}</div>`).join('') +
       (ia.recomendacion ? html`<div class="sec2"><b>Qué hacer</b>${ia.recomendacion}</div>` : '') +
       (ia.aprende ? html`<div class="sec2"><b>Aprende</b>${ia.aprende}</div>` : '') + '</div>';
   } else if (RELOJ_IA_CARGANDO === k) {
-    h += html`<div class="cv-ia"><b>✨ La IA está leyendo tu día…</b><div class="brillo linea-esq" style="width:92%;margin-top:10px"></div><div class="brillo linea-esq" style="width:76%"></div></div>`;
+    h += html`<div class="cv-ia"><b>La IA está leyendo tu día…</b><div class="brillo linea-esq" style="width:92%;margin-top:10px"></div><div class="brillo linea-esq" style="width:76%"></div></div>`;
   } else if (relojIAlista()) {
-    h += html`<button class="btn ghost cv-boton" ${on('analizarRelojIA')}>✨ Que la IA lo analice a fondo</button>`;
+    h += html`<button class="btn ghost cv-boton" ${on('analizarRelojIA')}>Que la IA lo analice a fondo</button>`;
   }
   return h + '</div>';
 }
@@ -562,14 +562,14 @@ function programarAvisosReloj() {
     if (ajuste('avisoDormir', true) && p7 !== null && p7 < 7) for (let d = 0; d < 7; d++) {
       const f = new Date(); f.setDate(f.getDate() + d); f.setHours(22, 0, 0, 0);
       if (f <= ahora) continue;
-      lista.push({ id: AVISO_DORMIR + f.getDay(), channelId: 'reloj', schedule: { at: f, allowWhileIdle: true }, title: '😴 Hora de ir apagando',
+      lista.push({ id: AVISO_DORMIR + f.getDay(), channelId: 'reloj', schedule: { at: f, allowWhileIdle: true }, title: 'Hora de ir apagando',
         body: 'Tu promedio de 7 noches es ' + horasTxt(p7) + (u ? ' (la última, ' + horasTxt(u.v) + ')' : '') + '. Acostarte ya te acerca a las 7 h que necesita tu músculo para recuperarse.', extra: { accion: 'reloj' } });
     }
     if (ajuste('avisoSemReloj', true)) {
       const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(19, 0, 0, 0);
       if (dom <= ahora) dom.setDate(dom.getDate() + 7);
       const filas = semanaReloj().filter(r => ['sueno', 'hrv', 'pasos', 'fcr'].includes(r.c));
-      if (filas.length) lista.push({ id: AVISO_SEM_RELOJ, channelId: 'reloj', schedule: { at: dom, allowWhileIdle: true }, title: '⌚ Tu semana en el reloj',
+      if (filas.length) lista.push({ id: AVISO_SEM_RELOJ, channelId: 'reloj', schedule: { at: dom, allowWhileIdle: true }, title: 'Tu semana en el reloj',
         body: filas.map(r => G_DATO[r.c].t.replace(' de la noche', '').replace(' en reposo', ' reposo') + ' ' + G_DATO[r.c].f(r.a) + (r.bien === true ? ' ↑' : r.bien === false ? ' ↓' : '')).join(' · ') + '. Toca para ver el detalle.',
         extra: { accion: 'reloj' } });
     }

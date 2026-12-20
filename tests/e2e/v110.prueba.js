@@ -48,7 +48,7 @@ const sel = (accion, args) => `[data-click="${accion}"][data-click-a='${JSON.str
     await ef.click(); await p.waitForTimeout(300);
     const tip = await p.evaluate(n => { const t = document.querySelector(`[id="ex-${n}"] .ia span`); return t ? t.textContent : ''; }, A);
     const y3 = (await p.locator(`[id="ex-${A}"] .rirx button`).nth(1).boundingBox()).y;
-    ok('El consejo del motor sale al instante (💡) sin mover el botón', /💡/.test(tip) && /\d/.test(tip) && Math.abs(y3 - y2) < 4, { tip, y2, y3 });
+    ok('El consejo del motor sale al instante, sin emoji, sin mover el botón', !/\p{Extended_Pictographic}/u.test(tip) && /\d/.test(tip) && Math.abs(y3 - y2) < 4, { tip, y2, y3 });
     await p.clock.runFor(6000); await p.waitForTimeout(200);
     ok('La IA por serie no se llama (apagada de entrada)', !acciones.includes('ia'), acciones);
     ok('Ajustes: «La IA revisa cada serie» apagada y la memoria del coach en Ajustes', await p.evaluate(() => { abrirAjustes();

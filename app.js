@@ -38,7 +38,8 @@ const ALMACEN = {
   // Bienvenida, tema y la app sin hoja de Google (v12)
   gym_tema: 'apariencia: auto, claro u oscuro (la lee tema.js)', gym_inicio: 'tus respuestas de la bienvenida (para seguir donde ibas o rehacer el plan)',
   gym_rut_: 'la rutina de ese día: calentamiento, ejercicios y pestañas abiertas',
-  gym_ia_key: 'tu clave de Gemini para reconocer máquinas (solo en este celular; no sale en el respaldo)',
+  gym_ia_key: 'tu clave de Gemini (solo en este celular; no sale en el respaldo)', gym_ia_claude: 'tu clave de Claude (solo en este celular; no sale en el respaldo)',
+  gym_ia_prov: 'qué IA contesta sin hoja: gemini o claude', gym_ia_mem: 'lo que la IA aprendió de ti sin hoja (máx. 12 líneas)',
   gym_local: 'sin hoja de Google: tu plan y todo lo que has anotado (no está en ningún otro lado)',
   // Entrenar: lo de hoy
   gym_ses_: 'la sesión del día (por fecha)', gym_wip_: 'series a medio anotar (por fecha)', gym_rest: 'el descanso que va corriendo',
@@ -664,7 +665,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v12.5';
+const VERSION_APP = 'v12.6';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

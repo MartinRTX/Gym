@@ -408,7 +408,7 @@ function hoyTeToca(p, tot, meta) {
   const pasos = [
     { ok: p !== null, t: 'Pesarte', s: p !== null ? p + ' kg · listo' : 'En ayunas, después del baño: toca aquí', fn: p !== null ? on('corregirPesoHoy', p) : on('pesarseAhora') },
     { ok: recs.length > 0 && hechos === recs.length, t: g === 'Trote' ? 'Salir a correr' : 'Entrenar ' + (NOMBRE_GRUPO[g] || g || '').toLowerCase(),
-      s: !recs.length ? 'Toca para ver tu plan' : hechos === recs.length ? 'Listo por hoy 💪' : hechos ? hechos + ' de ' + recs.length + ' ejercicios · toca para seguir' : recs.length + ' ejercicios · toca para empezar',
+      s: !recs.length ? 'Toca para ver tu plan' : hechos === recs.length ? 'Listo por hoy' : hechos ? hechos + ' de ' + recs.length + ' ejercicios · toca para seguir' : recs.length + ' ejercicios · toca para empezar',
       fn: on('empezarHoy') },
     { ok: tot >= meta, t: 'Anotar lo que comes', s: 'Llevas ' + tot + ' de ' + meta + ' g de proteína', fn: on('verTab', 'Comida') }
   ];
@@ -462,11 +462,11 @@ function pintarEntrenar() {
     const q = BUSCA.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const res = DATA.exercises.filter(ex => (ex.ejercicio + ' ' + ex.musculo).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q));
     h += html`<h2>${res.length} resultado${res.length === 1 ? '' : 's'}</h2>${res.map(tarjetaEjercicio).map(crudo)}`;
-    if (DATA.ia || DATA.local) h += html`<button class="musbtn" ${on(DATA.local ? 'abrirNuevo' : 'abrirMaquina')}>📷 ¿No aparece? Tómale foto a la máquina <span>Te digo qué ejercicio es y lo agrego a tu catálogo</span></button>`;
+    if (DATA.ia || DATA.local) h += html`<button class="musbtn" ${on(DATA.local ? 'abrirNuevo' : 'abrirMaquina')}>¿No aparece? Tómale foto a la máquina <span>Te digo qué ejercicio es y lo agrego a tu catálogo</span></button>`;
     return ponerEntrenar(h, corte);
   }
   const comp = parejaDisponible();
-  if (comp && !FECHA) h += html`<button class="parbtn${parejaHoy() ? ' on' : ''}" ${on('alternarPareja')}><span>👥 ${
+  if (comp && !FECHA) h += html`<button class="parbtn${parejaHoy() ? ' on' : ''}" ${on('alternarPareja')}><span>${
     parejaHoy() ? 'Entrenando con ' + comp.nombre + (PAR && !PAR.exs ? ' · cargando…' : '') : '¿Entrenas con ' + comp.nombre + ' hoy?'}</span><span class="sw"></span></button>`;
   h += html`<div class="chips">${BUSCA_ABIERTA ? '' : html`<button class="chip lupa" ${on('abrirBuscar')} aria-label="Buscar ejercicio">${crudo(ICO_LUPA)}</button>`}${DATA.chips.concat(['Trote']).map(g => html`<button class="chip r-${g}${g === GRUPO ? ' on' : ''}" ${on('elegirGrupo', String(g))}>` +
     html`${g === 'Trote' ? crudo(ICO.flame) : ''}<span class="cht"><span>${g}${g === DATA.sugGrupo ? html`<span class="dot"></span>` : ''}</span>` +
@@ -483,8 +483,8 @@ function pintarEntrenar() {
   const secs = ordenGrupo(GRUPO).map(items => items.filter(e => !cardDone(e.name) && !ahora.includes(e)));
   if (hechos.length && !ahora.length && !secs.some(x => x.length)) h += html`<div class="tip">${crudo(ICO.check)} Terminaste todo ${GRUPO}. Toca «Terminar» arriba para ver tu resumen.</div>`;
   const acep = rutaAceptada(GRUPO), hR = acep ? acep.filter(x => cardDone(x.name)).length : 0;
-  const iMis = acep ? 1 : 0, editar = html`<button class="link" ${on('editarMis', GRUPO)}>✎ Ordenar</button>`;
-  const titulos = (acep ? [html`<span>🧭 Tu ruta de hoy: ${hR} de ${acep.length}</span><button class="link" ${on('quitarRuta')}>Quitar</button>`] : [])
+  const iMis = acep ? 1 : 0, editar = html`<button class="link" ${on('editarMis', GRUPO)}>Ordenar</button>`;
+  const titulos = (acep ? [html`<span>Tu ruta de hoy: ${hR} de ${acep.length}</span><button class="link" ${on('quitarRuta')}>Quitar</button>`] : [])
     .concat([html`<span>${GRUPO === 'Core' ? 'Tus ejercicios · 1 o 2 al final' : 'Tus ejercicios'}</span>${editar}`, 'Más ejercicios']);
   let primera = true;
   secs.forEach((items, i) => {
@@ -499,7 +499,7 @@ function pintarEntrenar() {
       html`${items.map(tarjetaEjercicio).map(crudo)}${i === iMis ? html`<div style="text-align:right">${editar}</div>` : ''}</details>`;
     primera = false;
   });
-  if (!FECHA && DATA.exercises.some(e => (e.zonas || []).length)) h += html`<button class="musbtn" ${on('elegirMusculo')}>🎯 ¿Quieres trabajar un músculo? <span>Te digo qué hacer hoy</span></button>`;
+  if (!FECHA && DATA.exercises.some(e => (e.zonas || []).length)) h += html`<button class="musbtn" ${on('elegirMusculo')}>¿Quieres trabajar un músculo? <span>Te digo qué hacer hoy</span></button>`;
   ponerEntrenar(h + pieFecha(), corte);
   ANIM_ABRE = ANIM_SET = ANIM_IA = null; ANIM_PLAN = false; TRASPASO = null;
   if (!planHoy() && !PLAN_CARGANDO) setTimeout(pedirPlan, 0);
@@ -601,7 +601,7 @@ function tarjetaCintura() {
   return crudo(html`<div class="card"><div class="peso"><div class="lbl"><div class="t1">Cintura del domingo</div><div class="muted">${ant !== null ? html`La vez pasada: <b class="num">${ant}</b> cm` : 'Una vez por semana'}</div></div>` +
     html`<input id="cintura" class="in num" type="number" inputmode="decimal" step="0.5" placeholder="cm" value="${BORR.cintura || ''}" ${ev('input', 'borrador', 'cintura', VALOR)}>` +
     html`<button class="okmark" ${on('guardarCintura')} aria-label="Guardar cintura">${crudo(ICO.check)}</button></div>` +
-    html`<div class="protocolo">📏 A la altura del <b>ombligo</b> · <b>en ayunas</b> · <b>al soltar el aire</b> · cinta pegada <b>sin apretar</b></div></div>`);
+    html`<div class="protocolo">A la altura del <b>ombligo</b> · <b>en ayunas</b> · <b>al soltar el aire</b> · cinta pegada <b>sin apretar</b></div></div>`);
 }
 function cinturaAnterior() {
   const s = (DATA.cuerpo && DATA.cuerpo.serie) || [];
@@ -675,7 +675,7 @@ function tarjetaEjercicio(ex) {
         : log && log.cambio >= 1 ? html` · <b style="color:var(--ok)">↑ ${log.cambio}%</b>` : ''}`;
   } else if (enCurso) meta = html`<b style="color:var(--acc)">${hechas} de ${trabajo.length} series</b>`;
   else meta = ex.anterior.length ? 'Última (' + ex.lastWhen + '): ' + resumenSets(ex.anterior) : ex.min + '–' + ex.max + ' reps · primera vez';
-  if (!st.done && esExtra(ex.name)) meta = html`<b style="color:var(--pri)">➕ Añadido hoy</b> · ${meta}`;
+  if (!st.done && esExtra(ex.name)) meta = html`<b style="color:var(--pri)">+ Añadido hoy</b> · ${meta}`;
   else if (!st.done && esDeOtro(ex)) meta = html`Normalmente lo hace ${ex.asignado} · ${meta}`;
   let ico;
   if (st.done) ico = crudo(ICO.check);
@@ -780,7 +780,7 @@ function verFotoMaq(name, borrar) {
     html`<img class="maqfoto" style="max-height:60vh;object-fit:contain" src="${fotoMaqDe(name)}" alt="">` +
     (borrar ? html`<div class="muted" style="margin:4px 0 8px">¿Quitar esta foto? Solo se borra de este celular.</div><div class="acts"><button class="btn ghost" ${on('verFotoMaq', name)}>No</button>` +
       html`<button class="btn" ${on('quitarFotoMaq', name)}>Sí, quitarla</button></div>`
-      : html`<div class="acts"><button class="btn ghost" ${on('verFotoMaq', name, true)}>Quitar</button><button class="btn" ${on('fotoParaEjercicio', name)}>📷 Tomar otra</button></div>`);
+      : html`<div class="acts"><button class="btn ghost" ${on('verFotoMaq', name, true)}>Quitar</button><button class="btn" ${on('fotoParaEjercicio', name)}>Tomar otra</button></div>`);
   if (!$('modal').classList.contains('show')) abrirModal();
 }
 /* ----- Animación del movimiento (animaciones.js): se dibuja sola, sin video ni internet ----- */
@@ -828,7 +828,7 @@ function reproductor(url) {
   if (/\.(mp4|webm|mov)(\?|#|$)/i.test(url)) return html`<div class="media"><video src="${url}" autoplay muted loop playsinline controls ${ev('canplay', 'mediaOk', EL)} ${ev('error', 'mediaFalla', EL)}></video>${esq}</div>`;
   if (/\.(gif|png|jpe?g|webp)(\?|#|$)/i.test(url) || /giphy\.com\/media|tenor\.com\/.*\.gif/i.test(url))
     return html`<div class="media img"><img src="${url}" alt="Demostración del ejercicio" ${ev('load', 'mediaOk', EL)} ${ev('error', 'mediaFalla', EL)}>${esq}</div>`;
-  return html`<a class="btn ghost block" style="display:block;text-align:center;text-decoration:none" href="${url}" target="_blank" rel="noopener">▶ Abrir video</a>`;
+  return html`<a class="btn ghost block" style="display:block;text-align:center;text-decoration:none" href="${url}" target="_blank" rel="noopener">Abrir video</a>`;
 }
 function mediaOk(el) { const m = el.closest('.media'); if (m) m.classList.add('ok'); }
 function mediaFalla(el) {
@@ -872,14 +872,14 @@ function verTecnica(name) {
   const buscar = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.ejercicio + ' técnica correcta');
   $('sheet').innerHTML = html`<div class="row between"><div class="t2" style="padding-right:8px">${ex.ejercicio}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
     html`${placaAnimacion(ex, state[name] || null, true)}` +
-    (window.ANIM && ajuste('animaciones', true) ? html`<div class="muted anim-tempo">⏱ ${ANIM.tempoTexto(ex.tempo)}${ex.tempo ? '' : ' · tempo de hipertrofia; cámbialo en el Catálogo (columna W, ej. 3-1-1-0)'}</div>` : '') +
+    (window.ANIM && ajuste('animaciones', true) ? html`<div class="muted anim-tempo">${ANIM.tempoTexto(ex.tempo)}${ex.tempo ? '' : ' · tempo de hipertrofia; cámbialo en el Catálogo (columna W, ej. 3-1-1-0)'}</div>` : '') +
     html`${reproductor(ex.media)}` +
     (puntos.length ? html`<ol class="tecnica">${puntos.map(p => html`<li>${p.charAt(0).toUpperCase() + p.slice(1)}</li>`)}</ol>` : html`<div class="muted" style="margin:10px 0">Sin técnica escrita: agrégala en la columna R del Catálogo.</div>`) +
     html`<div class="muted" style="font-size:13.5px;margin:4px 0 2px"><b style="color:var(--text)">Cómo anotar el peso:</b> ${ex.howTo || '—'} · ${ex.min}–${ex.max} reps</div>` +
-    (ex.ajuste ? html`<div class="muted" style="font-size:13.5px">⚙️ ${ex.ajuste}</div>` : '') +
+    (ex.ajuste ? html`<div class="muted" style="font-size:13.5px">${ex.ajuste}</div>` : '') +
     html`<div class="medialink"><input id="mediaUrl" type="url" inputmode="url" placeholder="Pega un link de YouTube, GIF o MP4" value="${ex.media || ''}">` +
     html`<button class="btn sm" ${on('guardarMedia', name)}>Guardar</button></div>` +
-    html`<a class="link" style="display:inline-block;margin-top:8px" href="${buscar}" target="_blank" rel="noopener">Buscar un video en YouTube ↗</a>`;
+    html`<a class="link" style="display:inline-block;margin-top:8px" href="${buscar}" target="_blank" rel="noopener">Buscar un video en YouTube</a>`;
   abrirModal();
   vigilarMedia();
 }
@@ -898,7 +898,7 @@ function guardarMedia(name) {
 
 const RIR_DE_RPE = { 10: 0, 8.5: 1.5, 7: 3 };
 async function resumenCoach(s) {
-  $('sheet').innerHTML = html`<div class="debrief"><div class="t2">✨ Tu coach está revisando la sesión</div>` +
+  $('sheet').innerHTML = html`<div class="debrief"><div class="t2">Tu coach está revisando la sesión</div>` +
     html`<div class="brillo linea-esq" style="width:95%;margin-top:14px"></div><div class="brillo linea-esq" style="width:80%"></div><div class="brillo linea-esq" style="width:88%"></div>` +
     html`<div class="muted" style="margin-top:10px;font-size:13px">Compara cada ejercicio con la vez pasada y anota lo que aprende de ti. Puedes cerrar: te aviso cuando esté.</div>` +
     html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Cerrar</button></div></div>`;
@@ -926,9 +926,9 @@ async function resumenCoach(s) {
 function verResumenCoach() {
   const r = LS.get('gym_debrief_' + hoy(), null);
   if (!r || !r.titulo) return;
-  $('sheet').innerHTML = html`<div class="debrief"><div class="t2">✨ ${r.titulo}</div><div style="margin-top:8px;line-height:1.45">${r.resumen}</div>` +
+  $('sheet').innerHTML = html`<div class="debrief"><div class="t2">${r.titulo}</div><div style="margin-top:8px;line-height:1.45">${r.resumen}</div>` +
     html`<div class="sec2"><b>Aprende</b>${r.leccion}</div><div class="sec2"><b>Próxima vez</b>${r.proxima}</div>` +
-    (r.nuevas ? html`<div class="muted" style="margin-top:12px;font-size:13px">🧠 Aprendió ${r.nuevas}${r.nuevas === 1 ? ' cosa nueva' : ' cosas nuevas'} de ti</div>` : '') +
+    (r.nuevas ? html`<div class="muted" style="margin-top:12px;font-size:13px">Aprendió ${r.nuevas}${r.nuevas === 1 ? ' cosa nueva' : ' cosas nuevas'} de ti</div>` : '') +
     html`<div class="acts"><button class="btn" ${on('cerrarModal')}>Listo</button></div></div>`;
   abrirModal();
 }

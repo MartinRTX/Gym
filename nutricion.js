@@ -126,12 +126,12 @@ const NUT = (() => {
   /* ----- Recetas: ingredientes con cantidad. Un ingrediente con rol (leche, proteína…) se cambia en todas tus recetas
      cuando escaneas uno nuevo y lo eliges como "el de siempre" ----- */
   const RECETAS = [
-    { id: 'licuado', n: 'Mi licuado', ico: '🥤', m: 'd', items: [
+    { id: 'licuado', n: 'Mi licuado', ico: '', m: 'd', items: [
       { ref: 'b:leche2', q: 250, rol: 'leche' }, { ref: 'b:avena', q: 40 }, { ref: 'b:platano', q: 118 }, { ref: 'b:fresa-cong', q: 100 },
       { ref: 'b:whey', q: 30, rol: 'proteina' }, { ref: 'b:creatina', q: 5 }, { ref: 'b:linaza', q: 10 }] },
-    { id: 'cena-harina', n: '2 quesadillas de harina', ico: '🌮', m: 'n', items: [
+    { id: 'cena-harina', n: '2 quesadillas de harina', ico: '', m: 'n', items: [
       { ref: 'b:tort-harina', q: 80 }, { ref: 'b:queso-oaxaca', q: 60 }, { ref: 'b:frijol-refrito', q: 60 }] },
-    { id: 'cena-maiz', n: '2 quesadillas de maíz con soya', ico: '🌽', m: 'n', items: [
+    { id: 'cena-maiz', n: '2 quesadillas de maíz con soya', ico: '', m: 'n', items: [
       { ref: 'b:tort-maiz', q: 60 }, { ref: 'b:queso-oaxaca', q: 60 }, { ref: 'b:frijol-refrito', q: 60 }, { ref: 'b:soya-text', q: 15 }] }
   ];
   // Totales de una receta; resolver(ref) da el alimento (base, productos tuyos o del catálogo)
@@ -157,11 +157,11 @@ const NUT = (() => {
 
   /* ----- El tupper de mamá en 3 toques: qué proteína, con qué viene y qué tan lleno ----- */
   const TUPPER = {
-    proteinas: [['pollo', 'Pollo', '🍗', 'b:pollo-muslo', 120], ['res', 'Res', '🥩', 'b:res', 110], ['cerdo', 'Cerdo', '🐖', 'b:cerdo', 110],
-      ['molida', 'Picadillo', '🍖', 'b:picadillo', 220], ['huevo', 'Huevo', '🥚', 'b:huevo-revuelto', 110], ['atun', 'Atún', '🐟', 'b:atun', 100],
-      ['pescado', 'Pescado', '🐠', 'b:tilapia', 120], ['sin', 'Sin carne', '🥗', null, 0]],
-    lados: [['arroz', 'Arroz', '🍚', 'b:arroz-rojo', 150], ['frijol', 'Frijoles', '🫘', 'b:frijol-olla', 120], ['pasta', 'Pasta o sopa', '🍝', 'b:pasta', 140],
-      ['papa', 'Papa', '🥔', 'b:papa', 150], ['verdura', 'Verduras', '🥕', 'b:calabacita', 120], ['nopal', 'Nopales', '🌵', 'b:nopales', 100]],
+    proteinas: [['pollo', 'Pollo', '', 'b:pollo-muslo', 120], ['res', 'Res', '', 'b:res', 110], ['cerdo', 'Cerdo', '', 'b:cerdo', 110],
+      ['molida', 'Picadillo', '', 'b:picadillo', 220], ['huevo', 'Huevo', '', 'b:huevo-revuelto', 110], ['atun', 'Atún', '', 'b:atun', 100],
+      ['pescado', 'Pescado', '', 'b:tilapia', 120], ['sin', 'Sin carne', '', null, 0]],
+    lados: [['arroz', 'Arroz', '', 'b:arroz-rojo', 150], ['frijol', 'Frijoles', '', 'b:frijol-olla', 120], ['pasta', 'Pasta o sopa', '', 'b:pasta', 140],
+      ['papa', 'Papa', '', 'b:papa', 150], ['verdura', 'Verduras', '', 'b:calabacita', 120], ['nopal', 'Nopales', '', 'b:nopales', 100]],
     tamanos: [['chico', 'Chico', 0.75], ['normal', 'Normal', 1], ['grande', 'Grande', 1.3]],
     aceite: 7   // g de aceite del guisado en un tupper normal (comida casera)
   };

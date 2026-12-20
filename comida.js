@@ -138,7 +138,7 @@ function abrirRepetir() {
     h += html`<div class="tpaso">${diaCorto(dia)}</div>${grupos.map(([c, idx]) => {
       const tot = idx.reduce((a, i) => { const m = macrosDe(l[i]); return { p: a.p + (m.p || 0), k: a.k + (m.k || 0) }; }, { p: 0, k: 0 });
       hay++;
-      return html`<button class="repcom" ${on('repetirComida', dia, c[0])}><b>${c[2]} ${c[1]}</b> <small>${Math.round(tot.p)} g · ${Math.round(tot.k)} kcal</small>` +
+      return html`<button class="repcom" ${on('repetirComida', dia, c[0])}><b>${c[1]}</b> <small>${Math.round(tot.p)} g · ${Math.round(tot.k)} kcal</small>` +
         html`<span>${idx.map(i => tDe(l[i]).replace(/ · [\d.,]+ (g|ml)$/, '')).join(', ')}</span></button>`;
     }).map(crudo)}`;
   }
@@ -171,7 +171,7 @@ function confirmarRecetaIA() {
     cfg.productos.push({ id: id, n: String(x.nombre).slice(0, 60), marca: '', u: 'g', p: NUT.r1(x.g * f), c: NUT.r1((x.c || 0) * f), f: NUT.r1((x.f || 0) * f), k: Math.round((x.k || 0) * f), fib: NUT.r1((x.fib || 0) * f), por: [], src: 'ia', code: '', ts: Date.now() });
     return { ref: id, q: NUT.r1(x.gramos) };
   });
-  cfg.recetas.push({ id: 'r-' + uid(), n: nombre, ico: '🍽️', m: comidaActual(), items: items });
+  cfg.recetas.push({ id: 'r-' + uid(), n: nombre, ico: '', m: comidaActual(), items: items });
   cfg.productos = NUT.recortarProductos(cfg);
   guardarNut(cfg); cerrarModal(); hap('ok'); toast('Receta guardada: la encuentras en Mis comidas ✓'); pintarComida();
 }
@@ -361,14 +361,14 @@ function tarjetaMacros() {
 function filaSiempre() {
   const lic = totReceta('licuado'), h = totReceta('cena-harina'), m = totReceta('cena-maiz');
   const usosTup = Object.values(nutCfg().tuppers || {}).sort((a, b) => b.n - a.n)[0];
-  const b = (ico, nom, sub, accion, extra) => html`<button class="siempre" ${accion}><span class="ic">${ico}</span><span class="tx"><b>${nom}</b><small>${sub}</small></span>${extra || ''}</button>`;
+  const b = (ico, nom, sub, accion, extra) => html`<button class="siempre" ${accion}><span class="tx"><b>${nom}</b><small>${sub}</small></span>${extra || ''}</button>`;
   return html`<div class="siempre3">` +
-    b('🥤', 'Mi licuado', lic ? html`<b class="num">${Math.round(lic.p)} g</b> · ${lic.k} kcal` : '', on('abrirReceta', 'licuado')) +
-    b('🍱', 'Tupper', usosTup ? html`<b class="num">${usosTup.p} g</b> · ${usosTup.nombre.replace(/^Tupper: /, '').split(/[ ,]/)[0]}` : 'En 3 toques', on('abrirTupper')) +
-    b('🌮', 'Cena', h && m ? 'Harina o maíz: ' + Math.round(h.p) + ' / ' + Math.round(m.p) + ' g' : '', on('abrirCenas')) +
+    b('', 'Mi licuado', lic ? html`<b class="num">${Math.round(lic.p)} g</b> · ${lic.k} kcal` : '', on('abrirReceta', 'licuado')) +
+    b('', 'Tupper', usosTup ? html`<b class="num">${usosTup.p} g</b> · ${usosTup.nombre.replace(/^Tupper: /, '').split(/[ ,]/)[0]}` : 'En 3 toques', on('abrirTupper')) +
+    b('', 'Cena', h && m ? 'Harina o maíz: ' + Math.round(h.p) + ' / ' + Math.round(m.p) + ' g' : '', on('abrirCenas')) +
     html`</div><div class="herr">` +
-    html`<button ${on('abrirBuscador')}><span>🔍</span>Buscar alimento</button>` +
-    html`<button ${on('abrirCamaraSola')}><span>📷</span>Foto o código</button></div>`;
+    html`<button ${on('abrirBuscador')}>Buscar alimento</button>` +
+    html`<button ${on('abrirCamaraSola')}>Foto o código</button></div>`;
 }
 
 /* ----- Editor de receta (cantidades editables; tu licuado viene con cantidades estándar hasta que las midas) ----- */
@@ -443,7 +443,7 @@ function abrirCenas() {
   };
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Tu cena</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     html`<div class="muted" style="margin:2px 0 12px">Lo que cambia si pasas de harina a maíz con soya en el frijol.</div>` +
-    html`<div class="cenas"><div class="cf cab"><span></span><b>🌮 Harina</b><b>🌽 Maíz + soya</b><em>Cambio</em></div>` +
+    html`<div class="cenas"><div class="cf cab"><span></span><b>Harina</b><b>Maíz + soya</b><em>Cambio</em></div>` +
     fila('Proteína', 'p', 'g', false) + fila('Calorías', 'k', '', true) + fila('Carbohidratos', 'c', 'g', true) + fila('Grasa', 'f', 'g', true) + fila('Fibra', 'fib', 'g', false) + '</div>' +
     html`<div class="tip" style="margin:12px 0 0">${resumenCena(d)}</div>` +
     html`<div class="acts"><button class="btn ghost" ${on('editarCena', 'cena-harina')}>Editar harina</button><button class="btn ghost" ${on('editarCena', 'cena-maiz')}>Editar maíz</button></div>` +
@@ -477,13 +477,13 @@ function pintarTupper() {
   const chip = (activo, txt, accion) => html`<button class="tch${activo ? ' on' : ''}" ${accion}>${txt}</button>`;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Tupper de mamá</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     (mios.length ? html`<div class="tmios">${mios.map(x => html`<button ${on('tupperDeSiempre', x.clave)}><b>${x.nombre.replace(/^Tupper: /, '')}</b><small>${x.p} g · ${x.k} kcal · ${x.n}×</small></button>`)}</div>` : '') +
-    html`<div class="tpaso">1. ¿Qué trae?</div><div class="tchips">${T.proteinas.map(p => chip(TUP.prot === p[0], p[2] + ' ' + p[1], on('tupProt', p[0])))}</div>` +
-    html`<div class="tpaso">2. ¿Con qué viene?</div><div class="tchips">${T.lados.map(l => chip(TUP.lados.includes(l[0]), l[2] + ' ' + l[1], on('tupLado', l[0])))}` +
-      html`<span class="ttort">🫓 Tortillas <button class="mini" ${on('tupTortillas', -1)} aria-label="Menos">−</button><b class="num">${TUP.tort}</b><button class="mini" ${on('tupTortillas', 1)} aria-label="Más">+</button></span></div>` +
+    html`<div class="tpaso">1. ¿Qué trae?</div><div class="tchips">${T.proteinas.map(p => chip(TUP.prot === p[0], p[1], on('tupProt', p[0])))}</div>` +
+    html`<div class="tpaso">2. ¿Con qué viene?</div><div class="tchips">${T.lados.map(l => chip(TUP.lados.includes(l[0]), l[1], on('tupLado', l[0])))}` +
+      html`<span class="ttort">Tortillas <button class="mini" ${on('tupTortillas', -1)} aria-label="Menos">−</button><b class="num">${TUP.tort}</b><button class="mini" ${on('tupTortillas', 1)} aria-label="Más">+</button></span></div>` +
     html`<div class="tpaso">3. ¿Qué tan lleno?</div><div class="tchips">${T.tamanos.map(x => chip(TUP.tam === x[0], x[1], on('tupTam', x[0])))}</div>` +
     html`<div class="rectot"><b class="num">${Math.round(t.p)} g</b> proteína<span>${fmtM(t, true)}</span></div>` +
     html`<div class="muted" style="font-size:12.5px">Incluye el aceite del guisado (~1½ cucharaditas). Valores: tabla mexicana (INCMNSZ) y USDA.</div>` +
-    html`<div class="acts"><button class="btn ghost" ${on('abrirCamara', 'tupper')}>📷 Mejor foto</button><button class="btn" ${on('agregarTupper')}>Agregar a comida</button></div>`;
+    html`<div class="acts"><button class="btn ghost" ${on('abrirCamara', 'tupper')}>Mejor foto</button><button class="btn" ${on('agregarTupper')}>Agregar a comida</button></div>`;
 }
 function tupLado(l) { const i = TUP.lados.indexOf(l); if (i > -1) TUP.lados.splice(i, 1); else TUP.lados.push(l); hap('tecla'); pintarTupper(); }
 function tupperDeSiempre(clave) { const x = (nutCfg().tuppers || {})[clave]; if (!x) return; TUP = JSON.parse(JSON.stringify(x.sel)); agregarTupper(); }
@@ -533,7 +533,7 @@ function tipMantReal(m) {
   const mr = mantReal();
   if (!mr) return '';
   const bajo = m.mant && mr.mant < m.mant - 300;
-  return crudo(html`<div class="tip" style="margin:10px 0 0">📊 Con tus datos reales (${DATA.macros7.dias} días completos): comes ~${mr.kcal.toLocaleString('es-MX')} kcal y tu peso cambió ` +
+  return crudo(html`<div class="tip" style="margin:10px 0 0">Con tus datos reales (${DATA.macros7.dias} días completos): comes ~${mr.kcal.toLocaleString('es-MX')} kcal y tu peso cambió ` +
     html`${mr.cambio > 0 ? '+' : ''}${NUT.r1(mr.cambio)} kg/sem → tu mantenimiento real anda en ~${mr.mant.toLocaleString('es-MX')} kcal${m.mant ? ' (la fórmula dice ' + m.mant.toLocaleString('es-MX') + ')' : ''}. ` +
     html`${bajo ? 'Es bastante menos que la fórmula: lo más probable es que algo no se esté anotando (aceite, bebidas, botanas, probadas). ' : ''}` +
     html`${!mr.confiable ? 'Con pocos días todavía es una idea, no un dato.' : ''}</div>`);
