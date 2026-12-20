@@ -53,6 +53,11 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.7 (20/12, copia aparte): un solo color, azul 0 175 242
+
+- Blanco y negro se veía feo: ahora hay **un acento**, `#00AFF2` (el que eligió el dueño). `--pri` es ese azul para rellenos, con texto oscuro encima (`--on-pri`). Para texto azul, `--pri-t` (en claro es `#006C96`, porque `#00AFF2` sobre blanco no se lee).
+- Ya no hay color por rutina (v9.5): Push, Pull, Legs, Core y Trote usan el mismo azul (`--dia`, `--c` de los chips). diseno-v95 ahora prueba eso.
+
 ## v12.6 (20/12, copia aparte): IA con Claude o Gemini sin hoja, sin emojis y casi sin color
 
 - **IA sin hoja** (`ia.js`): `iaLocal` hace todo lo que hacía el script (ia, comidaIA, etiquetaIA, fotoComidaIA, plan, debrief, memoria, troteIA, relojIA) con la clave del usuario. Mismos topes y candados de números que AppGym.gs. La memoria vive en `gym_ia_mem` (12 líneas).
