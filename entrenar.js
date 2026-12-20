@@ -675,7 +675,7 @@ function tarjetaEjercicio(ex) {
         : log && log.cambio >= 1 ? html` · <b style="color:var(--ok)">↑ ${log.cambio}%</b>` : ''}`;
   } else if (enCurso) meta = html`<b style="color:var(--acc)">${hechas} de ${trabajo.length} series</b>`;
   else meta = ex.anterior.length ? 'Última (' + ex.lastWhen + '): ' + resumenSets(ex.anterior) : ex.min + '–' + ex.max + ' reps · primera vez';
-  if (!st.done && esExtra(ex.name)) meta = html`<b style="color:var(--pri)">+ Añadido hoy</b> · ${meta}`;
+  if (!st.done && esExtra(ex.name)) meta = html`<b style="color:var(--pri-t)">+ Añadido hoy</b> · ${meta}`;
   else if (!st.done && esDeOtro(ex)) meta = html`Normalmente lo hace ${ex.asignado} · ${meta}`;
   let ico;
   if (st.done) ico = crudo(ICO.check);

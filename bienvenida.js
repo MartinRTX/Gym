@@ -89,13 +89,26 @@ const BN_PASOS = [
 /* ----- Abrir, pintar y moverse ----- */
 // Lo que contestaste, con tu último peso anotado
 function respuestasHoy() {
+  if (!enLocal()) {   // con hoja: las respuestas guardadas y el último peso de la hoja
+    const p = DATA.perfilPlan, peso = DATA.ultimoPeso || DATA.pesoHoy;
+    return Object.assign({}, BN_VACIO, p ? {} : { nombre: DATA.nombre || '', dias: (DATA.dias || []).slice() }, p, Number(peso) > 0 ? { peso: Number(peso) } : {});
+  }
   const b = leerLocal(), dias = Object.keys(b.pesos).sort();
   return Object.assign({}, BN_VACIO, b.perfil, dias.length ? { peso: b.pesos[dias[dias.length - 1]] } : {});
 }
+// v12.7: «Mi configuración inicial» también con hoja. Las respuestas viven en gym_perfil y, con el script 9.3, en la hoja
+// (CFG del usuario, para que las vean sus otros celulares). Gana la más reciente (campo f, la hora en que se guardaron)
+const perfilGuardado = () => enLocal() ? leerLocal().perfil : DATA && DATA.perfilPlan;
+function conPerfilHoja(d) {
+  if (enLocal() || !d) return d;
+  const mio = LS.get('gym_perfil', null), hoja = d.perfilPlan || null;
+  d.perfilPlan = mio && (!hoja || (mio.f || 0) >= (hoja.f || 0)) ? mio : hoja;
+  return d;
+}
 // rehacer: desde «Mi configuración inicial» (parte de tu plan actual, y nada cambia hasta que aceptas el nuevo); solo: las preguntas a cambiar
 function abrirInicio(rehacer, solo) {
-  const g = LS.get('gym_inicio', null), deAntes = rehacer && leerLocal().perfil;
-  BN = { i: solo ? solo[0] : rehacer || !g ? 0 : g.i, r: JSON.parse(JSON.stringify(deAntes ? respuestasHoy() : Object.assign({}, BN_VACIO, g ? g.r : {}))), rehacer: !!rehacer, solo: solo || null };
+  const g = LS.get('gym_inicio', null), deAntes = rehacer && perfilGuardado();
+  BN = { i: solo ? solo[0] : rehacer || !g ? 0 : g.i, r: JSON.parse(JSON.stringify(deAntes || (rehacer && !enLocal()) ? respuestasHoy() : Object.assign({}, BN_VACIO, g ? g.r : {}))), rehacer: !!rehacer, solo: solo || null };
   cerrarModal();
   ['loading', 'setup', 'app', 'nav'].forEach(x => $(x).classList.add('hide'));
   $('flujo').classList.remove('hide'); document.body.classList.add('en-flujo');
@@ -119,7 +132,7 @@ function bnGuardar() { if (!BN.rehacer) LS.set('gym_inicio', { i: BN.i, r: BN.r 
 function bnSiguiente() { if (!BN_PASOS[BN.i].ok(BN.r)) return; BN.i = !BN.solo ? BN.i + 1 : BN.solo[BN.solo.indexOf(BN.i) + 1] || BN_PASOS.length; $('toast').className = 'toast'; bnGuardar(); hap('tecla'); pintarInicio(true); }
 function bnAtras() {
   const s = BN.solo, primera = BN.i === (s ? s[0] : 0);
-  if (primera) { const deAjustes = BN.rehacer; cerrarInicio(); pintarTodo(); if (deAjustes) abrirConfigInicial(); return; }
+  if (primera) { const deAjustes = BN.rehacer; cerrarInicio(); pintarTodo(); if (deAjustes) { if (perfilGuardado()) abrirConfigInicial(); else abrirAjustes(); } return; }
   BN.i = !s ? BN.i - 1 : BN.i >= BN_PASOS.length ? s[s.length - 1] : s[s.indexOf(BN.i) - 1]; bnGuardar(); pintarInicio(true);
 }
 // El peso meta se vuelve a proponer cuando cambia algo de lo que depende
@@ -187,10 +200,27 @@ function planListo(r) {
     html`<section><h2>Tu semana</h2><div class="bn-sem">${[1, 2, 3, 4, 5, 6, 0].map(d => html`<div class="${dia(d) ? 'on' : ''}"><b>${DIAS_CORTOS[d]}</b><span>${dia(d) ? dia(d).sesion : ''}</span></div>`)}</div>${
       u.sesiones.map((s, i) => html`<details class="bn-ses"${i ? '' : ' open'}><summary><b>${s.nombre}</b><span>${s.ejercicios.length} ejercicios, ${s.min} min</span></summary><ul>${
         s.ejercicios.map(x => html`<li><span>${x.ejercicio}</span><b class="num">${x.series} × ${x.min}–${x.max}${x.ejercicio === 'Plancha' ? ' s' : ''}</b></li>`)}</ul></details>`)}${
-      u.sin.length ? html`<p class="bn-nota">Por tus molestias quité: ${u.sin.map(t => BN_QUITADO[t] || t).join(', ')}.</p>` : ''}</section>` +
+      u.sin.length ? html`<p class="bn-nota">Por tus molestias quité: ${u.sin.map(t => BN_QUITADO[t] || t).join(', ')}.</p>` : ''}${
+      enLocal() ? '' : html`<p class="bn-nota">Con tu hoja, cada día uso los ejercicios de tu Catálogo: los de este plan que no tengas, los cambio por uno tuyo del mismo grupo. Lo que ya anotaste no se toca.</p>`}</section>` +
     html`<section><h2>Tu primer mes</h2><p class="bn-mes"><b>Completa ${m.mes.meta} de ${m.mes.total} entrenamientos</b> y encuentra tu peso de trabajo en cada ejercicio. Sumar días importa más que cargar mucho.</p></section>`;
 }
+// Con hoja: se guardan las respuestas, los días y las metas; la rutina de cada día sale de ellas (sugeridaDia) con tus ejercicios
+function bnTerminarHoja() {
+  const r = bnNum(BN.r), antes = DATA.perfilPlan, m = PLAN.metas(r);
+  r.nombre = r.nombre.trim(); r.f = Date.now();
+  LS.set('gym_perfil', r); DATA.perfilPlan = r;
+  DATA.dias = r.dias.slice(); DATA.metaProteina = m.p; LS.set('gym_data', DATA);
+  encolar('saveConfig', [{ perfilPlan: r, dias: r.dias, metaProteina: m.p }], 'cfg-perfil');
+  setAjuste('flujoDia', true);
+  if (!antes || antes.exp !== r.exp) setAjuste('sencillo', r.exp === 0);
+  if (!antes || antes.objetivo !== r.objetivo) setAjuste('descanso', { fuerza: 180, musculo: 120, grasa: 90 }[r.objetivo] || 60);
+  const hoyVa = rutinaHoy();
+  if (hoyVa && hoyVa.empezada) { hoyVa.meta = Math.max(1, sugeridaDia(hoyVa.tipo, hoyVa.zonas).length); guardarRutina(hoyVa); } else LS.del('gym_rut_' + hoy());
+  const c = nutCfg(); c.metas = { k: m.k, c: m.c, f: m.f, fib: m.fib }; guardarNut(c);
+  cerrarInicio(); pintarTodo(); toast('Listo: tu plan quedó con tus nuevas respuestas');
+}
 function bnTerminar() {
+  if (!enLocal() && BN.rehacer) return bnTerminarHoja();
   const b = leerLocal(), r = bnNum(BN.r), antes = b.perfil, pesoAntes = antes ? respuestasHoy().peso : null, m = PLAN.metas(r);
   r.nombre = r.nombre.trim();
   b.perfil = r; b.inicio = b.inicio || hoy(); b.bloques = {}; b.cambios = {};
