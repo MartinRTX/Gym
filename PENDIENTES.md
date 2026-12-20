@@ -53,6 +53,10 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.9 (20/12): más color solo en Comida
+
+- Pedido del dueño: Comida es la única pantalla con varios colores. Un color por macro: proteína coral, carbohidratos ámbar, grasa violeta, calorías verde (`--m-*` en app.css, solo con `body[data-tab=Comida]`). En Comida `--ok` pasa a coral. El resto de la app sigue en azul.
+
 ## APK de prueba que se actualiza solo (20/12)
 
 - El APK «Gym Prueba» ya no lleva la app adentro: abre https://abrownr4-sys.github.io/Gimnasio/ (GitHub Pages de `flujo-inicial`, repo público), como el de Martin abre el suyo. Cada push se ve al abrir la app; el APK solo se reinstala si cambia lo nativo (apk/).

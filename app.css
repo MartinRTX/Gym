@@ -957,3 +957,14 @@ body[data-rut], body:not([data-rut]) { --dia: var(--pri); --on-dia: var(--on-pri
 /* Texto azul sobre fondo claro: el tono que se lee (la bola y los rellenos siguen en #00AFF2) */
 .chip:not(.on), #nav button.on, body[data-tab=Entrenar] #nav #nEntrenar { color: var(--pri-t); }
 .mod, .equipo, .hoy .grupo b, #nEntrenar.on, .link, .sigtxt, .mic, .iitem .g, .ex-ico, .ex.open .set.sig .tipo { color: var(--pri-t); }
+
+/* v12.9: Comida es la única pantalla con más color (lo pidió el dueño): un color por macro. Proteína coral, carbohidratos
+   ámbar, grasa violeta y calorías verde. En claro, tonos más oscuros para que el texto se lea; el resto de la app sigue en azul */
+body[data-tab=Comida] { --m-prot: #B02E1E; --m-carb: #9A5B00; --m-grasa: #6B46C1; --m-kcal: #0F7A4F; --ok: var(--m-prot); --ok-weak: #FDECEA; }
+[data-tema=oscuro] body[data-tab=Comida] { --m-prot: #FF7A66; --m-carb: #F5B041; --m-grasa: #B39DFF; --m-kcal: #4ADE9A; --ok-weak: #3A1F1B; }
+body[data-tab=Comida] .mm.kc .et, body[data-tab=Comida] .mm.kc b { color: var(--m-kcal); } body[data-tab=Comida] .mm.kc i::after { background: var(--m-kcal); }
+body[data-tab=Comida] .mm.ca .et, body[data-tab=Comida] .mm.ca b { color: var(--m-carb); } body[data-tab=Comida] .mm.ca i::after { background: var(--m-carb); }
+body[data-tab=Comida] .mm.gr .et, body[data-tab=Comida] .mm.gr b { color: var(--m-grasa); } body[data-tab=Comida] .mm.gr i::after { background: var(--m-grasa); }
+body[data-tab=Comida] .mm b small { color: var(--muted); }
+body[data-tab=Comida] .mm i { background: color-mix(in srgb, var(--card2) 70%, transparent); }
+body[data-tab=Comida] .protcard .t2 { color: var(--m-prot); }
