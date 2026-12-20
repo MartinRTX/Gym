@@ -53,10 +53,17 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.6 (20/12, copia aparte): IA con Claude o Gemini sin hoja, sin emojis y casi sin color
+
+- **IA sin hoja** (`ia.js`): `iaLocal` hace todo lo que hacía el script (ia, comidaIA, etiquetaIA, fotoComidaIA, plan, debrief, memoria, troteIA, relojIA) con la clave del usuario. Mismos topes y candados de números que AppGym.gs. La memoria vive en `gym_ia_mem` (12 líneas).
+- **Gemini o Claude** (Ajustes › Inteligencia artificial › Conexión): cada uno con su clave (`gym_ia_key`, `gym_ia_claude`), `gym_ia_prov` dice cuál contesta. Claude va con el SDK oficial (`vendor/anthropic.js`, esbuild de @anthropic-ai/sdk; se importa solo al usarlo), modelo `claude-opus-5-5`, effort low/medium y `fallbacks: 'default'` si se niega. Con hoja, la IA la sigue haciendo el script (Gemini).
+- **Sin emojis:** se quitaron los 171; `EMOJIS_DE_ANTES = 0` en revisar.js.
+- **Casi sin color:** paleta en grises (index.html); las variables de antes (--pri, --acc, --ok, --cyan…) siguen pero valen el color del texto. Solo `--bad` es rojo, para errores. `--gris`/`--gris2` separan series en gráficas.
+
 ## v12.5 (20/12, copia aparte): Ajustes limpio y una sola unidad de peso
 
 - **Ajustes** en grupos (Tu plan, General, Entrenamiento, Avisos, Inteligencia artificial, Conexiones, Ayuda y datos), sin íconos ni colores; la carrera pasó a su propia pantalla (`abrirCarrera`). «Mi configuración inicial» va hasta arriba y ya no lleva dibujo de color.
-- **Regla de diseño del dueño:** sin emojis y sin íconos de colores, casi sin color (ver ARQUITECTURA.md › Diseño). `revisar.js` falla si aparece un emoji nuevo; quedan 171 de antes (comida, series, trote…) por quitar.
+- **Regla de diseño del dueño:** sin emojis y sin íconos de colores, casi sin color (ver ARQUITECTURA.md › Diseño). `revisar.js` falla si aparece un emoji nuevo; (en v12.6 ya no queda ninguno).
 - **Unidad de peso única** (`ajuste('unidad')`, `unidadPref()` en app.js): se cambia en el kg | lb de cualquier ejercicio, en la regla, en el historial o en Ajustes, y cambia en toda la app. La otra unidad se ve chica abajo del número; en la regla, libras arriba y kilos abajo (la tuya en fuerte).
 - Lo guardado no se reescribe: cada registro sigue con su unidad y se convierte al enseñarlo (`datosLocales` convierte una copia). Sin hoja, la primera vez toma la unidad de casi todo lo anotado (kg si no hay nada). Con hoja, sin elegir, cada ejercicio sigue en la suya.
 - El peso del cuerpo sigue en kg; al anotarlo se ven también las libras.
