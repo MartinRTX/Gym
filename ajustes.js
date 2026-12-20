@@ -47,99 +47,100 @@ function guardarBienvenida() {
 }
 
 /* ===================== AJUSTES ===================== */
-// Ícono de Ajustes: HTML de la app (crudo), así entra tal cual en la plantilla
-const svgA = d => crudo('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>');
-const AIC = {
-  cel: svgA('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>'),
-  campana: svgA('<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0M3 5l2-2M21 5l-2-2"/>'),
-  reloj: svgA('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>'),
-  chispa: svgA('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
-  cerebro: svgA('<path d="M12 5a3 3 0 0 0-5.9.8A3 3 0 0 0 4 11a3 3 0 0 0 1.5 5.2A3 3 0 0 0 12 18zM12 5a3 3 0 0 1 5.9.8A3 3 0 0 1 20 11a3 3 0 0 1-1.5 5.2A3 3 0 0 1 12 18z"/>'),
-  flama: svgA('<path d="M12 22c4 0 7-2.7 7-6.8 0-3.7-2.6-6.6-4.6-8.7-.6 2.4-1.6 3.6-3 4C11.9 7.6 10.5 4.6 8 2.5 8 7 5 9 5 15.2 5 19.3 8 22 12 22z"/>'),
-  flechas: svgA('<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>'),
-  cubiertos: svgA('<path d="M7 2v9a2 2 0 0 0 2 2v9M11 2v7M3 2v7a2 2 0 0 0 2 2M17 22V2c2.5 1 4 3.5 4 7v4h-4"/>'),
-  cal: svgA('<rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/>'),
-  regla: svgA('<rect x="2" y="8" width="20" height="8" rx="2"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>'),
-  corre: svgA('<circle cx="14" cy="4.5" r="2"/><path d="M5 21l3.5-6 3 2.5V22M8.5 11.5l3-3.5 3 2 2.5 3.5H20M11.5 8l-3 1.5-2 3"/>'),
-  nube: svgA('<path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/><path d="M12 11v6m-2.5-2.5L12 17l2.5-2.5"/>'),
-  tabla: svgA('<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18"/>')
-};
+// v12.5: en grupos, sin íconos ni colores. Un renglón por cosa y, solo si hace falta, una línea corta abajo
+// Flecha de «abre otra pantalla»: de línea y gris
+const ICO_IR = crudo('<svg class="aj-ir" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>');
+const ajTxt = (txt, sub) => html`<span class="txt"><b>${txt}</b>${sub ? html`<small>${sub}</small>` : ''}</span>`;
+// Renglón que abre otra pantalla (o hace algo): todo el renglón es el botón; "valor" va a la derecha
+const ajIr = (txt, sub, valor, accion, clase) => html`<button class="opt aj-fila${clase ? ' ' + clase : ''}" ${accion}>${ajTxt(txt, sub)}${valor ? html`<em>${valor}</em>` : ''}${ICO_IR}</button>`;
+const ajTog = (k, d, txt, sub) => html`<div class="opt aj-fila">${ajTxt(txt, sub)}<button class="tog${ajuste(k, d) ? ' on' : ''}" role="switch" aria-checked="${ajuste(k, d) ? 'true' : 'false'}" ${on('toggleAjuste', String(k), d)} aria-label="${txt}"></button></div>`;
+const ajInfo = (txt, sub, fin) => html`<div class="opt aj-fila">${ajTxt(txt, sub)}${fin || ''}</div>`;
+// Opciones lado a lado (unidad, apariencia, descanso…): la elegida se marca sin color
+const ajSeg = (txt, sub, ops, actual, accion, n) => html`<div class="opt aj-fila aj-col">${ajTxt(txt, sub)}<div class="aj-seg" role="group" aria-label="${txt}" style="grid-template-columns:repeat(${n || ops.length},1fr)">${
+  ops.map(x => html`<button class="${String(x[0]) === String(actual) ? 'on' : ''}" aria-pressed="${String(x[0]) === String(actual) ? 'true' : 'false'}" ${on(accion, x[0])}>${x[1]}</button>`)}</div></div>`;
+const ajPaso = (accion, d, valor, que) => html`<div class="aj-paso"><button ${on(accion, -d)} aria-label="Bajar ${que}">−</button><span class="num">${valor}</span><button ${on(accion, d)} aria-label="Subir ${que}">+</button></div>`;
+const ajGrupo = (titulo, filas) => { const l = filas.filter(Boolean); return l.length ? html`<section class="aj-grupo"><h3>${titulo}</h3><div class="aj-lista">${l}</div></section>` : ''; };
+const AJ_DIAS = [1, 2, 3, 4, 5, 6, 0];
 function abrirAjustes() {
   if (!DATA) return;
-  // Cada interruptor va en su tarjeta con un ícono de color
-  const tog = (k, d, txt, sub, ic, color) => html`<div class="opt tarj"><span class="aic" style="--c:var(--${color})">${ic}</span><div class="txt"><div class="t1" style="font-size:15px">${txt}</div><div class="muted">${sub}</div></div>` +
-    html`<button class="tog${ajuste(k, d) ? ' on' : ''}" ${on('toggleAjuste', String(k), d)} aria-label="${txt}"></button></div>`;
-  const def = ajuste('descanso', 90), c = DATA.carrera;
-  const sec = (ic, color, txt) => html`<div class="t1 asec"><span style="color:var(--${color})">${ic}</span>${txt}</div>`;
-  // Tarjeta con ícono, título y explicación (avisos y opciones sin interruptor); "fin" va a la derecha (un botón)
-  const tarjeta = (clase, ic, color, txt, sub, fin) => html`<div class="${clase}"><span class="aic" style="--c:var(--${color})">${ic}</span><div class="txt"><div class="t1" style="font-size:15px">${txt}</div><div class="muted">${sub}</div></div>${fin || ''}</div>`;
-  const fallas = LS.get('gym_jserr', []).length + LS.get('gym_errores', []).length;
-  $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Ajustes</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
-    (enLocal() && leerLocal().perfil ? html`<button class="conf-obj" ${on('abrirConfigInicial')}>${DIB(leerLocal().perfil.objetivo)}<span><small>Mi configuración inicial</small><b>${OBJETIVOS_BN[leerLocal().perfil.objetivo]}</b><i>Cambiar mi objetivo o mis respuestas</i></span></button>` : '') +
-    (enLocal() ? tarjeta('opt tarj', AIC.cerebro, 'pri', 'Inteligencia artificial', claveIA() ? 'Conectada: reconoce máquinas por foto' : 'Conéctala para reconocer máquinas por foto', html`<button class="btn ghost sm" ${on('abrirIA')}>${claveIA() ? 'Ver' : 'Conectar'}</button>`) : '') +
-    html`<div class="opt" style="display:block">${sec(AIC.chispa, 'pri', 'Apariencia')}<div class="pills c-pri" style="margin:0;display:grid;grid-template-columns:repeat(3,1fr)">${
-      [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(x => html`<button class="${temaElegido() === x[0] ? 'on' : ''}" ${on('elegirTema', x[0])}>${x[1]}</button>`)}</div></div>` +
-    tog('flujoDia', enLocal(), 'Elegir qué entreno cada día', 'Al abrir pregunta qué toca, arma tu rutina con tiempos y te deja hacer varios ejercicios a la vez', AIC.cal, 'ok') +
-    tog('animaciones', true, 'Animación de cada ejercicio', 'Una figura hace el movimiento con su equipo y su tempo; el músculo que trabaja en naranja', AIC.flechas, 'pri') +
-    tog('sencillo', false, 'Modo sencillo', 'Para quien empieza: «Hoy te toca» en 3 pasos, una instrucción por serie y menos pestañas (sin Músculos ni Reloj)', AIC.chispa, 'ok') +
-    tarjeta('opt tarj', AIC.flechas, 'pri', 'Tour de la app', '4 pasos: dónde pesarte, elegir el día, anotar series y la comida', html`<button class="btn ghost sm" ${on('iniciarTour')}>Ver</button>`) +
-    tog('pantalla', true, 'Pantalla encendida en la sesión', 'Para que el descanso suene y no tengas que desbloquear', AIC.cel, 'cyan') +
-    tog('reloj', NATIVO, 'Avisar al terminar el descanso', NATIVO ? 'Notificación con vibración aunque la pantalla esté bloqueada; llega a tu reloj' : 'Notificación al terminar (solo si la app está abierta; en el APK llega aunque bloquees)', AIC.campana, 'acc') +
-    tog('autoDescanso', false, 'Iniciar el descanso solo', 'Si está apagado, solo te sugiere tiempos al marcar una serie', AIC.reloj, 'ok') +
-    tog('iaPlan', true, 'Foco del día con IA', 'Al abrir Entrenar: una idea para la sesión según cómo vienes. Los pesos y reps los pone el motor', AIC.chispa, 'pri') +
-    tog('iaSerie', false, 'La IA revisa cada serie', 'Apagado: el motor decide la siguiente serie al instante con tus reps y tu esfuerzo (sin señal y sin gastar). Prendido, Gemini vuelve a elegir entre las mismas opciones unos segundos después', AIC.cerebro, 'pri') +
-    tarjeta('opt tarj', AIC.cerebro, 'pri', 'Lo que tu coach aprendió de ti', ((DATA.memoria || []).length || 'Nada') + ((DATA.memoria || []).length === 1 ? ' cosa' : (DATA.memoria || []).length ? ' cosas' : ' todavía') + ': lo usa en el foco del día y en el resumen al terminar',
-      (DATA.memoria || []).length ? html`<button class="btn ghost sm" ${on('abrirMemoria')}>Ver</button>` : '') +
-    (!scriptAlDia() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza tu script a la ' + SCRIPT_ESPERADO,
-        'Tu hoja tiene la ' + (DATA.scriptVersion || 'anterior a la 7.4') + '. La app funciona, pero sin las mejoras nuevas del script (te lo manda tu coach).')
-      : !motorAlDia() && !enLocal() ? tarjeta('opt tarj aviso-script', AIC.tabla, 'acc', 'Actualiza Progresion.gs en tu script',
-        (DATA.motorFirma ? 'El motor de progresión de tu hoja es de otra versión' : 'A tu proyecto de Apps Script le falta el archivo Progresion.gs') +
-        '. Mientras, la app calcula la sugerencia de cada ejercicio con su propio motor.') : '') +
-    (NATIVO && APK_OK === false ? tarjeta('opt tarj aviso-script', AIC.cel, 'acc', 'Instala el APK nuevo',
-      'Tu APK es anterior a la 7.5: descarga Gym.apk de nuevo (Releases del repo) e instálalo encima, sin desinstalar. Trae el peso de tu báscula y el diagnóstico.') : '') +
-    (NATIVO && APK_OK && !apkSoloPeso() ? tarjeta('opt tarj aviso-script', AIC.cel, 'acc', 'Instala el APK nuevo',
-      'Descarga Gym.apk de nuevo (Releases del repo) e instálalo encima, sin desinstalar: ahora Health Connect solo lee el peso de tu báscula y ya no pide pasos, sueño ni ejercicio.') : '') +
-    (garminListo() ? tog('avisoPasos', true, 'Aviso de pasos a las 5 pm', 'De lunes a viernes, en la app, con los pasos de tu reloj: "Son las 5 pm y llevas 3,200 pasos: camina 15 minutos"', AIC.corre, 'cyan') +
-        (ajuste('avisoPasos', true) ? tarjeta('opt', AIC.corre, 'cyan', 'Meta de pasos', 'Al día; el aviso compara con lo que llevarías a esa hora',
-          html`<div class="unit paso c-cyan"><button ${on('cambiarMetaPasos', -500)}>−</button><button class="on num" style="pointer-events:none">${META_PASOS().toLocaleString('es-MX')}</button><button ${on('cambiarMetaPasos', 500)}>+</button></div>`) : '') : '') +
-    (NATIVO ? tog('salud', false, 'Peso de la báscula (Health Connect)', 'Solo lee tu peso de la app de tu báscula (' + appBascula() + ') y lo anota en Peso diario los días que no tienen peso. Nunca escribe en Health Connect', AIC.corre, 'ok') +
-      tarjeta('opt tarj', AIC.cel, 'cyan', 'Widgets y accesos directos', 'Widgets (Proteína, Hoy toca, Carrera, Tu semana y Tu reloj): mantén presionada la pantalla de inicio → Widgets → Gym. Accesos: mantén presionado el ícono de la app') +
-      tarjeta('opt tarj', AIC.cerebro, 'pri', 'Diagnóstico', '¿No llega tu peso o un widget no responde? Revisa el permiso, de qué apps llega el peso y qué widgets tienes',
-        html`<button class="btn ghost sm" ${on('abrirDiagnostico')}>Revisar</button>`) : '') +
-    tog('ruta', true, 'Ruta de hoy', 'Te dice qué zona te falta en la semana y cuáles 2–4 ejercicios la cierran', AIC.flechas, 'ok') +
-    (NATIVO ? tog('avisoPeso', true, 'Aviso para pesarte a las 7 am', 'Solo si ese día aún no te pesas; al tocarlo abre el teclado con tu último peso', AIC.campana, 'cyan') : '') +
-    (NATIVO && garminListo() ? tog('avisoDormir', true, 'Aviso «a dormir» a las 10 pm (reloj)', 'Solo mientras tu promedio de 7 noches esté abajo de 7 h; trae tus horas de sueño', AIC.campana, 'cyan') +
-      tog('avisoSemReloj', true, 'Tu semana del reloj, domingo 7 pm', 'Sueño, HRV, pasos y pulso en reposo contra la semana anterior', AIC.campana, 'cyan') : '') +
-    tog('avisoProt', true, 'Aviso de proteína a las 6 pm', 'Cuánto llevas y qué de lo que comes la completa (sábado y domingo aunque no abras la app)', AIC.cubiertos, 'acc') +
-    tog('avisoKcal', true, 'Aviso de calorías a las 9 pm', 'Solo si te faltan o te pasaste más de 350 kcal de tu meta', AIC.cubiertos, 'acc') +
-    tog('calentamiento', true, 'Calentamiento automático', 'En los básicos, al abrirlos: barra sola × 10, 50 % × 8 y 75 % × 3, marcadas C (no cuentan para tu volumen)', AIC.flama, 'red') +
-    html`<div class="opt" style="display:block">${sec(AIC.reloj, 'cyan', 'Descanso predeterminado')}<div class="pills c-cyan" style="margin:0;display:grid;grid-template-columns:repeat(4,1fr)">${
-      DESCANSOS.map(s => html`<button class="${s === def ? 'on' : ''}" ${on('elegirDescanso', s)}>${mmss(s)}</button>`)}</div></div>` +
-    html`<div class="opt" style="display:block">${sec(AIC.flechas, 'pri', 'Objetivo de músculo')}<div class="muted">${FOCOS[focoMus()][1]}. Cambia las metas del mapa de músculos.</div>` +
-    html`<div class="pills c-pri" style="margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr)">${Object.keys(FOCOS).map(f => html`<button class="${f === focoMus() ? 'on' : ''}" ${on('setFoco', String(f))}>${FOCOS[f][0]}</button>`)}</div></div>` +
-    tarjeta('opt', AIC.cubiertos, 'ok', 'Meta de proteína', 'Unos 1.6–2 g por kilo de tu peso',
-      html`<div class="unit paso c-ok"><button ${on('cambiarMeta', -5)}>−5</button><button class="on num" style="pointer-events:none">${metaProt()} g</button><button ${on('cambiarMeta', 5)}>+5</button></div>`) +
-    html`<div class="opt" style="display:block">${sec(AIC.cal, 'acc', enLocal() ? 'Días de gym' : 'Días de aviso')}<div class="muted">${enLocal() ? 'Los demás días la app te marca descanso' : 'Esos días te llega a las 5:00 am lo que te toca'}</div><div class="dias">${
-      [1, 2, 3, 4, 5, 6, 0].map(d => html`<button class="${(DATA.dias || []).includes(d) ? 'on' : ''}" ${on('cambiarDias', d)}>${DIAS_CORTOS[d]}</button>`)}</div></div>` +
-    tarjeta('opt', AIC.regla, 'cyan', 'Meta de cintura', DATA.cuerpo && DATA.cuerpo.actual ? 'Hoy: ' + DATA.cuerpo.actual + ' cm' : 'A la altura del ombligo',
-      DATA.cuerpo && DATA.cuerpo.meta
-        ? html`<div class="unit paso c-cyan"><button ${on('cambiarMetaCintura', -0.5)}>−</button><button class="on num" style="pointer-events:none">${DATA.cuerpo.meta} cm</button><button ${on('cambiarMetaCintura', 0.5)}>+</button></div>`
-        : html`<button class="btn ghost sm" ${on('cambiarMetaCintura', 0)}>Poner meta</button>`) +
-    html`<div class="opt" style="display:block">${sec(AIC.corre, 'red', 'Carrera')}<div class="muted">Con una carrera de 5 km activa tu plan de 6 semanas en la pestaña Trote</div>` +
-    html`<input type="date" id="carFecha" aria-label="Fecha de la carrera" min="${hoy()}" value="${c ? c.fecha : ''}">` +
-    html`<div class="pills c-red" style="display:grid;grid-template-columns:repeat(4,1fr);margin:0">${[5, 10, 21].map(k => html`<button class="${c && c.km === k ? 'on' : ''}" ${on('guardarCarrera', k)}>${k} km</button>`)}` +
-    html`<button ${on('guardarCarrera', 0)}>Ninguna</button></div></div>` +
-    tarjeta('opt tarj', AIC.reloj, 'cyan', 'Reloj Garmin', garminListo() ? 'Conectado: todo lo del reloj en la pestaña Reloj, y tus carreras en Trote' : 'Tus datos del reloj (solo lectura) desde tu hoja "Garmin 2026"',
-      html`<button class="btn ghost sm" ${on('abrirGarmin')}>${garminListo() ? 'Cambiar' : 'Conectar'}</button>`) +
-    tarjeta('opt tarj', AIC.nube, 'ok', 'Respaldo', 'Descarga lo que tiene la app en este celular', html`<button class="btn sm verde" ${on('descargarRespaldo')}>⬇ Descargar</button>`) +
-    tarjeta('opt tarj', AIC.cerebro, 'acc', 'Lo que falló',
-      fallas ? fallas + ' aviso' + (fallas === 1 ? '' : 's') + ' guardado' + (fallas === 1 ? '' : 's') + ' en este celular' : 'Nada falló últimamente',
-      fallas ? html`<button class="btn ghost sm" ${on('abrirFallas')}>Ver</button>` : '') +
-    (enLocal() ? tarjeta('opt tarj', AIC.tabla, 'cyan', 'Conectar una hoja de Google', 'Para quien ya usa Gym con su hoja. Lo que anotaste aquí no se pasa a la hoja', html`<button class="btn ghost sm" ${on('conectarHoja')}>Conectar</button>`)
-      : html`<a class="btn ghost block hoja" href="${urlSegura(DATA.resumen.sheetUrl)}" target="_blank" rel="noopener">${AIC.tabla} Abrir mi hoja de Google</a>`) +
-    (NATIVO || enLocal() ? '' : html`<div class="opt"><div class="txt"><div class="t1" style="font-size:15px">Pasar a la app nativa (APK)</div><div class="muted">Copia tu link y pégalo en la app la primera vez</div></div>` +
-      html`<button class="btn ghost sm" ${on('copiarLinkConfig')}>Copiar</button></div>`) +
-    html`<div class="muted" style="text-align:center;margin-top:14px;font-size:12px">Gym ${VERSION_APP}${NATIVO ? ' (app)' : ''} · ${DATA.nombre || ''}</div>`;
+  const yaAbierto = !!document.querySelector('#sheet .aj2'), y = $('sheet').scrollTop;
+  const c = DATA.carrera, mem = (DATA.memoria || []).length, fallas = LS.get('gym_jserr', []).length + LS.get('gym_errores', []).length;
+  const perfil = enLocal() ? leerLocal().perfil : null, U = unidadPref() || 'kg';
+  const avisos = [
+    !scriptAlDia() ? ajInfo('Actualiza tu script a la ' + SCRIPT_ESPERADO, 'Tu hoja tiene la ' + (DATA.scriptVersion || 'anterior a la 7.4') + '. La app funciona, pero sin lo nuevo del script.')
+      : !motorAlDia() && !enLocal() ? ajInfo('Actualiza Progresion.gs en tu script', 'Mientras, la app calcula sola la sugerencia de cada ejercicio.') : '',
+    NATIVO && APK_OK === false ? ajInfo('Instala el APK nuevo', 'El tuyo es anterior a la 7.5. Instálalo encima, sin desinstalar.') : '',
+    NATIVO && APK_OK && !apkSoloPeso() ? ajInfo('Instala el APK nuevo', 'Ahora Health Connect solo lee el peso de tu báscula. Instálalo encima, sin desinstalar.') : ''
+  ].filter(Boolean);
+  const html1 = html`<div class="aj2"><div class="row between ajhead"><div class="t2">Ajustes</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
+    (avisos.length ? html`<div class="aj-lista aviso-script">${avisos}</div>` : '') +
+    ajGrupo('Tu plan', [
+      perfil ? ajIr('Mi configuración inicial', OBJETIVOS_BN[perfil.objetivo] + ' · ' + perfil.dias.length + ' días · ' + perfil.min + ' min', '', on('abrirConfigInicial'), 'conf-obj') : '',
+      html`<div class="opt aj-fila aj-col">${ajTxt(enLocal() ? 'Días de gym' : 'Días de aviso', enLocal() ? 'Los demás días te marca descanso' : 'Esos días te llega a las 5 am lo que toca')}<div class="dias">${
+        AJ_DIAS.map(d => html`<button class="${(DATA.dias || []).includes(d) ? 'on' : ''}" aria-pressed="${(DATA.dias || []).includes(d) ? 'true' : 'false'}" ${on('cambiarDias', d)}>${DIAS_CORTOS[d]}</button>`)}</div></div>`,
+      ajInfo('Meta de proteína', 'Unos 1.6 a 2 g por kilo', ajPaso('cambiarMeta', 5, metaProt() + ' g', 'la meta de proteína')),
+      ajInfo('Meta de cintura', DATA.cuerpo && DATA.cuerpo.actual ? 'Hoy: ' + DATA.cuerpo.actual + ' cm' : 'A la altura del ombligo',
+        DATA.cuerpo && DATA.cuerpo.meta ? ajPaso('cambiarMetaCintura', 0.5, DATA.cuerpo.meta + ' cm', 'la meta de cintura') : html`<button class="aj-btn" ${on('cambiarMetaCintura', 0)}>Poner</button>`),
+      ajSeg('Objetivo de músculo', FOCOS[focoMus()][1], Object.keys(FOCOS).map(f => [f, FOCOS[f][0]]), focoMus(), 'setFoco')
+    ]) +
+    ajGrupo('General', [
+      ajSeg('Unidad de peso', 'La otra se ve chica al lado', [['kg', 'kg'], ['lb', 'lb']], U, 'cambiarUnidad'),
+      ajSeg('Apariencia', '', [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']], temaElegido(), 'elegirTema')
+    ]) +
+    ajGrupo('Entrenamiento', [
+      ajTog('flujoDia', enLocal(), 'Elegir qué entreno cada día', 'Te pregunta al abrir y arma la rutina'),
+      ajSeg('Descanso entre series', '', DESCANSOS.map(s => [s, mmss(s)]), ajuste('descanso', 90), 'elegirDescanso'),
+      ajTog('autoDescanso', false, 'Empezar el descanso solo', 'Al marcar una serie'),
+      ajTog('calentamiento', true, 'Calentamiento automático', 'En los ejercicios básicos'),
+      ajTog('animaciones', true, 'Animación de cada ejercicio', ''),
+      ajTog('sencillo', false, 'Modo sencillo', 'Menos pantallas, para quien empieza'),
+      ajTog('pantalla', true, 'Pantalla encendida al entrenar', ''),
+      ajTog('ruta', true, 'Ruta de hoy', 'Qué zona te falta en la semana'),
+      ajIr('Carrera', 'Plan de trote de 6 semanas', c ? c.km + ' km, ' + diaCorto(c.fecha) : 'Ninguna', on('abrirCarrera'))
+    ]) +
+    ajGrupo('Avisos', [
+      ajTog('reloj', NATIVO, 'Fin del descanso', NATIVO ? 'Con vibración, aunque bloquees la pantalla' : 'Solo con la app abierta'),
+      ajTog('avisoProt', true, 'Proteína, 6 pm', 'Cuánto llevas y qué te falta'),
+      ajTog('avisoKcal', true, 'Calorías, 9 pm', 'Solo si te faltan o te pasaste'),
+      NATIVO ? ajTog('avisoPeso', true, 'Pesarte a las 7 am', 'Solo si ese día no te has pesado') : '',
+      garminListo() ? ajTog('avisoPasos', true, 'Pasos, 5 pm', 'Lunes a viernes, con los pasos de tu reloj') : '',
+      garminListo() && ajuste('avisoPasos', true) ? ajInfo('Meta de pasos', '', ajPaso('cambiarMetaPasos', 500, META_PASOS().toLocaleString('es-MX'), 'la meta de pasos')) : '',
+      NATIVO && garminListo() ? ajTog('avisoDormir', true, 'A dormir, 10 pm', 'Mientras duermas menos de 7 h') : '',
+      NATIVO && garminListo() ? ajTog('avisoSemReloj', true, 'Tu semana del reloj, domingo 7 pm', '') : ''
+    ]) +
+    ajGrupo('Inteligencia artificial', [
+      enLocal() ? ajIr('Conexión', 'Para reconocer máquinas por foto', claveIA() ? 'Conectada' : 'Conectar', on('abrirIA')) : '',
+      ajTog('iaPlan', true, 'Foco del día', 'Una idea para la sesión según cómo vienes'),
+      ajTog('iaSerie', false, 'La IA revisa cada serie', 'Apagado, decide el motor al instante'),
+      mem ? ajIr('Lo que aprendió de ti', '', plural(mem, 'cosa', 'cosas'), on('abrirMemoria')) : ajInfo('Lo que aprendió de ti', 'Nada todavía')
+    ]) +
+    ajGrupo('Conexiones', [
+      ajIr('Reloj Garmin', '', garminListo() ? 'Conectado' : 'Conectar', on('abrirGarmin')),
+      NATIVO ? ajTog('salud', false, 'Peso de la báscula', 'Lo lee de ' + appBascula() + ' con Health Connect') : '',
+      enLocal() ? ajIr('Hoja de Google', 'Para quien ya usa Gym con su hoja', 'Conectar', on('conectarHoja'))
+        : html`<a class="opt aj-fila hoja" href="${urlSegura(DATA.resumen.sheetUrl)}" target="_blank" rel="noopener">${ajTxt('Abrir mi hoja de Google', '')}${ICO_IR}</a>`,
+      NATIVO || enLocal() ? '' : ajIr('Pasar a la app (APK)', 'Copia tu link y pégalo en la app', 'Copiar', on('copiarLinkConfig'))
+    ]) +
+    ajGrupo('Ayuda y datos', [
+      ajIr('Tour de la app', '4 pasos', '', on('iniciarTour')),
+      NATIVO ? ajInfo('Widgets', 'Mantén presionada la pantalla de inicio › Widgets › Gym') : '',
+      NATIVO ? ajIr('Diagnóstico', 'Si no llega tu peso o un widget no responde', '', on('abrirDiagnostico')) : '',
+      ajIr('Respaldo', 'Descarga lo que hay en este celular', '', on('descargarRespaldo')),
+      fallas ? ajIr('Lo que falló', '', String(fallas), on('abrirFallas')) : ajInfo('Lo que falló', 'Nada últimamente')
+    ]) +
+    html`<p class="aj-ver">Gym ${VERSION_APP}${NATIVO ? ' (app)' : ''}${DATA.nombre ? ' · ' + DATA.nombre : ''}</p></div>`;
+  $('sheet').innerHTML = html1;
+  abrirModal('completa');
+  if (yaAbierto) $('sheet').scrollTop = y;
+}
+// La carrera, en su propia pantalla: fecha y distancia
+function abrirCarrera() {
+  const c = DATA.carrera;
+  $('sheet').innerHTML = html`<div class="aj2"><div class="row between ajhead"><div class="t2">Carrera</div><button class="cerrar" ${on('abrirAjustes')} aria-label="Volver a Ajustes">${ICO_ATRAS}</button></div>` +
+    html`<p class="conf-nota">Con una carrera activas tu plan de 6 semanas en la pestaña Trote.</p><div class="aj-lista">` +
+    html`<label class="opt aj-fila aj-col">${ajTxt('Fecha', '')}<input type="date" id="carFecha" class="campo" aria-label="Fecha de la carrera" min="${hoy()}" value="${c ? c.fecha : ''}"></label>` +
+    html`<div class="opt aj-fila aj-col">${ajTxt('Distancia', '')}<div class="aj-seg" role="group" aria-label="Distancia" style="grid-template-columns:repeat(4,1fr)">${
+      [5, 10, 21].map(k => html`<button class="${c && c.km === k ? 'on' : ''}" ${on('guardarCarrera', k)}>${k} km</button>`)}<button class="${c ? '' : 'on'}" ${on('guardarCarrera', 0)}>Ninguna</button></div></div></div></div>`;
   abrirModal('completa');
 }
 // Lo que falló: errores de la app y datos que la hoja no aceptó (los de la app también se mandan solos a tu hoja, pestaña Errores)

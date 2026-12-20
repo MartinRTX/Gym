@@ -69,10 +69,12 @@ const ultimoPesoLocal = b => { const k = Object.keys(b.pesos).sort().pop(); retu
 function ejercicioLocal(b, grupo, e, dosis, enPlan) {
   const name = grupo + ': ' + e.ejercicio, mias = b.series.filter(x => ejercicioDe(x.name) === e.ejercicio).sort(porDia);
   const deHoy = mias.filter(x => x.day === hoy() && x.name === name).pop(), antes = mias.filter(x => x.day !== hoy()), ult = antes[antes.length - 1];
-  const unit = ult ? ult.unit : 'kg', paso = b.pasos[name] || (unit === 'lb' ? (e.step <= 2.5 ? 2.5 : 10) : e.step), rango = dosis.min + '–' + dosis.max;
+  // El salto que fijaste vale en la unidad en que lo fijaste
+  const unit = b.unidad || (ult ? ult.unit : 'kg'), fijo = b.pasos[name] && (!ult || (ult.u0 || ult.unit) === unit) ? b.pasos[name] : 0;
+  const paso = fijo || (unit === 'lb' ? (e.step <= 2.5 ? 2.5 : 10) : e.step), rango = dosis.min + '–' + dosis.max;
   /** @type {any} */
   const ex = { group: grupo, bloque: b.bloques[name] !== undefined ? b.bloques[name] : enPlan ? 'A' : '', name: name, ejercicio: e.ejercicio, howTo: e.howTo, min: dosis.min, max: dosis.max,
-    step: paso, paso: paso, pasoFijo: !!b.pasos[name], pasoInferido: false, caida: null, zonas: e.zonas, asignado: '', inc: e.sinPeso ? 0 : e.asistida ? -paso : paso, unit: unit,
+    step: paso, paso: paso, pasoFijo: !!fijo, pasoInferido: false, caida: null, zonas: e.zonas, asignado: '', inc: e.sinPeso ? 0 : e.asistida ? -paso : paso, unit: unit,
     sets: Array.from({ length: dosis.series }, () => ({ w: e.sinPeso ? 0 : '', r: dosis.min, t: 'T' })), rirUlt: null, prog: null, up: false,
     hint: e.seg ? 'Anota los segundos que aguantes con el cuerpo recto.' : e.sinPeso ? 'Llega a donde puedas hacer 2 más con buena técnica.'
       : e.asistida ? 'Primera vez: pon la asistencia que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.'
@@ -117,7 +119,10 @@ function trotesLocales(b, lunes) {
 }
 // Todo lo que la app espera de la hoja (la forma de getData del script), armado con tu plan y lo que has anotado
 function datosLocales() {
-  const b = leerLocal(), p = b.perfil, h = hoy(), lunes = lunesLocal(h), m = PLAN.metas(p), lista = [], cat = catalogoLocal(b), enCat = n => cat.find(x => x.ejercicio === n);
+  const b = leerLocal(), U = unidadPref();
+  // Todo lo anotado, en tu unidad (solo para enseñarlo y calcular: lo guardado no cambia)
+  b.series = b.series.map(x => x.unit === U ? x : Object.assign({}, x, { u0: x.unit, unit: U, sets: setsEn(x.sets, x.unit, U) })); b.unidad = U;
+  const p = b.perfil, h = hoy(), lunes = lunesLocal(h), m = PLAN.metas(p), lista = [], cat = catalogoLocal(b), enCat = n => cat.find(x => x.ejercicio === n);
   const sesiones = PLAN.rutina(p).sesiones.map(s => Object.assign({}, s, { ejercicios: conCambios(s.ejercicios.map(x => x.ejercicio), b.cambios).filter(enCat).map((n, i) => s.ejercicios.find(x => x.ejercicio === n) || Object.assign({ tipo: enCat(n).tipo, ejercicio: n }, PLAN.dosis(p, enCat(n), i, false))) }));
   // Todo el catálogo, en sus días (Push, Pull, Legs y Core); los de tu plan traen las series y repeticiones del plan
   const delPlan = {}; sesiones.forEach(s => s.ejercicios.forEach(x => { if (!delPlan[x.ejercicio]) delPlan[x.ejercicio] = x; }));

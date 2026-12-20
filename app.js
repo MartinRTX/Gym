@@ -406,6 +406,19 @@ const ICO = {
 };
 const RPE = { 'Al fallo': 10, 'Casi (1–2 más)': 8.5, 'Sobraban 3+': 7 };
 const KG_A_LB = 2.2046;
+// v12.5: una sola unidad de peso para toda la app (se cambia en cualquier ejercicio o en Ajustes); la otra se ve chica al lado.
+// Lo guardado no se toca: cada registro sigue con su unidad y se convierte al enseñarlo
+const otraU = u => u === 'kg' ? 'lb' : 'kg';
+const enUnidad = (w, de, a) => vacio(w) || !Number(w) || !de || !a || de === a ? w : Math.round(Number(w) * (a === 'kg' ? 1 / KG_A_LB : KG_A_LB) * 10) / 10;
+const setsEn = (sets, de, a) => (sets || []).map(s => Object.assign({}, s, { w: enUnidad(s.w, de, a) }));
+const equivTxt = (w, u) => vacio(w) || !Number(w) || !u ? '' : enUnidad(w, u, otraU(u)) + ' ' + otraU(u);
+// Sin hoja: la que elegiste o, la primera vez, la de casi todo lo que has anotado (kg si no hay nada). Con hoja: la que elijas
+function unidadPref() {
+  const u = ajuste('unidad', '');
+  if (u || !enLocal()) return u;
+  const l = leerLocal().series, v = l.filter(x => x.unit === 'lb').length * 2 > l.length ? 'lb' : 'kg';
+  setAjuste('unidad', v); return v;
+}
 // Los días de la rotación: los de la hoja, o los de tu plan si usas la app sin hoja (DATA.grupos, ver local.js)
 const PPL = ['Push', 'Pull', 'Legs'];
 let GRUPOS3 = PPL;
@@ -651,7 +664,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v12.4';
+const VERSION_APP = 'v12.5';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

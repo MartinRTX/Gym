@@ -78,7 +78,7 @@ function vistaHistDia(k, x) {
   x = x || { gym: [], trotes: [], comida: null, peso: null, cint: null, min: 0 };
   const t = etiquetas(k, prot.length), local = enLocal(), mas = (txt, a) => html`<button class="dia-mas" ${a}><i>+</i><span>${txt}</span></button>`, renglon = (b, s, a) => html`<button class="hs-item" ${a}><span><b>${b}</b>${s ? html`<small>${s}</small>` : ''}</span>${ICO_FLECHA}</button>`;
   return html`<button class="dia-volver" ${on('histVolver')}>${ICO_ATRAS}Historial</button><h1 class="dia-t">${diaLargo(k)}</h1>` +
-    html`<h2 class="dia-h2">${x.gym.length ? nombreGym(x.gym) : 'Entrenamiento'}</h2>${x.gym.length ? html`<p class="hs-res">${txtGym(x)}</p><div class="card hs-lista">${x.gym.map(g => renglon(ejercicioDe(g.name), resumenSets(g.sets) + (g.sets.some(s => Number(s.w) > 0) ? ' ' + g.unit : ''), on('histEditar', g.uid)))}</div>` : ''}${mas('Agregar ejercicio', on('histElegir'))}${
+    html`<h2 class="dia-h2">${x.gym.length ? nombreGym(x.gym) : 'Entrenamiento'}</h2>${x.gym.length ? html`<p class="hs-res">${txtGym(x)}</p><div class="card hs-lista">${x.gym.map(g => renglon(ejercicioDe(g.name), resumenSets(setsEn(g.sets, g.unit, unidadPref() || g.unit)) + (g.sets.some(s => Number(s.w) > 0) ? ' ' + (unidadPref() || g.unit) : ''), on('histEditar', g.uid)))}</div>` : ''}${mas('Agregar ejercicio', on('histElegir'))}${
       x.gym.length ? html`<div class="hs-acc"><button class="btn ghost" ${on('histMover')}>Cambiar de día</button><button class="btn hs-rojo" ${on('histBorrarEntreno')}>Borrar entrenamiento</button></div>` : ''}` +
     html`${x.trotes.length ? html`<h2 class="dia-h2">Trote</h2><div class="card hs-lista">${x.trotes.map(q => renglon(txtTrote(q), [q.tipo, q.fc ? q.fc + ' ppm' : ''].filter(Boolean).join(', '), on('histTrote', q.uid)))}</div>` : ''}` +
     html`<h2 class="dia-h2">Comida</h2>${prot.length ? html`<p class="hs-res">${txtComida(x.comida || { n: prot.length, p: protTotal(), k: null })}</p>${COMIDAS.concat([[null, 'Sin comida marcada', '']]).map(c => { const idx = prot.map((_, i) => i).filter(i => (t[i] || null) === c[0]);
@@ -118,7 +118,8 @@ const histMin = (k, min) => { if (enLocal()) encolar(min ? 'saveSesion' : 'borra
 /** @type {any} */
 let HIST_ED = null;
 const histReg = id => { const d = histDatos()[HIST.dia]; return d ? d.gym.find(x => x.uid === id) : null; };
-function histEditar(id) { const x = histReg(id); if (!x) return; HIST_ED = { de: x, name: x.name, unit: x.unit || 'kg', sets: x.sets.map(s => Object.assign({}, s)) }; pintarHistEd(); abrirModal(); }
+// Se edita en tu unidad: lo que estaba en la otra se convierte al abrirlo
+function histEditar(id) { const x = histReg(id); if (!x) return; const de = x.unit || 'kg', U = unidadPref() || de; HIST_ED = { de: x, name: x.name, unit: U, sets: setsEn(x.sets, de, U) }; pintarHistEd(); abrirModal(); }
 function histElegir() {
   histHoja('Agregar ejercicio', html`<input class="buscar" id="histQ" type="search" placeholder="Buscar ejercicio" ${ev('input', 'histBuscar', VALOR)}><div class="dia-lista" id="histL"></div>`);
   histBuscar('');
@@ -130,18 +131,20 @@ function histBuscar(v) {
 }
 function histNuevo(name) {
   const ex = exDe(name), a = ex.anterior.length ? ex.anterior : ex.sets;
-  HIST_ED = { de: null, name: name, unit: ex.unit || 'kg', sets: a.map(s => ({ w: s.w, r: s.r, t: s.t || 'T' })) }; pintarHistEd();
+  const de = ex.unit || 'kg', U = unidadPref() || de;
+  HIST_ED = { de: null, name: name, unit: U, sets: a.map(s => ({ w: enUnidad(s.w, de, U), r: s.r, t: s.t || 'T' })) }; pintarHistEd();
 }
 const histSinPeso = E => { const ex = exDe(E.name); return ex ? ex.sinPeso : E.sets.every(s => !Number(s.w)); };
 function pintarHistEd() {
-  const E = HIST_ED, ex = exDe(E.name), sin = histSinPeso(E), dato = (s, i, k, txt) => html`<input class="num" type="number" inputmode="decimal" min="0" value="${s[k]}" aria-label="${txt} de la serie ${i + 1}" ${ev('input', 'histDato', i, k, VALOR)}>`;
+  const E = HIST_ED, ex = exDe(E.name), sin = histSinPeso(E), dato = (s, i, k, txt) => html`<span class="hs-in"><input class="num" type="number" inputmode="decimal" min="0" value="${s[k]}" aria-label="${txt} de la serie ${i + 1}" ${ev('input', 'histDato', i, k, VALOR)}>${k === 'w' ? html`<small class="eq" id="hsEq${i}">${equivTxt(s.w, E.unit)}</small>` : ''}</span>`;
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">${ejercicioDe(E.name)}</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div><p class="dia-s">${diaLargo(HIST.dia)}</p>` +
     html`${sin ? '' : html`<div class="nv-chips hs-uni" role="group" aria-label="Unidad">${['kg', 'lb'].map(u => html`<button class="${E.unit === u ? 'on' : ''}" aria-pressed="${E.unit === u ? 'true' : 'false'}" ${on('histUnidad', u)}>${u}</button>`)}</div>`}<div class="hs-sets${sin ? ' sin' : ''}"><i>Serie</i>${sin ? '' : html`<i>${E.unit}</i>`}<i>${sin && ex && ex.min >= 20 ? 'Segundos' : 'Reps'}</i><i></i>${
       E.sets.map((s, i) => html`<b class="num">${s.t === 'C' ? 'Calent.' : i + 1}</b>${sin ? '' : dato(s, i, 'w', 'Peso')}${dato(s, i, 'r', 'Repeticiones')}<button class="dia-x" ${on('histQuitarSerie', i)} aria-label="Quitar la serie ${i + 1}">✕</button>`)}</div>` +
     html`<button class="dia-mas" ${on('histMasSerie')}><i>+</i><span>Agregar serie</span></button><p class="nv-error" id="histMal" role="alert"></p><button class="btn block" ${on('histGuardar')}>Guardar</button>${E.de ? html`<button class="btn block hs-rojo" ${on('histBorrarEj')}>Borrar este ejercicio</button>` : ''}`;
 }
-function histDato(i, k, v) { HIST_ED.sets[i][k] = v; $('histMal').textContent = ''; }
-function histUnidad(u) { HIST_ED.unit = u; hap('tecla'); pintarHistEd(); }
+function histDato(i, k, v) { HIST_ED.sets[i][k] = v; $('histMal').textContent = ''; const q = $('hsEq' + i); if (q && k === 'w') q.textContent = equivTxt(v, HIST_ED.unit); }
+// Cambiar la unidad aquí la cambia en toda la app (y lo que escribiste se convierte)
+function histUnidad(u) { if (u === HIST_ED.unit) return; HIST_ED.sets = setsEn(HIST_ED.sets, HIST_ED.unit, u); HIST_ED.unit = u; cambiarUnidad(u); pintarHistEd(); }
 function histQuitarSerie(i) { HIST_ED.sets.splice(i, 1); hap('tecla'); pintarHistEd(); }
 function histMasSerie() { const l = HIST_ED.sets, u = l[l.length - 1] || { w: '', r: '' }; l.push({ w: u.w, r: u.r, t: 'T' }); hap('tecla'); pintarHistEd(); }
 function histGuardar() {

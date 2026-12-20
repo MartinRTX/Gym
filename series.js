@@ -161,7 +161,7 @@ function cuerpoEjercicio(ex, st) {
   if (!foto && facil) h += html`<button class="exfoto-vacia" ${on('fotoParaEjercicio', baseDe(ex.name))}>📷 Tómale foto a tu máquina<small>Para reconocerla la próxima vez</small></button>`;
   h += html`<div class="row between" style="margin-bottom:10px"><div class="muted">${ex.min}–${ex.max} reps · ${ex.howTo}${
     vars.length ? html` <button class="equipo" ${on('elegirCambio', ex.name)}>${ex.modalidad || 'Equipo'} ⇄</button>` : ''}</div>` +
-    html`<div class="unit">${['lb', 'kg'].map(u => html`<button class="${st.unit === u ? 'on' : ''}" ${on('setUnit', ex.name, String(u))}>${u}</button>`)}</div></div>`;
+    html`<div class="unit" role="group" aria-label="Unidad de peso de toda la app">${['kg', 'lb'].map(u => html`<button class="${st.unit === u ? 'on' : ''}" aria-pressed="${st.unit === u ? 'true' : 'false'}" ${on('setUnit', ex.name, String(u))}>${u}</button>`)}</div></div>`;
   const trabAnt = ex.anterior.filter(a => a.t !== 'C');
   const pesoAnt = trabAnt.length ? Math.max.apply(null, trabAnt.map(a => Number(a.w) || 0)) : null;
   // v11.0: la meta de hoy es la del motor (los mismos números que ya están en las series). La meta por ejercicio del plan
@@ -191,8 +191,8 @@ function cuerpoEjercicio(ex, st) {
     const etiqueta = s.t === 'C' ? 'C' : s.t === 'D' ? 'D' : num;
     h += html`<div class="set${s.ok ? ' hecho' : ''}${i === kSig ? ' sig' : ''}${ANIM_SET === ex.name + '#' + i ? ' recien' : ''}">` +
       html`<button class="tipo ${s.t === 'T' ? '' : s.t}" ${on('cambiarTipo', ex.name, i)} aria-label="Tipo de serie">${etiqueta}</button>` +
-      html`<button class="ant num" ${on('copiarAnterior', ex.name, i)}>${a ? a.w + '×' + a.r : '—'}</button>` +
-      html`<button class="val num${vacio(s.w) ? ' vacio' : ''}" ${on('teclado', ex.name, i, 'w')}>${vacio(s.w) ? 'peso' : s.w}</button>` +
+      html`<button class="ant num" ${on('copiarAnterior', ex.name, i)}>${a ? enUnidad(a.w, ex.unit, st.unit) + '×' + a.r : '—'}</button>` +
+      html`<button class="val num${vacio(s.w) ? ' vacio' : ''}" ${on('teclado', ex.name, i, 'w')}>${vacio(s.w) ? 'peso' : s.w}${ex.sinPeso || !equivTxt(s.w, st.unit) ? '' : html`<small class="eq">${equivTxt(s.w, st.unit)}</small>`}</button>` +
       html`<button class="val num${vacio(s.r) ? ' vacio' : ''}" ${on('teclado', ex.name, i, 'r')}>${vacio(s.r) ? (facil ? 'veces' : 'reps') : s.r}</button>` +
       html`<button class="chk" ${on('marcar', ex.name, i)} aria-label="Serie hecha">${crudo(ICO.check)}${s.ok && s.e ? html`<span class="e">${ETQ_E[s.e]}</span>` : ''}</button></div>`;
     if (i === kUlt) h += filaEsfuerzo(n, st, s) + tipIA(n, st);
@@ -361,13 +361,22 @@ function guardarPendientes(excepto, parciales) {
   });
 }
 function setNotas(name, v) { state[name].notas = v; cambio(name, false); }
-function setUnit(name, u) {
-  const st = state[name], ex = exDe(name), de = st.unit;
-  if (u !== de && ex) {
-    const f = u === 'kg' ? 1 / KG_A_LB : KG_A_LB, p = pasoEj(ex, { unit: u });
-    st.sets.forEach(s => { if (!vacio(s.w) && Number(s.w)) s.w = alPaso(Number(s.w) * f, p); });
-  }
-  st.unit = u; cambio(name);
+// Las series de un ejercicio, en la otra unidad: cada peso al salto de tu equipo
+function estadoEn(ex, st, u) {
+  if (!u || !ex || u === st.unit) return st;
+  const p = pasoEj(ex, { unit: u });
+  st.sets.forEach(s => { if (!vacio(s.w) && Number(s.w)) s.w = alPaso(enUnidad(s.w, st.unit, u), p); });
+  st.unit = u; return st;
+}
+// v12.5: la unidad es una para toda la app; el lb | kg de cada ejercicio la cambia en todos
+function setUnit(name, u) { cambiarUnidad(u); }
+function cambiarUnidad(u) {
+  if ((u !== 'kg' && u !== 'lb') || u === unidadPref()) return;
+  setAjuste('unidad', u); hap('tecla');
+  Object.keys(state).forEach(n => { const st = state[n]; if (st && !st.done && st.unit !== u && exDe(n)) { estadoEn(exDe(n), st, u); if (st.edited) guardarWip(n); } });
+  if (enLocal() && DATA) { DATA = datosLocales(); LS.set('gym_data', DATA); }   // anterior, sugerido y metas, ya en tu unidad
+  pintarTodo();
+  if (document.querySelector('#sheet .aj2')) abrirAjustes();
 }
 function cambiarTipo(name, i) {
   const s = state[name].sets[i];
@@ -582,7 +591,7 @@ function teclado(name, i, f) {
   const seg = ex.sinPeso && ex.min >= 20;
   DIB_ANTES = 99;   // al abrir, los discos ya están puestos
   $('kpSheet').innerHTML = html`<div id="kpCaja" class="teclas-off"><div class="row between"><div><div class="t1">${ex.ejercicio}</div><div class="muted">${s.t === 'C' ? 'Calentamiento' : s.t === 'D' ? 'Drop' : 'Serie ' + num}${
-      ex.sinPeso ? '' : html`, <b class="anota">${como.texto || 'Peso'} (${st.unit})</b>`}</div></div><button class="btn ghost sm" ${on('cerrarTeclado')} aria-label="Cerrar">✕</button></div>` +
+      ex.sinPeso ? '' : html`, <b class="anota">${como.texto || 'Peso'}</b>`}</div></div>${ex.sinPeso ? '' : html`<div class="unit kp-u" role="group" aria-label="Unidad de peso de toda la app">${['kg', 'lb'].map(u => html`<button class="${st.unit === u ? 'on' : ''}" aria-pressed="${st.unit === u ? 'true' : 'false'}" ${on('kpUnidad', String(u))}>${u}</button>`)}</div>`}<button class="btn ghost sm" ${on('cerrarTeclado')} aria-label="Cerrar">✕</button></div>` +
     html`<div class="rg-dib" id="kpDib"></div>${ex.sinPeso ? '' : crudo(bloqueRegla('w', 'Peso', st.unit + (ex.mult === 2 ? ' por lado' : ''), KP.q.w))}` +
     (ex.mult === 2 ? html`<div class="platos" id="kpPlatos"></div>` : '') +
     (!ex.sinPeso && como.corto === 'total' ? html`<div class="platos">Es el total${ex.modalidad === 'Barra fija' ? ' de la barra fija' : ''}: no lo dividas entre 2</div>` : '') +
@@ -594,11 +603,12 @@ function teclado(name, i, f) {
 }
 function teclas() { return html`<div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(k => html`<button ${on('kpTecla', String(k))}>${k}</button>`)}</div>`; }
 function kpPintar() {
-  if (!KP.v) { $('kpDisp').textContent = KP.val === '' ? '0' : KP.val; return; }
+  if (!KP.v) { $('kpDisp').textContent = KP.val === '' ? '0' : KP.val; const eq = $('kpEq'); if (eq) eq.textContent = KP.peso && equivTxt(KP.val, 'kg') ? '= ' + equivTxt(KP.val, 'kg') : ''; return; }
   // Una serie: peso y repeticiones juntos, con su regla (regla.js)
   const exR = exDe(KP.name), uR = state[KP.name].unit;
   KP.v[KP.f] = KP.val;
   ['w', 'r'].forEach(f => { const n = $('kpN_' + f); if (n) { n.textContent = KP.v[f] === '' ? '–' : KP.v[f]; n.classList.toggle('sel', !!KP.teclas && KP.f === f); } });
+  const eq = $('kpEq'); if (eq) eq.textContent = equivTxt(KP.v.w, uR) ? '= ' + equivTxt(KP.v.w, uR) : '';
   $('kpCaja').className = KP.teclas ? 'teclas-on' : 'teclas-off'; $('kpModo').textContent = KP.teclas ? 'Usar la regla' : 'Escribir el número';
   $('kpDib').innerHTML = html`${exR.sinPeso ? dibReps(Number(KP.v.r) || 0, exR.min >= 20) : dibPeso(exR, Number(KP.v.w) || 0, uR)}`;
   const el = $('kpPlatos');
@@ -636,6 +646,19 @@ function kpListo(marcarSerie) {
   cambio(name);
   if (marcarSerie && !st.sets[i].ok) marcar(name, i);
 }
+// Cambiar la unidad con el teclado abierto: lo que llevabas escrito se convierte y se queda
+function kpUnidad(u) {
+  if (!KP || !KP.name || !state[KP.name] || state[KP.name].unit === u) return;
+  const { name, i, f } = KP, de = state[name].unit, v = Object.assign({}, KP.v);
+  cambiarUnidad(u);
+  if (!state[name] || !exDe(name)) return cerrarTeclado();
+  teclado(name, i, f);
+  if (v.w !== '') KP.v.w = String(alPaso(enUnidad(Number(v.w), de, u), pasoEj(exDe(name), state[name])));
+  KP.v.r = v.r; KP.val = KP.v[KP.f];
+  KP.q.w = reglaDe(exDe(name), state[name], 'w', KP.v.w);
+  const el = document.querySelector('#kpSheet [data-rg="w"]'); if (el) el.outerHTML = html`${cintaRegla('w', KP.q.w)}`;
+  activarReglasSerie(); kpPintar();
+}
 function cerrarTeclado() { $('kp').classList.remove('show'); }
 function tecladoPeso(dia) {
   PESO_DIA = dia || null;
@@ -646,7 +669,7 @@ function tecladoPeso(dia) {
   $('kpSheet').innerHTML = html`<div class="row between"><div class="t1">Peso en ayunas (kg)</div><button class="btn ghost sm" ${on('cerrarTeclado')}>✕</button></div>` +
     (tmp === '' && base !== '' ? html`<div class="muted" style="text-align:center;margin-top:6px">Te puse el último (${ult} kg): ajústalo con − / + o escribe el nuevo</div>`
       : ult !== null && ult !== undefined ? html`<div class="muted" style="text-align:center;margin-top:6px">Último: ${ult} kg</div>` : '') +
-    html`<div class="disp num" id="kpDisp"></div><div class="quick" style="grid-template-columns:repeat(4,1fr)">` +
+    html`<div class="disp num" id="kpDisp"></div><div class="kp-eq num" id="kpEq"></div><div class="quick" style="grid-template-columns:repeat(4,1fr)">` +
     html`${[-0.5, -0.1, 0.1, 0.5].map(v => html`<button ${on('kpSumar', v)}>${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`)}</div>${teclas()}` +
     html`<div class="acts"><button class="btn ghost" ${on('kpPeso', false)}>Listo</button><button class="btn" ${on('kpPeso', true)}>Guardar peso</button></div>`;
   kpPintar(); $('kp').classList.add('show');
