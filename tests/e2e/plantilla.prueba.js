@@ -59,7 +59,7 @@ const X = '<b data-inyectado="1">X</b>';
     await p.evaluate(() => detenerRest());
     // Ajustes (con nombre y versión del script de afuera), bienvenida y diagnóstico
     await p.evaluate(() => { DATA.nombre = 'Martin<b data-inyectado="1">X</b>'; DATA.scriptVersion = '7.0<b data-inyectado="1">X</b>'; abrirAjustes(); }); await p.waitForTimeout(200);
-    ok('Ajustes: interruptores con su ícono, aviso del script y pastillas como elementos', await p.locator('#sheet .tog').count() >= 8 && await p.locator('#sheet .aic svg').count() >= 12 &&
+    ok('Ajustes: interruptores, aviso del script y pastillas como elementos (v12.5: sin íconos)', await p.locator('#sheet .tog').count() >= 8 && await p.locator('#sheet .aic').count() === 0 &&
       await p.locator('#sheet .aviso-script').count() === 1 && await p.locator('#sheet .dias button').count() === 7);
     ok('Ajustes: nada de afuera se vuelve HTML y no salen etiquetas como texto', !(await inyectados()) && !(await etiquetasSueltas('#sheet')).length, await etiquetasSueltas('#sheet'));
     await p.evaluate(() => { cerrarModal(); const s = sesion(); s.ended = true; guardarSesion(s); BV = null; BV_POSPUESTA = false; abrirBienvenida(); BV.peso = '80'; bvMeta(); }); await p.waitForTimeout(150);

@@ -115,7 +115,8 @@ function filaEjercicio(n, i, r) {
 // Entrenando: se toca para verlo solo a él; el círculo lo registra tal como estaba planeado
 function filaViva(n, r, sigue) {
   const ex = exDe(n), st = state[n], hecho = cardDone(n), t = trabajoDe(st), van = t.filter(s => s.ok).length, log = sesion().log.find(l => l.name === n), junto = r.act.length > 1 && r.act.includes(n);
-  const det = hecho ? resumenSets(log ? log.sets : ex.hoySets || []) + ' ' + (ex.sinPeso ? '' : (log || st).unit) : van ? html`<em>${van} de ${t.length} series${junto ? ', a la vez' : ''}</em>` : junto ? html`<em>A la vez</em>` : detalleFila(ex);
+  const uDe = log ? log.unit : ex.unit, uA = unidadPref() || uDe;
+  const det = hecho ? resumenSets(setsEn(log ? log.sets : ex.hoySets || [], uDe, uA)) + ' ' + (ex.sinPeso ? '' : uA) : van ? html`<em>${van} de ${t.length} series${junto ? ', a la vez' : ''}</em>` : junto ? html`<em>A la vez</em>` : detalleFila(ex);
   return html`<div class="dia-fila viva${hecho ? ' ok' : ''}${sigue ? ' sigue' : ''}"><button class="cuerpo" ${hecho ? on('abrir', n) : on('diaAbrir', n)}>${musculoSvg([zonaDe(ex)])}<div class="txt">${sigue ? html`<i>Sigue</i>` : ''}<b>${ex.ejercicio}</b><span>${det}</span></div></button>${
     hecho ? html`<span class="dia-chk">${crudo(ICO.check)}</span>` : html`<span class="min num">${Math.max(1, Math.round(minEjercicio(n)))} min</span><button class="dia-chk" ${on('diaHecho', n)} aria-label="Registrar ${ex.ejercicio} como estaba planeado">${crudo(ICO.check)}</button>`}${
     hecho && OPEN === n ? html`<div class="mas"><button ${on('corregir', n)}>Corregir</button>${st.uid ? html`<button ${on('diaDeshacer', n)}>Borrar registro</button>` : ''}</div>` : ''}</div>`;
@@ -369,11 +370,11 @@ function diaTodo() {
 function pintarTodoDia() {
   const cuantos = TODO_DIA.filter(x => x.on).length;
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">¿Qué hiciste?</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div><p class="muted" style="margin:0 0 12px">Esto es lo que tocaba. Cambia lo que haya sido distinto y desmarca lo que no hiciste.</p><div class="dia-lista">${
-    TODO_DIA.map((x, i) => { const ex = exDe(x.n), st = state[x.n], ser = trabajoDe(st).length, dato = (k, txt) => html`<label><input class="num" type="number" inputmode="decimal" min="0" value="${x[k]}" placeholder="0" aria-label="${txt} de ${ex.ejercicio}" ${ev('input', 'diaTodoDato', i, k, VALOR)}><span>${txt}</span></label>`;
+    TODO_DIA.map((x, i) => { const ex = exDe(x.n), st = state[x.n], ser = trabajoDe(st).length, dato = (k, txt) => html`<label><input class="num" type="number" inputmode="decimal" min="0" value="${x[k]}" placeholder="0" aria-label="${txt} de ${ex.ejercicio}" ${ev('input', 'diaTodoDato', i, k, VALOR)}><span>${txt}${k === 'w' ? html`<small class="eq" id="todoEq${i}">${equivTxt(x.w, st.unit)}</small>` : ''}</span></label>`;
       return html`<div class="dia-fila todo${x.on ? ' ok' : ''}${x.mal ? ' mal' : ''}"><button class="dia-chk" role="checkbox" aria-checked="${x.on ? 'true' : 'false'}" aria-label="${ex.ejercicio}, lo hice" ${on('diaTodoSi', i)}>${crudo(ICO.check)}</button><div class="txt"><b>${ex.ejercicio}</b><div class="todo-datos"><span class="num">${plural(ser, 'serie', 'series')}</span>${ex.sinPeso ? '' : dato('w', st.unit)}${dato('r', ex.sinPeso && ex.min >= 20 ? 'seg' : 'reps')}</div></div></div>`; })}</div>` +
     html`<div class="acts"><button class="btn block" id="todoOk" ${on('diaTodoGuardar')}${cuantos ? '' : ' disabled'}>Registrar ${plural(cuantos, 'ejercicio', 'ejercicios')}</button></div>`;
 }
-function diaTodoDato(i, k, v) { TODO_DIA[i][k] = v; TODO_DIA[i].mal = false; const f = $('sheet').querySelectorAll('.todo')[i]; if (f) f.classList.remove('mal'); }
+function diaTodoDato(i, k, v) { TODO_DIA[i][k] = v; TODO_DIA[i].mal = false; const q = $('todoEq' + i); if (q && k === 'w') q.textContent = equivTxt(v, state[TODO_DIA[i].n].unit); const f = $('sheet').querySelectorAll('.todo')[i]; if (f) f.classList.remove('mal'); }
 function diaTodoSi(i) { TODO_DIA[i].on = !TODO_DIA[i].on; hap('tecla'); const y = $('sheet').scrollTop; pintarTodoDia(); $('sheet').scrollTop = y; }
 function diaTodoGuardar() {
   const l = TODO_DIA.filter(x => x.on);

@@ -52,6 +52,13 @@ Para ver quién usa a quién: `NODE_PATH=/opt/node-tools/node_modules node herra
   identificador del celular (`gym_disp`).
 - **Lo que se guarda en el celular**: solo con `LS`, y cada clave anotada en `ALMACEN` (app.js) con lo que guarda.
 
+## Diseño (regla del dueño)
+
+- **Sin emojis y sin íconos de colores.** Texto claro y, si hace falta un ícono, de línea y de un solo tono (`currentColor`).
+- **Casi sin color:** neutros y un solo color de acento para la acción principal. Lo elegido se marca con el color del texto, no con colores por sección.
+- Pantallas de opciones como listas agrupadas: un renglón por cosa, título corto y, solo si hace falta, una línea abajo.
+- `herramientas/revisar.js` falla si aparece un emoji nuevo (los de versiones anteriores se van quitando).
+
 ## Lo que se revisa solo (GitHub, en cada push; sin verde no se publica)
 
 | Revisión | Qué atrapa |

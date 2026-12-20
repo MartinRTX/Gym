@@ -6,8 +6,14 @@
 const redondo2 = v => Math.round(v * 100) / 100;
 function cintaRegla(k, q) {
   const n = Math.round((q.max - q.min) / q.paso), marcas = [];
-  for (let i = 0; i <= n; i += q.cada) marcas.push(html`<i style="left:${i * q.px}px">${redondo2(q.min + i * q.paso)}</i>`);
-  return html`<div class="rg" data-rg="${k}" aria-hidden="true" style="--px:${q.px}px"><div class="rg-cinta" style="width:${n * q.px}px">${marcas}</div></div>`;
+  // v12.5: en el peso salen las dos escalas, libras arriba y kilos abajo; la tuya en fuerte y la otra en gris
+  const arr = q.u === 'lb' ? ' arr' : '';
+  for (let i = 0; i <= n; i += q.cada) marcas.push(html`<i class="${arr}" style="left:${i * q.px}px">${redondo2(q.min + i * q.paso)}</i>`);
+  if (q.u) {
+    const o = otraU(q.u), f = o === 'lb' ? KG_A_LB : 1 / KG_A_LB, pxO = q.px / q.paso / f, cada = [1, 2, 2.5, 5, 10, 20, 25, 50, 100].find(s => s * pxO >= 46) || 100;
+    for (let v = Math.ceil(q.min * f / cada) * cada; v <= q.max * f + 1e-6; v += cada) marcas.push(html`<u class="${o === 'lb' ? 'arr' : ''}" style="left:${Math.round((v / f - q.min) / q.paso * q.px * 10) / 10}px">${redondo2(v)}</u>`);
+  }
+  return html`<div class="rg${q.u ? ' dos' : ''}" data-rg="${k}" aria-hidden="true" style="--px:${q.px}px"><div class="rg-cinta" style="width:${n * q.px}px">${marcas}</div></div>`;
 }
 // El movimiento de pintar la pantalla o de escribir el número no cuenta: solo el dedo (o la inercia de tu dedo)
 function ponerRegla(el, q, v) {
@@ -45,11 +51,11 @@ function reglaDe(ex, st, f, v) {
     return { min: min, max: seg ? min + 300 : 60, paso: paso, cada: seg ? 6 : 5, px: seg ? 14 : 22 };
   }
   const paso = pasoEj(ex, st) || 2.5, min = redondo2(n % paso), largo = Math.max(60, Math.ceil(n / paso) * 2);
-  return { min: min < paso - 0.001 ? min : 0, max: Math.min(topeSerie(ex, st.unit, 'w'), redondo2((min < paso - 0.001 ? min : 0) + largo * paso)), paso: paso, cada: paso % 1.25 === 0 ? 4 : 5, px: 14 };   // números cerrados: 5, 10, 15…
+  return { min: min < paso - 0.001 ? min : 0, max: Math.min(topeSerie(ex, st.unit, 'w'), redondo2((min < paso - 0.001 ? min : 0) + largo * paso)), paso: paso, cada: paso % 1.25 === 0 ? 4 : 5, px: 14, u: st.unit };   // números cerrados: 5, 10, 15…
 }
 function bloqueRegla(f, et, u, q) {
   return html`<div class="rg-bloque"><div class="rg-cab"><span>${et}</span><button class="rg-mas" ${on('kpPaso', f, -1)} aria-label="Bajar ${et.toLowerCase()}">−</button>` +
-    html`<button class="rg-num num" id="kpN_${f}" ${on('kpElegir', f)} aria-label="Escribir ${et.toLowerCase()}"></button><button class="rg-mas" ${on('kpPaso', f, 1)} aria-label="Subir ${et.toLowerCase()}">+</button><small>${u}</small></div>${cintaRegla(f, q)}</div>`;
+    html`<button class="rg-num num" id="kpN_${f}" ${on('kpElegir', f)} aria-label="Escribir ${et.toLowerCase()}"></button><button class="rg-mas" ${on('kpPaso', f, 1)} aria-label="Subir ${et.toLowerCase()}">+</button><small>${u}</small></div>${f === 'w' ? html`<div class="kp-eq num" id="kpEq"></div>` : ''}${cintaRegla(f, q)}</div>`;
 }
 function activarReglasSerie() {
   document.querySelectorAll('#kpSheet [data-rg]').forEach(x => {

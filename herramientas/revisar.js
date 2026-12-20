@@ -13,6 +13,8 @@
 //  9. tsconfig.json revisa exactamente los archivos que carga index.html (la revisión de tipos corre aparte, en GitHub:
 //     npx -y -p typescript@6.0.2 tsc -p tsconfig.json; atrapa nombres mal escritos entre archivos y llamadas con
 //     argumentos de más).
+// 10. Sin emojis ni íconos de colores en la interfaz (regla del dueño, v12.5): texto y, si hace falta, íconos de línea
+//     de un solo tono. Los emojis que quedan son de antes; su número solo puede bajar.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -112,5 +114,18 @@ try {
   if (JSON.stringify(ts) !== JSON.stringify(scripts)) { errores++; console.error('✗ tsconfig.json "files" no es la lista de index.html (mismo orden):\n  tsconfig: ' + ts.join(', ') + '\n  index:    ' + scripts.join(', ')); }
   else console.log('✓ tsconfig.json revisa los mismos ' + scripts.length + ' archivos que carga index.html');
 } catch (e) { errores++; console.error('✗ tsconfig.json: ' + e.message); }
+
+// 10. Sin emojis nuevos: los que quedan son de versiones anteriores y se van quitando (al quitar, baja EMOJIS_DE_ANTES)
+const EMOJIS_DE_ANTES = 171;
+{
+  const re = /\p{Extended_Pictographic}/gu, por = {};
+  let n = 0;
+  fs.readdirSync(RAIZ).filter(f => /\.(js|css|html)$/.test(f)).forEach(f => {
+    const k = (fs.readFileSync(path.join(RAIZ, f), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n').match(re) || []).length;
+    if (k) { por[f] = k; n += k; }
+  });
+  if (n > EMOJIS_DE_ANTES) { errores++; console.error('✗ Hay emojis nuevos en la interfaz (' + n + '; antes ' + EMOJIS_DE_ANTES + '): usa texto o un ícono de línea de un solo tono. Por archivo: ' + JSON.stringify(por)); }
+  else console.log('✓ sin emojis nuevos (quedan ' + n + ' de antes' + (n < EMOJIS_DE_ANTES ? '; baja EMOJIS_DE_ANTES a ' + n : '') + ')');
+}
 
 if (errores) process.exit(1);

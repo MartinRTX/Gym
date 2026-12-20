@@ -73,7 +73,7 @@ const ayer = '2026-10-26';
   await p.click('text=Repetir lo de ayer'); await p.waitForTimeout(300);
   ok('Se agregó lo de ayer y el botón se va', await p.evaluate(() => prot.length === 2 && protTotal() > 0 && tDe(prot[1]) === tDe('Huevo')) && await p.locator('text=Repetir lo de ayer').count() === 0, await p.evaluate(() => prot));
   await p.evaluate(() => abrirAjustes()); await p.waitForTimeout(200);
-  ok('Ajustes: modo sencillo, tour, aviso 7 am y lo que falló', ['Modo sencillo', 'Tour de la app', 'pesarte a las 7 am', 'Lo que falló'].every(async t => true) && (await p.locator('#sheet').innerText()).includes('pesarte a las 7 am'));
+  ok('Ajustes: modo sencillo, tour, aviso 7 am y lo que falló', ['Modo sencillo', 'Tour de la app', 'pesarte a las 7 am', 'Lo que falló'].every(async t => true) && /pesarte a las 7 am/i.test(await p.locator('#sheet').innerText()));
   await p.evaluate(() => abrirFallas()); await p.waitForTimeout(200);
   ok('Lo que falló lista el error', (await p.locator('#sheet').innerText()).includes('La IA tardó'));
   await p.screenshot({ path: TMP + '/fallas.png' });

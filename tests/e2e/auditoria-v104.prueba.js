@@ -54,7 +54,7 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
     // 7. Campos con etiqueta para lectores de pantalla
     await p.evaluate(() => { verTab('Progreso'); verPTab('Fuerza'); }); await p.waitForTimeout(200);
     const sel = await p.evaluate(() => { const s = document.querySelector('#vProgreso select'); return s ? s.getAttribute('aria-label') : 'sin lista'; });
-    await p.evaluate(() => abrirAjustes()); await p.waitForTimeout(150);
+    await p.evaluate(() => abrirCarrera()); await p.waitForTimeout(150);   // v12.5: la carrera tiene su pantalla
     const fecha = await p.evaluate(() => $('carFecha').getAttribute('aria-label'));
     ok('La lista de la gráfica de fuerza y la fecha de la carrera tienen etiqueta', !!sel && sel !== 'sin lista' && !!fecha, { sel, fecha });
     await p.evaluate(() => cerrarModal());

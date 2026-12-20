@@ -20,9 +20,10 @@ function estadoDe(ex, clave, fresh, pend, w, viejo, dia) {
     if (op.action === 'undoById' && op.args[0] === id) { done = false; id = ''; }
   });
   const prev = viejo[ex.name];
-  if (prev && prev.dia === dia && prev.edited && !prev.done && !done) return prev;
+  const U = unidadPref();
+  if (prev && prev.dia === dia && prev.edited && !prev.done && !done) return estadoEn(ex, prev, U);
   const g = w[ex.name];
-  const st = g && !done ? { unit: g.unit, sets: g.sets, rir: g.rir || '', notas: g.notas || '', uid: '', done: false, edited: true } : nuevoEstado(ex, done, id);
+  const st = g && !done ? estadoEn(ex, { unit: g.unit, sets: g.sets, rir: g.rir || '', notas: g.notas || '', uid: '', done: false, edited: true }, U) : nuevoEstado(ex, done, id);
   st.dia = dia;
   return st;
 }
@@ -136,8 +137,8 @@ function aplicarProgresion(lista, corpKg) {
   });
 }
 function nuevoEstado(ex, done, id) {
-  const st = { unit: ex.unit, sets: ex.sets.map(s => ({ w: s.w, r: s.r, t: s.t || 'T', ok: false })), rir: '', notas: '',
-               uid: id, done: done, edited: false };
+  const st = estadoEn(ex, { unit: ex.unit, sets: ex.sets.map(s => ({ w: s.w, r: s.r, t: s.t || 'T', ok: false })), rir: '', notas: '',
+               uid: id, done: done, edited: false }, unidadPref());
   if (!done && !FECHA && !esPar(ex.name) && descargaActiva()) aplicarDescarga(ex, st);
   return st;
 }

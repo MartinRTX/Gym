@@ -223,10 +223,10 @@ function bnTerminar() {
 const OBJETIVOS_BN = { musculo: 'Ganar músculo', grasa: 'Bajar grasa', fuerza: 'Ganar fuerza', condicion: 'Mejorar condición' };
 function abrirConfigInicial() {
   const r = respuestasHoy(), lista = (l, nombres, nada) => l.length ? l.map((k, i) => i ? nombres[k][0].toLowerCase() : nombres[k][0]).join(', ') : nada;
-  const fila = (pasos, t, v) => html`<button class="conf-fila" ${on('abrirInicio', true, pasos)}><span><small>${t}</small><b>${v}</b></span>${ICO_FLECHA}</button>`;
+  const fila = (pasos, t, v) => html`<button class="conf-fila" ${on('abrirInicio', true, pasos)}><span><small>${t}</small><b>${v}</b></span>${ICO_IR}</button>`;
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Mi configuración inicial</div><button class="cerrar" ${on('abrirAjustes')} aria-label="Volver a Ajustes">${ICO_ATRAS}</button></div>` +
     html`<p class="conf-nota">Toca lo que quieras cambiar y te armo el plan otra vez. Tus entrenamientos guardados no se borran.</p>` +
-    html`<button class="conf-obj" ${on('abrirInicio', true, [0, 4])}>${DIB(r.objetivo)}<span><small>Tu objetivo</small><b>${OBJETIVOS_BN[r.objetivo] || 'Sin elegir'}</b><i>Cambiar</i></span></button><div class="conf-lista">${[
+    html`<div class="conf-lista"><button class="conf-fila conf-obj" ${on('abrirInicio', true, [0, 4])}><span><small>Tu objetivo</small><b>${OBJETIVOS_BN[r.objetivo] || 'Sin elegir'}</b></span>${ICO_IR}</button>${[
       fila([1], 'Tus datos', r.nombre + ', ' + r.edad + ' años'),
       fila([2], 'Estatura y peso', r.talla + ' cm, ' + numeroBN(Number(r.peso)) + ' kg'),
       fila([3, 4], 'Tu cuerpo hoy y tu meta', adulto(r) && r.pesoMeta ? 'Llegar a ' + numeroBN(r.pesoMeta) + ' kg' : 'Más fuerte'),

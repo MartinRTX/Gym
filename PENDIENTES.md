@@ -53,6 +53,14 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.5 (20/12, copia aparte): Ajustes limpio y una sola unidad de peso
+
+- **Ajustes** en grupos (Tu plan, General, Entrenamiento, Avisos, Inteligencia artificial, Conexiones, Ayuda y datos), sin íconos ni colores; la carrera pasó a su propia pantalla (`abrirCarrera`). «Mi configuración inicial» va hasta arriba y ya no lleva dibujo de color.
+- **Regla de diseño del dueño:** sin emojis y sin íconos de colores, casi sin color (ver ARQUITECTURA.md › Diseño). `revisar.js` falla si aparece un emoji nuevo; quedan 171 de antes (comida, series, trote…) por quitar.
+- **Unidad de peso única** (`ajuste('unidad')`, `unidadPref()` en app.js): se cambia en el kg | lb de cualquier ejercicio, en la regla, en el historial o en Ajustes, y cambia en toda la app. La otra unidad se ve chica abajo del número; en la regla, libras arriba y kilos abajo (la tuya en fuerte).
+- Lo guardado no se reescribe: cada registro sigue con su unidad y se convierte al enseñarlo (`datosLocales` convierte una copia). Sin hoja, la primera vez toma la unidad de casi todo lo anotado (kg si no hay nada). Con hoja, sin elegir, cada ejercicio sigue en la suya.
+- El peso del cuerpo sigue en kg; al anotarlo se ven también las libras.
+
 ## v12.4 (19/12, copia aparte): terminar sin guardar e historial
 
 - **Terminar sin guardar** (`descartarSesion`, en historial.js): borra lo de esa sesión (guardado y a medias) y deja la rutina sin empezar. Si ya habías terminado otra ese día, esa se queda (`sesion().antes`).
