@@ -1,10 +1,14 @@
 # Baja la tabla mexicana de composición de alimentos (INCMNSZ, en el SiAgro de CONABIO) en los servidores de GitHub
 # —desde aquí sí hay acceso—, arma el catálogo completo con el USDA y guarda datos/ en la misma rama.
-# En esta copia solo corre a mano (pestaña Actions): hace commits por su cuenta.
+# Corre al cambiar este archivo o herramientas/catalogo*, o a mano desde la pestaña Actions.
 name: Catálogo de alimentos
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/catalogo.yml'
+      - 'herramientas/catalogo*'
 
 permissions:
   contents: write
