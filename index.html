@@ -15,19 +15,21 @@
   /* Archivo (variable en peso y ancho), guardada en la app para que funcione sin señal. Licencia: fonts/OFL-Archivo.txt
      Normal para leer; angosta y gruesa para los números (peso, reps, gramos), como el marcador del gym */
   @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/archivo.woff2) format('woff2'); }
-  /* v12.6: casi sin color (regla del dueño). Grises neutros; lo que se toca va en el color del texto (negro en claro,
-     blanco en oscuro). El único color que queda es el rojo de --bad, para avisos de verdad (un error, algo que se pasó).
+  /* v12.6: casi sin color (regla del dueño). Grises neutros y UN acento: azul 0 175 242 (#00AFF2), el que eligió él.
+     --pri es ese azul para rellenos (botón principal, lo elegido, la rutina de hoy, gráficas); el texto encima va oscuro
+     (--on-pri). Para TEXTO azul se usa --pri-t: en claro es el mismo tono más oscuro, porque #00AFF2 sobre blanco no se lee.
+     Fuera del azul, solo el rojo de --bad, para avisos de verdad (un error, algo que se pasó).
      Los nombres de las variables son los de antes (--pri, --acc, --ok…) para no tocar cada pantalla.
      El tema lo pone tema.js en <html data-tema>: automático (el del celular), claro u oscuro */
   :root {
     --bg: #F5F5F6; --card: #FFFFFF; --card2: #EFEFF1; --text: #131316; --muted: #63636B;
-    --line: #E2E2E6; --pri: #131316; --pri-2: #3A3A41; --pri-weak: #EDEDEF; --on-pri: #FFFFFF;
+    --line: #E2E2E6; --pri: #00AFF2; --pri-t: #006C96; --pri-2: #33BFF5; --pri-weak: #E3F6FD; --on-pri: #0F0F11;
     --acc: #131316; --acc-weak: #EFEFF1; --on-acc: #FFFFFF;
     --ok: #131316; --ok-weak: #EFEFF1; --bad: #C4193F; --bad-weak: #FBEAEC;
-    --cyan: #131316; --cyan-weak: #EFEFF1; --red: #131316; --red-weak: #EFEFF1;
+    --cyan: #006C96; --cyan-weak: #E3F6FD; --red: #131316; --red-weak: #EFEFF1;
     --leg: #131316; --leg-weak: #EFEFF1; --on-rut: #FFFFFF;
-    --coral: #2A2A30; --menta: #6E6E76; --fig: #D6D6DB; --fig2: #131316; --trazo: #131316; --pelo: #3A3A41;
-    --glow: rgba(0, 0, 0, .05); --on-cg: #FFFFFF; --gris: #A8A8B0; --gris2: #D0D0D5;
+    --coral: #2A2A30; --menta: #6E6E76; --fig: #D6D6DB; --fig2: #00AFF2; --trazo: #131316; --pelo: #3A3A41;
+    --glow: rgba(0, 175, 242, .16); --on-cg: #FFFFFF; --gris: #A8A8B0; --gris2: #D0D0D5;
     --shadow: 0 1px 2px rgba(0, 0, 0, .04);
     --g-pri: linear-gradient(90deg, var(--pri), var(--pri)); --g-red: linear-gradient(90deg, var(--red), var(--red));
     --g-cg: linear-gradient(90deg, var(--cyan), var(--cyan)); --g-acc: linear-gradient(90deg, var(--acc), var(--acc));
@@ -38,13 +40,13 @@
   }
   :root[data-tema=oscuro] {
     --bg: #0F0F11; --card: #18181B; --card2: #222226; --text: #F4F4F5; --muted: #A1A1AA;
-    --line: #2C2C31; --pri: #F4F4F5; --pri-2: #D4D4D8; --pri-weak: #26262B; --on-pri: #0F0F11;
+    --line: #2C2C31; --pri: #00AFF2; --pri-t: #00AFF2; --pri-2: #5CCBF6; --pri-weak: #0B2A36; --on-pri: #0F0F11;
     --acc: #F4F4F5; --acc-weak: #26262B; --on-acc: #0F0F11;
     --ok: #F4F4F5; --ok-weak: #222226; --bad: #FF7088; --bad-weak: #3A1D24;
-    --cyan: #F4F4F5; --cyan-weak: #26262B; --red: #F4F4F5; --red-weak: #26262B;
+    --cyan: #00AFF2; --cyan-weak: #0B2A36; --red: #F4F4F5; --red-weak: #26262B;
     --leg: #F4F4F5; --leg-weak: #26262B; --on-rut: #0F0F11;
-    --coral: #E4E4E7; --menta: #A1A1AA; --fig: #3F3F46; --fig2: #F4F4F5; --trazo: #F4F4F5; --pelo: #52525B;
-    --glow: rgba(255, 255, 255, .05); --on-cg: #0F0F11; --gris: #71717A; --gris2: #45454C;
+    --coral: #E4E4E7; --menta: #A1A1AA; --fig: #3F3F46; --fig2: #00AFF2; --trazo: #F4F4F5; --pelo: #52525B;
+    --glow: rgba(0, 175, 242, .2); --on-cg: #0F0F11; --gris: #71717A; --gris2: #45454C;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3);
     color-scheme: dark;
   }
@@ -59,7 +61,7 @@
   /* Encabezado */
   .top { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 2px; }
   .brand { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-  .brand span { color: var(--pri); }
+  .brand span { color: var(--pri-t); }
   .sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
   .sync { font-size: 12px; padding: 5px 10px; border-radius: 99px; background: var(--card2); color: var(--muted); white-space: nowrap; }
   .sync.pend { background: var(--acc-weak); color: var(--acc); font-weight: 700; }
@@ -75,7 +77,7 @@
   h2 { font-size: 12px; color: var(--muted); font-weight: 700; margin: 20px 4px 8px; text-transform: uppercase; letter-spacing: .08em; }
   .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
   .pill.acc { background: var(--acc-weak); color: var(--acc); }
-  .pill.pri { background: var(--pri-weak); color: var(--pri); }
+  .pill.pri { background: var(--pri-weak); color: var(--pri-t); }
   .pill.ok { background: var(--ok-weak); color: var(--ok); }
   .pill.muted { background: var(--card2); color: var(--muted); }
   .btn { border: 0; border-radius: 14px; padding: 14px 16px; font-weight: 700; font-size: 16px; background: var(--pri); color: var(--on-pri); }
@@ -104,7 +106,7 @@
   /* Ejercicios */
   .ex { background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 10px; box-shadow: var(--shadow); overflow: hidden; }
   .ex-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
-  .ex-ico { width: 38px; height: 38px; border-radius: 12px; background: var(--pri-weak); color: var(--pri); display: grid; place-items: center; flex: none; font-weight: 800; font-size: 14px; }
+  .ex-ico { width: 38px; height: 38px; border-radius: 12px; background: var(--pri-weak); color: var(--pri-t); display: grid; place-items: center; flex: none; font-weight: 800; font-size: 14px; }
   .ex.done .ex-ico { background: var(--ok-weak); color: var(--ok); }
   .ex.prog .ex-ico { background: var(--acc-weak); color: var(--acc); }
   .ex-name { font-weight: 700; font-size: 15.5px; line-height: 1.25; }
@@ -174,7 +176,7 @@
   .sesbar .btn { margin-left: auto; background: rgba(255,255,255,.2); color: #fff; padding: 8px 12px; font-size: 14px; border-radius: 10px; }
   .buscar { width: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); font-size: 15px; margin-bottom: 10px; }
   .buscar:focus { outline: none; border-color: var(--pri); }
-  .sug { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--pri-weak); color: var(--pri); margin: 2px 0 10px; font-weight: 600; }
+  .sug { display: flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--pri-weak); color: var(--pri-t); margin: 2px 0 10px; font-weight: 600; }
   .sug .btn { margin-left: auto; padding: 7px 12px; font-size: 13px; border-radius: 9px; }
 
   /* Teclado numérico */
@@ -183,7 +185,7 @@
   .kp .sheet { padding-top: 16px; }
   .kp .disp { font-size: 40px; font-weight: 800; text-align: center; padding: 4px 0 8px; letter-spacing: -.02em; }
   .kp .quick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 8px; }
-  .kp .quick button { border: 0; border-radius: 12px; padding: 12px 0; font-weight: 800; font-size: 15px; background: var(--pri-weak); color: var(--pri); }
+  .kp .quick button { border: 0; border-radius: 12px; padding: 12px 0; font-weight: 800; font-size: 15px; background: var(--pri-weak); color: var(--pri-t); }
   .kp .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .kp .keys button { border: 0; border-radius: 14px; height: 54px; font-size: 22px; font-weight: 700; background: var(--card2); color: var(--text); }
   .kp .keys button:active, .kp .quick button:active { transform: scale(.96); }
@@ -204,7 +206,7 @@
   .ring .v { font-size: 34px; font-weight: 800; }
   .foods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .food { text-align: left; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 12px; position: relative; }
-  .food b { display: block; color: var(--pri); font-size: 15px; }
+  .food b { display: block; color: var(--pri-t); font-size: 15px; }
   .food .c { position: absolute; top: 8px; right: 10px; font-size: 12px; font-weight: 800; color: var(--acc); }
   .food.top { border-color: var(--pri); background: var(--pri-weak); }
   .eaten { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -261,7 +263,7 @@
   .nav .in2 { max-width: 520px; margin: 0 auto; display: flex; height: var(--nav-h); }
   .nav button { flex: 1; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center;
                 justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; }
-  .nav button.on { color: var(--pri); }
+  .nav button.on { color: var(--pri-t); }
   .nav button.on .icon { transform: scale(1.08); }
 
   /* Ventana de resumen de sesión */
@@ -295,15 +297,15 @@
   details.sec > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 700;
     text-transform: uppercase; letter-spacing: .08em; margin: 20px 4px 8px; cursor: pointer; }
   details.sec > summary::-webkit-details-marker { display: none; }
-  details.sec > summary::after { content: "Ver ▾"; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--pri); font-weight: 700; }
+  details.sec > summary::after { content: "Ver ▾"; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--pri-t); font-weight: 700; }
   details.sec[open] > summary::after { content: "Ocultar ▴"; }
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--card2); border-radius: 14px; margin-bottom: 12px; border: 1px solid var(--line); }
   .seg button { border: 0; background: transparent; border-radius: 10px; padding: 9px 0; font-weight: 700; font-size: 14px; color: var(--muted); }
-  .seg button.on { background: var(--card); color: var(--pri); box-shadow: var(--shadow); }
+  .seg button.on { background: var(--card); color: var(--pri-t); box-shadow: var(--shadow); }
   .otro { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--acc-weak); color: var(--acc); font-weight: 700; margin-bottom: 12px; font-size: 14px; }
   .otro .btn { white-space: nowrap; margin-left: auto; background: var(--acc); color: var(--on-acc); padding: 7px 12px; font-size: 13px; border-radius: 10px; }
-  .link { border: 0; background: none; color: var(--pri); font-weight: 700; font-size: 14px; padding: 0; }
-  .aviso { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--pri-weak); color: var(--pri); margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+  .link { border: 0; background: none; color: var(--pri-t); font-weight: 700; font-size: 14px; padding: 0; }
+  .aviso { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--pri-weak); color: var(--pri-t); margin-bottom: 12px; font-size: 14px; font-weight: 600; }
   .sstag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: var(--acc-weak); color: var(--acc); margin-left: 6px; vertical-align: 2px; }
   .platos { text-align: center; font-size: 13px; color: var(--muted); margin: -2px 0 8px; }
   .platos b { color: var(--text); }

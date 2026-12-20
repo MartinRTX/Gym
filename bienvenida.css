@@ -19,7 +19,7 @@ button.bn-ico:active { background: var(--card2); }
 #flujo .bn-sig { display: block; width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: var(--pri); color: var(--on-pri); font-size: 17px; font-weight: 700; }
 #flujo .bn-sig:disabled { background: var(--line); color: var(--muted); cursor: default; }
 #flujo .bn-sig:not(:disabled):active { transform: scale(.985); }
-#flujo .bn-plano { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; color: var(--pri); font-weight: 650; }
+#flujo .bn-plano { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; color: var(--pri-t); font-weight: 650; }
 #flujo .bn-plano.on { background: var(--pri-weak); box-shadow: inset 0 0 0 2px var(--pri); }
 #flujo :focus-visible { outline: 3px solid color-mix(in srgb, var(--pri) 55%, transparent); outline-offset: 2px; }
 #flujo h1:focus-visible { outline: 0; }
@@ -98,7 +98,7 @@ button.bn-ico:active { background: var(--card2); }
 .bn-pmeta small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.3; }
 .bn-paso { display: flex; align-items: center; gap: 4px; }
 .bn-paso b { min-width: 68px; text-align: center; font-size: 19px; }
-#flujo .bn-paso button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--pri-weak); color: var(--pri); font-size: 23px; font-weight: 600; line-height: 1; }
+#flujo .bn-paso button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--pri-weak); color: var(--pri-t); font-size: 23px; font-weight: 600; line-height: 1; }
 
 /* Zonas y molestias */
 .bn-cuerpos { display: grid; grid-template-columns: 1fr 1fr; height: min(44vh, 400px); gap: 4px; }
