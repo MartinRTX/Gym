@@ -102,7 +102,8 @@ function tomarFotoNuevo(cual) {
   inp.click();
 }
 function quitarFotoNuevo(cual) { delete NUEVO.fotos[cual]; pintarNuevo(); }
-function galeriaNuevo(si) { NUEVO.galeria = !!si; hap('tecla'); pintarNuevo(); }
+// Los dos botones abren de una vez la cámara o la galería para la siguiente foto que falta (y se quedan como modo al tocar una foto)
+function galeriaNuevo(si) { NUEVO.galeria = !!si; hap('tecla'); pintarNuevo(); const falta = FOTOS_NUEVO.find(x => !NUEVO.fotos[x[0]]); tomarFotoNuevo((falta || FOTOS_NUEVO[0])[0]); }
 function aManoNuevo() { NUEVO.paso = 'ficha'; NUEVO.error = ''; pintarNuevo(); }
 function fotosNuevo() { NUEVO.paso = 'fotos'; pintarNuevo(); }
 

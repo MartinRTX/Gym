@@ -53,6 +53,11 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v12.11 (20/12)
+
+- «Tomar con la cámara» / «Elegir de la galería» ya no solo eligen el modo: abren de una vez la cámara o la galería para la siguiente foto que falta (antes, tocar la cámara, que ya estaba elegida, no hacía nada).
+- Recordatorio: la cámara en el APK necesita el APK con `<queries>` IMAGE_CAPTURE (compilación del 20/12 en adelante); con el APK viejo siempre sale la galería.
+
 ## v12.10 (20/12)
 
 - Quitar un ejercicio con la rutina empezada: «Quitar … de la rutina» en el ejercicio abierto (si no lleva series), «Quitar» con texto en Editar, y en su menú. Con «Deshacer».
