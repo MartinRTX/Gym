@@ -32,7 +32,7 @@ function pintarBuscador() {
     html`<input id="busNut" class="buscar" type="search" autocomplete="off" placeholder="Ej. tortilla de maíz, queso panela, avena…" value="${b.q}" ${ev('input', 'buscarNut', VALOR)}>` +
     html`<div class="bfuentes" id="busFuentes">${textoFuentes()}</div>` +
     html`<div class="blista" id="busRes">${resultadosBuscador()}</div>` +
-    (b.elegir ? html`<button class="btn ghost" style="width:100%;margin-top:10px" ${on('camaraParaReceta')}>📷 Foto de la etiqueta o código de tu producto</button>` : '');
+    (b.elegir ? html`<button class="btn ghost" style="width:100%;margin-top:10px" ${on('camaraParaReceta')}>Foto de la etiqueta o código de tu producto</button>` : '');
 }
 function textoFuentes() { return CATALOGO ? (CATALOGO.length + NUT.BASE.length).toLocaleString('es-MX') + ' alimentos: tabla mexicana (INCMNSZ), USDA y los tuyos' : 'Cargando el catálogo…'; }
 // La lista de alimentos se arma una vez por búsqueda abierta (no en cada tecla); se rehace al llegar el catálogo
@@ -43,11 +43,11 @@ function listaDelBuscador() {
 function resultadosBuscador() {
   const b = BUS, res = b.q.trim() ? NUT.buscar(listaDelBuscador(), b.q, 40) : nutCfg().productos.concat(Object.values(LS.get('gym_alim_usados', {}))).slice(-12).reverse();
   const fila = a => html`<button class="bres" ${on('elegirNut', a.id)}><span class="nm">${a.n}${a.marca ? ' · ' + a.marca : ''}` +
-    html`<small>${fuenteTxt(a)} · por 100 ${a.u || 'g'}: <b>${NUT.r1(a.p)} g prot</b> · ${Math.round(a.k)} kcal${a.crudo ? ' · crudo' : ''}${a.seco ? html` · <span class="seco">⚠️ seco o en polvo</span>` : ''}</small></span></button>`;
+    html`<small>${fuenteTxt(a)} · por 100 ${a.u || 'g'}: <b>${NUT.r1(a.p)} g prot</b> · ${Math.round(a.k)} kcal${a.crudo ? ' · crudo' : ''}${a.seco ? html` · <span class="seco">seco o en polvo</span>` : ''}</small></span></button>`;
   const offRes = b.off ? (b.off.length ? b.off.map(a => crudo(html`<button class="bres" ${on('elegirOFF', a.code)}><span class="nm">${a.n}${a.marca ? ' · ' + a.marca : ''}` +
     html`<small>Open Food Facts · por 100 ${a.u}: <b>${NUT.r1(a.p)} g prot</b> · ${Math.round(a.k || 0)} kcal</small></span></button>`)) : html`<div class="muted" style="margin:8px 2px">No encontré productos con ese nombre.</div>`) : '';
   return html`${res.length ? res.map(a => crudo(fila(a))) : b.q.trim() ? html`<div class="muted" style="margin:8px 2px">Nada en el catálogo con «${b.q}».</div>` : html`<div class="muted" style="margin:8px 2px">Escribe qué comiste. Lo que uses queda aquí para la próxima.</div>`}${
-    b.q.trim() ? html`<button class="link" style="margin:8px 2px" ${on('buscarOFF')}>${b.cargando ? 'Buscando en Open Food Facts…' : '🛒 Buscar productos de marca (Open Food Facts)'}</button>${offRes}` : ''}`;
+    b.q.trim() ? html`<button class="link" style="margin:8px 2px" ${on('buscarOFF')}>${b.cargando ? 'Buscando en Open Food Facts…' : 'Buscar productos de marca (Open Food Facts)'}</button>${offRes}` : ''}`;
 }
 // Solo la lista (y el texto del catálogo): la caja de texto no se toca. Si la hoja ya es otra (la cantidad, un producto), nada
 function refrescarResultados() {
@@ -152,10 +152,10 @@ function pintarCantidad() {
   const c = CANT, al = c.al, m = NUT.macros(al, c.q);
   $('sheet').innerHTML = html`<div class="row between"><div class="t2" style="padding-right:8px">${al.n}</div><button class="cerrar" ${on('cerrarCantidad')} aria-label="Volver">✕</button></div>` +
     html`<div class="muted" style="margin:2px 0 10px">${fuenteTxt(al)}${al.crudo ? ' · valores del alimento crudo: pésalo antes de cocinar' : ''}${al.nota ? ' · ' + al.nota : ''}</div>` +
-    (al.seco ? html`<div class="tip acc" style="margin:0 0 10px">⚠️ Esta ficha es de alimento seco o en polvo (${NUT.r1(al.p)} g de proteína por 100 g). Si lo comiste preparado (frijoles de la olla, leche líquida…), busca el preparado.</div>` : '') +
+    (al.seco ? html`<div class="tip acc" style="margin:0 0 10px">Esta ficha es de alimento seco o en polvo (${NUT.r1(al.p)} g de proteína por 100 g). Si lo comiste preparado (frijoles de la olla, leche líquida…), busca el preparado.</div>` : '') +
     html`<div id="cantAvisos">${avisosHtml(NUT.revisarMacros(m, c.q, al.n))}</div>` +
     (c.dijo && c.q === c.dijo.q ? html`<div class="tip" style="margin:0 0 10px">Escribiste ${c.dijo.texto} = <b class="num">${NUT.r1(c.q)} ${al.u || 'g'}</b>. Si fue otra cantidad, cámbiala.</div>` : '') +
-    (c.sinPeso && c.q === 100 ? html`<div class="tip acc" style="margin:0 0 10px"><span>⚠️ Escribiste «${c.sinPeso}», pero este producto no dice cuánto pesa una pieza: aquí van <b>100 ${al.u || 'g'}</b>. Pon los gramos de la etiqueta (la porción entre las piezas que trae).</span></div>` : '') +
+    (c.sinPeso && c.q === 100 ? html`<div class="tip acc" style="margin:0 0 10px"><span>Escribiste «${c.sinPeso}», pero este producto no dice cuánto pesa una pieza: aquí van <b>100 ${al.u || 'g'}</b>. Pon los gramos de la etiqueta (la porción entre las piezas que trae).</span></div>` : '') +
     (al.por && al.por.length ? html`<div class="tchips">${al.por.concat(al.por.filter(p => p[0] === 'Todo el envase').map(p => ['La mitad del envase', NUT.r1(p[1] / 2)])).map(p => html`<button class="tch${c.q === p[1] ? ' on' : ''}" ${on('cantFija', p[1])}>${p[0]} · ${p[1]} ${al.u || 'g'}</button>`)}</div>` : '') +
     html`<div class="cantfila"><button class="mini" ${on('cantPaso', -1)} aria-label="Menos">−</button>` +
     html`<input class="cant num" inputmode="decimal" value="${c.q}" ${ev('change', 'cantEscrita', VALOR)} aria-label="Cantidad"><span class="u">${al.u || 'g'}</span>` +
@@ -163,7 +163,7 @@ function pintarCantidad() {
     html`<div class="rectot"><b class="num">${NUT.r1(m.p)} g</b> proteína<span>${fmtM(m, true)}</span></div>` +
     html`<div class="acts"><button class="btn" ${on('usarCantidad')}>${c.elegir ? 'Usar en la receta' : 'Agregar a ' + nombreDeComida(comidaActual()).toLowerCase()}</button></div>`;
 }
-const avisosHtml = av => av.length ? html`<div class="tip acc" style="margin:0 0 10px">⚠️ ${av.map((a, i) => html`${i ? html`<br>⚠️ ` : ''}${a}`)}</div>` : '';
+const avisosHtml = av => av.length ? html`<div class="tip acc" style="margin:0 0 10px">${av.map((a, i) => html`${i ? html`<br>` : ''}${a}`)}</div>` : '';
 function cerrarCantidad() { const b = CANT && CANT.bus; CANT = null; if (b) { BUS = b; pintarBuscador(); } else cerrarModal(); }
 function usarCantidad() {
   const c = CANT; CANT = null;

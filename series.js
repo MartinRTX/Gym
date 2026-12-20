@@ -39,7 +39,7 @@ async function pedirPlan() {
 }
 /* ----- Check-in: cómo vienes hoy (antes del plan del día) ----- */
 const READY = { sueno: ['Mal', 'Normal', 'Excelente'], energia: ['Baja', 'Media', 'A tope'], dolor: ['Adolorido', 'Normal', 'Fresco'] };
-const READY_TIT = { sueno: '😴 Sueño', energia: '⚡ Energía', dolor: '💪 Músculos' };
+const READY_TIT = { sueno: 'Sueño', energia: 'Energía', dolor: 'Músculos' };
 let READY_TMP = {};
 function readyHoy() { return LS.get('gym_ready_' + hoy(), null); }
 function pideReady() {
@@ -70,8 +70,8 @@ function tarjetaFoco() {
   if (!planAplica()) return '';
   if (pideReady()) return tarjetaReady();
   const p = planHoy();
-  if (p && p.foco) return html`<div class="foco${ANIM_PLAN ? ' entra' : ''}"><span class="i">✨</span><div><b>Lo importante hoy:</b> ${p.foco}</div></div>`;
-  if (PLAN_CARGANDO) return crudo(html`<div class="foco"><span class="i">✨</span><div style="flex:1"><div class="muted" style="font-size:13px">Tu coach está preparando el plan de hoy…</div>` +
+  if (p && p.foco) return html`<div class="foco${ANIM_PLAN ? ' entra' : ''}"><div><b>Lo importante hoy:</b> ${p.foco}</div></div>`;
+  if (PLAN_CARGANDO) return crudo(html`<div class="foco"><div style="flex:1"><div class="muted" style="font-size:13px">Tu coach está preparando el plan de hoy…</div>` +
     html`<div class="brillo linea-esq" style="width:90%"></div><div class="brillo linea-esq" style="width:60%"></div></div></div>`);
   return '';
 }
@@ -79,20 +79,20 @@ function tarjetaFoco() {
 /* ----- Menú ⋮ del ejercicio: lo secundario, fuera de la vista mientras entrenas ----- */
 function menuEjercicio(k) {
   const ex = exDe(k), st = state[k], base = baseVista(k), par = esPar(k) ? null : companero(k);
-  const item = (ico, txt, sub, accion) => html`<button ${accion}><span class="i">${ico}</span><span><b>${txt}</b>${sub ? html`<small>${sub}</small>` : ''}</span></button>`;
+  const item = (ico, txt, sub, accion) => html`<button ${accion}><span><b>${txt}</b>${sub ? html`<small>${sub}</small>` : ''}</span></button>`;
   let h = html`<div class="row between"><div class="t2">${ex.ejercicio}${esPar(k) ? ' · ' + PAR.nombre : ''}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div><div class="menu">`;
-  h += item('▶', 'Técnica y video', ex.tecnica ? 'Cómo se hace, punto por punto' : 'Agrega un video o GIF', on('verTecnica', k));
-  if (!st.sets.some(s => s.t === 'C') && calientaConSeries(ex)) h += item('🔥', 'Agregar calentamiento', 'Series ligeras antes del peso de trabajo', on('cerrarY', 'agregarCalentamiento', k));
-  h += fotoMaqDe(baseDe(k)) ? item('📷', 'Foto de tu máquina', 'Verla, cambiarla o quitarla', on('verFotoMaq', baseDe(k)))
-    : item('📷', 'Tómale foto a la máquina', 'Te aparece en el ejercicio para reconocerla en el gym', on('cerrarY', 'fotoParaEjercicio', baseDe(k)));
-  h += item('⚙️', ex.ajuste ? 'Editar ajuste de máquina' : 'Ajuste de máquina', ex.ajuste || 'Asiento, banco o agarre: te aparece siempre', on('cerrarY', 'editarAjuste', k));
-  h += item('⚖️', 'Paso del equipo: ' + pasoEj(ex, st) + ' ' + st.unit + (ex.pasoFijo ? '' : ' (supuesto)'), 'El cambio de peso más chico que permite; toca para cambiarlo', on('menuPaso', k));
-  h += item('📝', st.notas ? 'Editar nota de hoy' : 'Nota de hoy', st.notas || 'Solo de esta sesión: «hombro cargado», «dormí mal»', on('notaDeHoy', k));
+  h += item('', 'Técnica y video', ex.tecnica ? 'Cómo se hace, punto por punto' : 'Agrega un video o GIF', on('verTecnica', k));
+  if (!st.sets.some(s => s.t === 'C') && calientaConSeries(ex)) h += item('', 'Agregar calentamiento', 'Series ligeras antes del peso de trabajo', on('cerrarY', 'agregarCalentamiento', k));
+  h += fotoMaqDe(baseDe(k)) ? item('', 'Foto de tu máquina', 'Verla, cambiarla o quitarla', on('verFotoMaq', baseDe(k)))
+    : item('', 'Tómale foto a la máquina', 'Te aparece en el ejercicio para reconocerla en el gym', on('cerrarY', 'fotoParaEjercicio', baseDe(k)));
+  h += item('', ex.ajuste ? 'Editar ajuste de máquina' : 'Ajuste de máquina', ex.ajuste || 'Asiento, banco o agarre: te aparece siempre', on('cerrarY', 'editarAjuste', k));
+  h += item('', 'Paso del equipo: ' + pasoEj(ex, st) + ' ' + st.unit + (ex.pasoFijo ? '' : ' (supuesto)'), 'El cambio de peso más chico que permite; toca para cambiarlo', on('menuPaso', k));
+  h += item('', st.notas ? 'Editar nota de hoy' : 'Nota de hoy', st.notas || 'Solo de esta sesión: «hombro cargado», «dormí mal»', on('notaDeHoy', k));
   if (!esPar(k)) h += par ? item('⇆', 'Quitar superserie', 'Con ' + exDe(par).ejercicio, on('cerrarY', 'quitarSuper'))
                           : item('⇆', 'Alternar con otro', 'Una serie de cada uno (superserie) y descansas al final del par', on('elegirSuper', k));
   h += item('⇄', 'Cambiar ejercicio', (variantesDe(base).length ? 'Otro equipo, ' : '') + 'máquina ocupada o molestia' + (parOn() ? ' (para los dos o solo uno)' : ''), on('elegirCambio', base));
-  if (originalDe(base)) h += item('↩', 'Volver a ' + exDe(originalDe(base)).ejercicio.split(' (')[0], 'Solo hoy lo cambiaste por este', on('volverOriginal', base));
-  if (parejaDisponible()) { const a = asignadoDe(base); h += item('👥', 'Quién lo hace: ' + (a ? 'solo ' + a : 'los dos'), 'En pareja, al otro se le marca «no lo hace hoy» de entrada', on('menuAsignado', base)); }
+  if (originalDe(base)) h += item('', 'Volver a ' + exDe(originalDe(base)).ejercicio.split(' (')[0], 'Solo hoy lo cambiaste por este', on('volverOriginal', base));
+  if (parejaDisponible()) { const a = asignadoDe(base); h += item('', 'Quién lo hace: ' + (a ? 'solo ' + a : 'los dos'), 'En pareja, al otro se le marca «no lo hace hoy» de entrada', on('menuAsignado', base)); }
   if (ex.propio && !st.sets.some(s => s.ok)) h += item('✕', 'Quitar de mis ejercicios', 'Lo agregaste tú. Lo que ya hiciste con él se queda guardado', on('quitarPropio', k));
   if (esExtra(baseDe(k)) && !state[baseDe(k)].sets.some(s => s.ok)) h += item('✕', 'Quitar de hoy', 'Lo añadiste desde el mapa de músculos', on('quitarDeHoy', baseDe(k)));
   $('sheet').innerHTML = h + '</div>';
@@ -158,7 +158,7 @@ function cuerpoEjercicio(ex, st) {
   const fotoH = foto ? html`<img class="exfoto${facil ? ' grande' : ''}" src="${foto}" alt="Tu máquina" ${on('verFotoMaq', baseDe(ex.name))}>` : '';
   const animH = placaAnimacion(ex, st, facil);
   let h = fotoH || animH ? html`<div class="exvis${fotoH && animH ? ' dos' : ''}">${fotoH}${animH}</div>` : '';
-  if (!foto && facil) h += html`<button class="exfoto-vacia" ${on('fotoParaEjercicio', baseDe(ex.name))}>📷 Tómale foto a tu máquina<small>Para reconocerla la próxima vez</small></button>`;
+  if (!foto && facil) h += html`<button class="exfoto-vacia" ${on('fotoParaEjercicio', baseDe(ex.name))}>Tómale foto a tu máquina<small>Para reconocerla la próxima vez</small></button>`;
   h += html`<div class="row between" style="margin-bottom:10px"><div class="muted">${ex.min}–${ex.max} reps · ${ex.howTo}${
     vars.length ? html` <button class="equipo" ${on('elegirCambio', ex.name)}>${ex.modalidad || 'Equipo'} ⇄</button>` : ''}</div>` +
     html`<div class="unit" role="group" aria-label="Unidad de peso de toda la app">${['kg', 'lb'].map(u => html`<button class="${st.unit === u ? 'on' : ''}" aria-pressed="${st.unit === u ? 'true' : 'false'}" ${on('setUnit', ex.name, String(u))}>${u}</button>`)}</div></div>`;
@@ -178,7 +178,7 @@ function cuerpoEjercicio(ex, st) {
   else h += html`<div class="tip">${ex.hint}</div>`;
   if (st.editAjuste) h += html`<div class="ajuste-ed"><input id="aj-${ex.name}" maxlength="120" placeholder="Ej. banco a 30°, asiento en 4, agarre neutro" value="${BORR['aj-' + ex.name] !== undefined ? BORR['aj-' + ex.name] : (ex.ajuste || '')}" ${ev('input', 'borrador', 'aj-' + ex.name, VALOR)}>` +
     html`<button class="btn sm" ${on('guardarAjuste', ex.name)}>Guardar</button></div>`;
-  else if (ex.ajuste) h += html`<button class="nota" ${on('editarAjuste', ex.name)}>⚙️ ${ex.ajuste}<span class="ed">Editar</span></button>`;
+  else if (ex.ajuste) h += html`<button class="nota" ${on('editarAjuste', ex.name)}>${ex.ajuste}<span class="ed">Editar</span></button>`;
   if (ex.notaUlt) h += html`<div class="muted" style="margin:-4px 2px 10px;font-size:13px">La última vez anotaste: «${ex.notaUlt}»</div>`;
   h += facil ? html`<div class="sets-h"><span>#</span><span>Antes</span><span>Peso</span><span>Veces</span><span></span></div>`
     : html`<div class="sets-h"><span>#</span><span>Anterior</span><span>${st.unit}</span><span>Reps</span><span></span></div>`;
@@ -208,7 +208,7 @@ function cuerpoEjercicio(ex, st) {
   // Lo secundario (calentamiento, ajuste, superserie, nota) vive en el menú ⋮; aquí solo se muestra si ya existe
   const par = esPar(ex.name) ? null : companero(ex.name);
   if (par) h += html`<div class="muted" style="font-size:13px;margin-top:8px">${crudo(ICO.swap)} Alternado con <b>${exDe(par).ejercicio}</b></div>`;
-  if (st.notas) h += html`<button class="nota" style="margin-top:8px" ${on('notaDeHoy', ex.name)}>📝 ${st.notas}<span class="ed">Editar</span></button>`;
+  if (st.notas) h += html`<button class="nota" style="margin-top:8px" ${on('notaDeHoy', ex.name)}>${st.notas}<span class="ed">Editar</span></button>`;
 
   const hechas = st.sets.filter(s => s.ok).length;
   h += html`<div class="acts"><button class="btn" ${on('guardar', ex.name)}>${
@@ -235,14 +235,14 @@ function cambioDiscos(ex, de, a, unit) {
     [quitar.length ? 'quita ' + fmt(quitar) : '', poner.length ? 'pon ' + fmt(poner) : ''].filter(Boolean).join(' y ') : '');
 }
 function tipIA(n, st) {
-  if (st.ia && st.ia.pideRir) return html`<div class="ia pide${ANIM_IA === n ? ' entra' : ''}"><span>👆 Toca cómo terminó y te digo peso y reps de la siguiente</span></div>`;
+  if (st.ia && st.ia.pideRir) return html`<div class="ia pide${ANIM_IA === n ? ' entra' : ''}"><span>Toca cómo terminó y te digo peso y reps de la siguiente</span></div>`;
   if (!st.ia || !st.ia.mensaje) return '';
   const p = st.ia.motor ? st.ia.motor.paso : null;
   const sAct = st.sets[st.ia.i], disc = sAct ? cambioDiscos(exDe(n), sAct.w, st.ia.peso, st.unit) : '';
-  return crudo(html`<div class="ia${ANIM_IA === n ? ' entra' : ''}"><span>${st.ia.fuente === 'ia' ? '✨ ' : '💡 '}${st.ia.mensaje}${
+  return crudo(html`<div class="ia${ANIM_IA === n ? ' entra' : ''}"><span>${st.ia.fuente === 'ia' ? '' : ''}${st.ia.mensaje}${
     st.ia.afinando ? html` <i class="muted" style="font-size:12px">· tu coach lo revisa…</i>` : ''}</span>` +
     html`${st.ia.usar ? html`<button class="btn sm" ${on('usarIA', String(n))}>Usar</button>` : ''}</div>` +
-    html`${disc ? html`<div class="discos">🏋️ ${disc}</div>` : ''}` +
+    html`${disc ? html`<div class="discos">${disc}</div>` : ''}` +
     html`${st.ia.pasoDudoso && p ? html`<div class="pasoq"><span>¿De cuánto en cuánto sube este equipo? (${st.unit})</span><div>${
       (st.unit === 'kg' ? [1.25, 2.5, 5, 10] : [2.5, 5, 10, 15]).map(v => html`<button class="${v === p ? 'on' : ''}" ${on('fijarPaso', String(n), v)}>${v}</button>`)}</div></div>` : ''}`);
 }
@@ -522,9 +522,9 @@ function elegirVariante(de, a) {
   if (parOn()) { CAMBIO = { de: de, quien: CAMBIO.quien }; return usarCambio(a); }   // en pareja: el cambio de siempre (los dos, solo yo o solo él)
   $('sheet').innerHTML = html`<div class="t2">${v.ejercicio}</div><div class="muted" style="margin:4px 0 12px">En lugar de ${ex.ejercicio}` +
     html`. ${MOTOR.comoAnotar(v).texto}.</div><div class="menu">` +
-    html`<button ${on('usarVariante', de, a, false)}><span class="i">📅</span><span><b>${FECHA ? 'Usarlo ese día' : 'Solo hoy'}</b><small>${
+    html`<button ${on('usarVariante', de, a, false)}><span><b>${FECHA ? 'Usarlo ese día' : 'Solo hoy'}</b><small>${
       FECHA ? 'Sin cambiar tu rutina' : 'Mañana vuelve ' + ex.ejercicio.split(' (')[0]}</small></span></button>` +
-    (enRutina ? html`<button ${on('usarVariante', de, a, true)}><span class="i">📌</span><span><b>Siempre en mi rutina</b><small>Queda en tu bloque ${ex.bloque}${enLocal() ? '' : ' (también en tu hoja)'}</small></span></button>` : '') +
+    (enRutina ? html`<button ${on('usarVariante', de, a, true)}><span><b>Siempre en mi rutina</b><small>Queda en tu bloque ${ex.bloque}${enLocal() ? '' : ' (también en tu hoja)'}</small></span></button>` : '') +
     html`</div><div class="acts"><button class="btn ghost" ${on('elegirCambio', de)}>Atrás</button></div>`;
   abrirModal();
 }

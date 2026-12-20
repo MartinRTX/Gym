@@ -109,7 +109,7 @@ function abrirAjustes() {
       NATIVO && garminListo() ? ajTog('avisoSemReloj', true, 'Tu semana del reloj, domingo 7 pm', '') : ''
     ]) +
     ajGrupo('Inteligencia artificial', [
-      enLocal() ? ajIr('Conexión', 'Para reconocer máquinas por foto', claveIA() ? 'Conectada' : 'Conectar', on('abrirIA')) : '',
+      enLocal() ? ajIr('Conexión', 'Gemini o Claude, con tu clave', claveIA() ? PROVEEDORES_IA[provIA()].nombre : 'Conectar', on('abrirIA', false)) : '',
       ajTog('iaPlan', true, 'Foco del día', 'Una idea para la sesión según cómo vienes'),
       ajTog('iaSerie', false, 'La IA revisa cada serie', 'Apagado, decide el motor al instante'),
       mem ? ajIr('Lo que aprendió de ti', '', plural(mem, 'cosa', 'cosas'), on('abrirMemoria')) : ajInfo('Lo que aprendió de ti', 'Nada todavía')

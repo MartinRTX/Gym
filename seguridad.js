@@ -13,7 +13,7 @@
     "img-src 'self' data: blob: https:",                        // tus fotos, miniaturas de YouTube y GIF de técnica
     "media-src 'self' blob: https:",
     "font-src 'self'",
-    "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://world.openfoodfacts.org https://api.open-meteo.com https://generativelanguage.googleapis.com",
+    "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://world.openfoodfacts.org https://api.open-meteo.com https://generativelanguage.googleapis.com https://api.anthropic.com",
     "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
     "worker-src 'self'",
     "manifest-src 'self'",

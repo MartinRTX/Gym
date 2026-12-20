@@ -115,13 +115,13 @@ async function leerCapturas(files) {
   TROTE.leyendo = false; pintarEntrenar();
 }
 function tarjetaLectura() {
-  if (TROTE.leyendo) return html`<div class="foco"><span class="i">✨</span><div style="flex:1"><div class="muted" style="font-size:13px">Leyendo tu captura…</div><div class="brillo linea-esq" style="width:85%"></div><div class="brillo linea-esq" style="width:55%"></div></div></div>`;
+  if (TROTE.leyendo) return html`<div class="foco"><div style="flex:1"><div class="muted" style="font-size:13px">Leyendo tu captura…</div><div class="brillo linea-esq" style="width:85%"></div><div class="brillo linea-esq" style="width:55%"></div></div></div>`;
   const r = TROTE.ia;
   if (!r) return '';
   const z = r.zonas || {}, zs = ['z1', 'z2', 'z3', 'z4', 'z5'].map(k => Number(z[k]) || 0), zt = zs.reduce((a, b) => a + b, 0);
   const datos = [[r.km, 'km'], [r.min ? mmss(r.min * 60) : null, 'tiempo'], [r.fc, 'ppm prom.'], [r.cad, 'cadencia'], [r.desnivel !== null && r.desnivel !== undefined ? r.desnivel + ' m' : null, 'desnivel'], [r.temp !== null && r.temp !== undefined ? r.temp + ' °C' : null, 'clima']]
     .filter(x => x[0] !== null && x[0] !== undefined);
-  return crudo(html`<div class="foco entra" style="display:block"><b>✨ Leído de tu captura</b>` +
+  return crudo(html`<div class="foco entra" style="display:block"><b>Leído de tu captura</b>` +
     html`<div class="datos">${datos.map(x => html`<div><b class="num">${String(x[0])}</b><span>${x[1]}</span></div>`)}</div>` +
     (zt ? html`<div class="muted" style="font-size:12px">Tiempo por zona (Z1 → Z5)</div><div class="zonas">${zs.map(v => html`<div style="width:${v / zt * 100}%"></div>`)}</div>` : '') +
     (r.vueltas && r.vueltas.length ? html`<div class="muted" style="font-size:12.5px;margin-top:6px">Vueltas: ${r.vueltas.map(v => v.ritmo).join(' → ')}/km</div>` : '') +
@@ -134,10 +134,10 @@ function carreraTerminada() { const c = DATA.carrera; return !!(c && c.fecha && 
 const nombreCarrera = c => c.nombre || c.km + 'K';
 function tarjetaPostCarrera() {
   if (!carreraTerminada()) return '';
-  return crudo(html`<div class="card postcarrera"><div class="t1">🏅 Ya pasó tu ${nombreCarrera(DATA.carrera)} del ${diaCorto(DATA.carrera.fecha)}. ¿Qué sigue?</div>` +
+  return crudo(html`<div class="card postcarrera"><div class="t1">Ya pasó tu ${nombreCarrera(DATA.carrera)} del ${diaCorto(DATA.carrera.fecha)}. ¿Qué sigue?</div>` +
     html`<div class="muted" style="margin:4px 0 12px">El plan de carrera terminó. Elige tu siguiente objetivo:</div>` +
-    html`<button class="btn block" ${on('elegirMantenimiento')}>💪 Músculo + trote de mantenimiento</button>` +
-    html`<button class="btn ghost block" style="margin-top:8px" ${on('otraCarrera')}>🏃 Otra carrera</button>` +
+    html`<button class="btn block" ${on('elegirMantenimiento')}>Músculo + trote de mantenimiento</button>` +
+    html`<button class="btn ghost block" style="margin-top:8px" ${on('otraCarrera')}>Otra carrera</button>` +
     html`<div class="muted" style="font-size:12.5px;margin-top:10px">Mantenimiento: 2 trotes fáciles de 25–30 min por semana para no perder la condición, y la prioridad pasa al gym.</div></div>`);
 }
 function elegirMantenimiento() {
@@ -183,7 +183,7 @@ function tarjetaUltimaReloj() {
     GARMIN_CARGANDO ? 'Revisando tu reloj…' : 'Aún no hay carreras en los últimos 60 días. Sal a correr con tu Garmin y aparece aquí.'}</div></div>`;
   const t = { km: a.km, min: a.min, fc: a.fc, tipo: '' }, i = intensidad(t), ya = troteIgual(a.f, a.km);
   const dato = (v, l) => html`<div><b class="num">${v}</b><span>${l}</span></div>`;
-  return crudo(html`<div class="card ultreloj"><div class="row between"><div class="t1">⌚ ${difDias(a.f, hoy()) === 0 ? 'Hoy' : difDias(a.f, hoy()) === 1 ? 'Ayer' : diaCorto(a.f)} · ${a.nom || 'Carrera'}</div>` +
+  return crudo(html`<div class="card ultreloj"><div class="row between"><div class="t1">${difDias(a.f, hoy()) === 0 ? 'Hoy' : difDias(a.f, hoy()) === 1 ? 'Ayer' : diaCorto(a.f)} · ${a.nom || 'Carrera'}</div>` +
     (i ? html`<span class="pill ${i === 'facil' ? 'ok' : 'acc'}">${i === 'facil' ? 'Fácil' : 'Intenso'}</span>` : '') + '</div>' +
     html`<div class="datos4">${dato(a.km, 'km')}${dato(mmss(a.min * 60), 'tiempo')}${dato(a.ritmo || mmss(a.min * 60 / a.km), 'min/km')}${dato(a.fc ? Math.round(a.fc) : '—', 'ppm prom.')}</div>` +
     html`<div class="muted" style="font-size:12.5px">${[a.fcm ? 'FC máx ' + Math.round(a.fcm) : '', a.aer ? 'efecto aeróbico ' + a.aer.toFixed(1) : '', a.carga ? 'carga ' + Math.round(a.carga) : '', a.kcal ? Math.round(a.kcal) + ' kcal' : ''].filter(Boolean).join(' · ')}` +
@@ -216,21 +216,21 @@ function vistaTrote() {
   }
   const ritmo = TROTE.km && TROTE.min ? mmss(TROTE.min * 60 / TROTE.km) + ' min/km' : '—';
   const hid = LS.get('gym_hidrata_' + hoy(), null);
-  if (hid && !FECHA) h += html`<div class="tip" style="margin:0 0 12px">💧 ${hid}</div>`;
+  if (hid && !FECHA) h += html`<div class="tip" style="margin:0 0 12px">${hid}</div>`;
   // Un dato del registro (km, minutos, pulso): el botón abre el teclado; vacío enseña la unidad en gris
   const dato = (campo, nombre, vacio, valor) => html`<div style="flex:1"><div class="muted">${nombre}</div><button class="val num${TROTE[campo] === '' ? ' vacio' : ''}" style="margin-top:4px" ${on('tecladoTrote', campo)}>${TROTE[campo] === '' ? vacio : valor}</button></div>`;
   const plegado = garminListo() && !FECHA;
   if (plegado) h += html`<details class="sec mano"${PLEG.troteMano || TROTE.km !== '' || TROTE.leyendo || TROTE.ia ? ' open' : ''} ${ev('toggle', 'plegar', 'troteMano', ABIERTO)}>` +
     html`<summary>Anotar un trote a mano</summary>`;
   h += html`<div class="card trote"><div class="row between" style="margin-bottom:12px"><div class="cap-t">Registrar trote${FECHA ? ' · ' + diaCorto(FECHA) : ''}</div>${
-    DATA.ia ? html`<span class="sincro">⚡ Sync auto</span>` : ''}</div>${
+    DATA.ia ? html`<span class="sincro">Sync auto</span>` : ''}</div>${
     DATA.ia ? html`<button class="cap" ${on('elegirCapturas')}${TROTE.leyendo ? ' disabled' : ''}>${crudo(ICO_CAM)} Leer captura del reloj</button>` : ''}${tarjetaLectura()}` +
     html`<div class="row datos3" style="gap:10px">${dato('km', 'Kilómetros', 'km', TROTE.km)}${dato('min', 'Minutos', 'min', Number(TROTE.min) % 1 ? mmss(TROTE.min * 60) : TROTE.min)}${dato('fc', 'FC prom.', 'ppm', TROTE.fc)}</div>` +
     html`<div class="muted" style="margin:10px 0 4px">Ritmo: <b class="num" style="color:var(--text)">${ritmo}</b>${
       TROTE.fc !== '' ? html` · ${Number(TROTE.fc) <= FC_FACIL ? html`<b style="color:var(--ok)">zona fácil</b>` : html`<b style="color:var(--acc)">intenso</b>`}` : ''}</div>` +
     html`<div class="pills">${TIPOS_TROTE.map(t => html`<button class="${TROTE.tipo === t ? 'on' : ''}" ${on('troteTipo', t)}>${t}</button>`)}</div>` +
     ((TROTE.tipo === 'Larga' || TROTE.tipo === 'Calidad') && proximoGrupo() === 'Legs' && !FECHA
-      ? html`<div class="tip acc" style="margin:4px 0 8px">⚠️ Tu siguiente día de gym es Legs. Si es mañana, hoy mejor una salida fácil: la larga o la de calidad te dejan las piernas cansadas para Legs.</div>` : '') +
+      ? html`<div class="tip acc" style="margin:4px 0 8px">Tu siguiente día de gym es Legs. Si es mañana, hoy mejor una salida fácil: la larga o la de calidad te dejan las piernas cansadas para Legs.</div>` : '') +
     html`<input class="buscar" id="troteNotas" placeholder="Notas (opcional)" style="margin:4px 0 10px" value="${BORR.troteNotas || ''}" ${ev('input', 'borrador', 'troteNotas', VALOR)}>` +
     html`<button class="btn block" ${on('guardarTrote')}>Guardar trote</button></div>`;
   if (plegado) h += html`<div class="muted" style="font-size:12.5px;margin:-4px 4px 12px">Solo si corriste sin el reloj: lo del reloj llega solo.</div></details>`;
@@ -249,7 +249,7 @@ function vistaTrote() {
     const int = intensidad(t) === 'intenso';
     return html`<div class="rec"><div class="medal ${int ? 'int' : 'fac'}">${crudo(ICO.pausa)}</div><div style="flex:1"><div class="t1 num" style="font-size:15px">${t.km} km${
       t.min ? html` · ${mmss(t.min * 60)} · <span class="${int ? 'rojo' : 'cian'}">${mmss(t.min * 60 / t.km)}/km</span>` : ''}</div><div class="muted">${t.d}${t.tipo ? ' · ' + t.tipo : ''}${
-      t.fc ? ' · ' + t.fc + ' ppm' + (intensidad(t) === 'facil' ? ' (fácil)' : ' (intenso)') : ''}${t.reloj ? ' · ⌚ reloj' : ''}${t.pend ? ' · sin subir' : ''}</div></div>${
+      t.fc ? ' · ' + t.fc + ' ppm' + (intensidad(t) === 'facil' ? ' (fácil)' : ' (intenso)') : ''}${t.reloj ? ' · reloj' : ''}${t.pend ? ' · sin subir' : ''}</div></div>${
       t.uid ? html`<button class="btn ghost sm" ${on('borrarTrote', t.uid)}>Borrar</button>` : ''}</div>`;
   })}</div>`;
   return h;
@@ -274,7 +274,7 @@ function guardarTrote() {
   TROTE = { km: '', min: '', fc: '', cad: '', tipo: null, ia: null, leyendo: false }; delete BORR.troteNotas;
   hap('ok'); toast('Trote guardado ✓'); pintarEntrenar();
   // Consejo de hidratación con el clima real del momento (solo para salidas de hoy)
-  if (!FECHA) climaHermosillo().then(c => { const m = consejoHidratacion(t, c); LS.set('gym_hidrata_' + hoy(), m); toast('💧 ' + m.slice(0, 110) + '…'); if (TAB === 'Entrenar' && GRUPO === 'Trote') pintarEntrenar(); });
+  if (!FECHA) climaHermosillo().then(c => { const m = consejoHidratacion(t, c); LS.set('gym_hidrata_' + hoy(), m); toast('' + m.slice(0, 110) + '…'); if (TAB === 'Entrenar' && GRUPO === 'Trote') pintarEntrenar(); });
 }
 function borrarTrote(id) {
   const q = cola(), pend = q.find(op => op.action === 'saveTrote' && op.args[0].uid === id);

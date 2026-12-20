@@ -29,10 +29,10 @@ const IMAGEN = path.join(__dirname, '..', '..', 'icon-512.png');
   await p.goto(BASE); await p.waitForTimeout(1500);
   try {
     await p.evaluate(() => verTab('Comida')); await p.waitForTimeout(200);
-    // 1. El dato que das manda (🔒) y lo imposible sale marcado
+    // 1. El dato que das manda («fijo») y lo imposible sale marcado
     await p.fill('#iaComida', 'lata de atún Mazatún con 12 g de proteína y pan con mantequilla'); await p.click('text=Calcular'); await p.waitForTimeout(600);
     const card = await p.locator('.iacard').innerText();
-    ok('El dato tuyo se marca 🔒 y se ven carbos, grasa y kcal de cada cosa', /Atún Mazatún 🔒/.test(card) && /C 2 · G 3 · 83 kcal/.test(card), card.slice(0, 200));
+    ok('El dato tuyo se marca «fijo» y se ven carbos, grasa y kcal de cada cosa', /Atún Mazatún · fijo/.test(card) && /C 2 · G 3 · 83 kcal/.test(card), card.slice(0, 200));
     ok('Mantequilla con 20 g de proteína en 10 g: sale el aviso', /pesan más que la comida/.test(card));
     // 2. Corregirla a mano: proteína 0 → las kcal se recalculan y el aviso se va
     await p.locator('.iacard .iitem .nm', { hasText: 'Mantequilla' }).click(); await p.waitForTimeout(200);

@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..'), soloCopia = process.argv[2], www = soloCopia ? path.resolve(soloCopia) : path.join(__dirname, 'www');
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
-const lista = fs.readdirSync(RAIZ).filter(f => /\.(html|css|js|png|webmanifest)$/.test(f)).concat(['fonts', 'datos']);
+const lista = fs.readdirSync(RAIZ).filter(f => /\.(html|css|js|png|webmanifest)$/.test(f)).concat(['fonts', 'datos', 'vendor']);
 lista.forEach(f => fs.cpSync(path.join(RAIZ, f), path.join(www, f), { recursive: true }));
 // Todo lo que la app guarda para funcionar sin señal tiene que estar
 const pide = [...fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8').matchAll(/'\.\/([^']+)'/g)].map(m => m[1]), faltan = pide.filter(f => !fs.existsSync(path.join(www, f)));

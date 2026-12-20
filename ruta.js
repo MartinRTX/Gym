@@ -80,14 +80,14 @@ function tarjetaRuta() {
   if (acep) {
     const hechos = acep.filter(x => cardDone(x.name) || (state[x.name] && state[x.name].done)).length;
     if (hechos < acep.length) return '';
-    return html`<div class="ruta corta"><span class="i">🧭</span><div style="flex:1"><b>Ruta de hoy: ${hechos} de ${acep.length}</b>${
+    return html`<div class="ruta corta"><div style="flex:1"><b>Ruta de hoy: ${hechos} de ${acep.length}</b>${
       hechos === acep.length ? ' · ✓ cerraste lo que faltaba' : ''}</div><button class="link" ${on('quitarRuta')}>Quitar</button></div>`;
   }
   if (LS.get(k + '_no', false)) return '';
   const r = RUTA_TMP = calcularRuta(GRUPO);
   if (!r.total) return html`<div class="ruta corta"><span class="i">✓</span><div style="flex:1">${GRUPO} de la semana ya está en meta: si entrenas, no pases de 3 series por ejercicio.</div></div>`;
   if (!r.items.length) return '';
-  return crudo(html`<div class="card ruta${ANIM_PLAN ? ' entra' : ''}"><div class="row between"><div class="t1">🧭 Ruta de hoy</div><button class="link" ${on('ocultarRuta', k)}>Ocultar</button></div>` +
+  return crudo(html`<div class="card ruta${ANIM_PLAN ? ' entra' : ''}"><div class="row between"><div class="t1">Ruta de hoy</div><button class="link" ${on('ocultarRuta', k)}>Ocultar</button></div>` +
     html`<div class="msg">${textoRuta(r)}</div><ol>${r.items.map((x, i) => {
       const e = exDe(x.name), w = (e.zonas.find(y => y.z === x.zona) || { w: 1 }).w, t = metaZona(x.zona);
       return crudo(html`<li><button ${on('irAEjercicio', x.name)}><span class="n num">${i + 1}</span><span style="flex:1;min-width:0"><b>${e.ejercicio}</b><small>` +
@@ -142,7 +142,7 @@ function tarjetaDescarga() {
   if (DATA.descargaCarrera || LS.get('gym_descarga_no_' + lunesDe(hoy()), false)) return '';
   const bajan = fuerzaBajando();
   if (bajan.length < 2 || !recuperacionBaja()) return '';
-  return crudo(html`<div class="card descarga"><div class="t1">📉 Te propongo adelantar la descarga</div><div class="muted" style="margin:4px 0 10px">` +
+  return crudo(html`<div class="card descarga"><div class="t1">Te propongo adelantar la descarga</div><div class="muted" style="margin:4px 0 10px">` +
     html`${bajan.slice(0, 3).join(', ')}${bajan.length > 3 ? ' y ' + (bajan.length - 3) + ' más' : ''} bajaron 2 sesiones seguidas y vienes con poco sueño o energía. ` +
     html`Esta semana: mitad de series y ~10 % menos carga que la vez pasada, sin llegar al fallo. La fuerza suele volver más alta la siguiente.</div>` +
     html`<div class="acts"><button class="btn ghost" ${on('noDescarga')}>Ahora no</button>` +
@@ -228,7 +228,7 @@ function tarjetaMusculos(ms) {
     focoMus() !== 'balanceado' ? ' (objetivo: ' + FOCOS[focoMus()][0] + ')' : ''}. Toca una zona y te digo qué hacer.</div>` +
     html`<div class="cuerpo">${svgCuerpo(z, false)}${svgCuerpo(z, true)}</div>` +
     html`<div class="leyenda">${['Falta', 'Poco', 'En meta', 'Arriba del tope'].map((t, i) => html`<span><i style="background:${col[i]}${i === 0 ? ';opacity:.4' : ''}"></i>${t}</span>`)}</div>`;
-  if (((DATA.resumen || {}).zonasDias || []).length) h += html`<div class="semana"><span class="dia" id="semDia"></span><button class="btn ghost sm" id="semBtn" ${on('verSemana')}>▶ Tu semana</button></div>`;
+  if (((DATA.resumen || {}).zonasDias || []).length) h += html`<div class="semana"><span class="dia" id="semDia"></span><button class="btn ghost sm" id="semBtn" ${on('verSemana')}>Tu semana</button></div>`;
   const atr = zonasAtrasadas(3);
   if (atr.length && !MUS_SEL) h += html`<div class="falta"><span class="muted">Lo que más te falta:</span> ${atr.map((x, i) => html`${i ? ' · ' : ''}<button class="link" ${on('verMusculo', x.m)}>` +
     html`${x.m} ${fmtSer(x.v)}/${x.meta}</button>`).map(crudo)}</div>`;
@@ -260,7 +260,7 @@ function relojEnMusculos() {
   const a = fuerzaReloj(hoy(), fuerzaApp(hoy()));
   if (!a) return '';
   const d = [a.min ? Math.round(a.min) + ' min' : '', a.fc ? 'FC ' + Math.round(a.fc) + (a.fcm ? '/' + Math.round(a.fcm) : '') : '', a.kcal ? Math.round(a.kcal) + ' kcal' : '', a.carga ? 'carga ' + Math.round(a.carga) : ''].filter(Boolean);
-  return html`<button class="reloj-mus" ${on('verTab', 'Reloj')}><span>⌚</span><span><b>Tu reloj midió esta sesión</b><br>${d.join(' · ')}</span></button>`;
+  return html`<button class="reloj-mus" ${on('verTab', 'Reloj')}><span><b>Tu reloj midió esta sesión</b><br>${d.join(' · ')}</span></button>`;
 }
 function pintarMusculos() {
   const g = GRUPO && GRUPO !== 'Trote' ? GRUPO : DATA.sugGrupo;

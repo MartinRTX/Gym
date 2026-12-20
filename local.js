@@ -37,6 +37,7 @@ const ACCION_LOCAL = {
 async function apiLocal(accion, args) {
   if (accion === 'data') return datosLocales();
   if (accion === 'nuevoEjercicio') return nuevoLocal(args[0]);
+  if (accionIA(accion)) return iaLocal(accion, args);   // la IA con tu clave (ia.js)
   if (accion !== 'batch') return [];
   const b = leerLocal();
   args[0].forEach(op => { if (ACCION_LOCAL[op.action]) ACCION_LOCAL[op.action].apply(null, [b].concat(op.args)); });
@@ -149,10 +150,10 @@ function datosLocales() {
   });
   const ayer = sumarDias(h, -1), prot7 = Object.keys(b.prot).filter(k => k < h && difDias(k, h) <= 7).map(k => b.prot[k].g).filter(Boolean), trotes = trotesLocales(b, lunes), finMes = sumarDias(b.inicio || h, 27);
   return {
-    local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.2', ia: false,
+    local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.2', ia: !!claveIA(),
     planHoy: { nombre: laDeHoy.nombre, ej: laDeHoy.ej, hoy: !!toca, dia: sigue.dia }, pasadas: pasadas, perfilPlan: p, cambios: b.cambios,
     chips: grupos, grupos: grupos, sugGrupo: sug, ultimoGrupo: ultG ? grupoDe(ultG) : '', ultimoGrupoFecha: ultG ? ultG.day : '', bloquePara: grupos.reduce((a, g) => { a[g] = 'A'; return a; }, {}),
-    exercises: lista, metaDias: metaD, dias: b.cfg.dias || p.dias, descargaCarrera: false, carrera: b.cfg.carrera || null, plan: null, logros: null, fotos: null, pareja: [], memoria: [],
+    exercises: lista, metaDias: metaD, dias: b.cfg.dias || p.dias, descargaCarrera: false, carrera: b.cfg.carrera || null, plan: null, logros: null, fotos: null, pareja: [], memoria: memoriaIA(),
     mes: b.inicio && h <= finMes ? { van: diasGym.filter(k => k >= b.inicio).length, meta: m.mes.meta, fin: finMes } : null,
     pesoHoy: dato(b.pesos, h), ultimoPeso: ultimoPesoLocal(b), promedio7: prom7, n7: entre(7, 0).length,
     protHoy: b.prot[h] || { g: 0, detalle: '' }, protAyer: b.prot[ayer] ? Object.assign({ k: ayer }, b.prot[ayer]) : null, metaProteina: b.cfg.metaProteina || m.p, foco: b.cfg.foco || 'balanceado',

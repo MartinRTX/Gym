@@ -85,7 +85,7 @@ function cerrarModal() { $('modal').classList.remove('show'); document.documentE
 
 /* ----- Tour de la primera vez: 4 burbujas sobre la pantalla real (se vuelve a ver en Ajustes) ----- */
 const TOUR = [
-  { el: () => document.querySelector('#vEntrenar .hoytoca li, #vEntrenar .mosaicos button'), t: 'Primero, pésate 🌅', d: 'En ayunas, después del baño. Toca aquí: ya te pongo tu último peso y solo le subes o bajas.' },
+  { el: () => document.querySelector('#vEntrenar .hoytoca li, #vEntrenar .mosaicos button'), t: 'Primero, pésate', d: 'En ayunas, después del baño. Toca aquí: ya te pongo tu último peso y solo le subes o bajas.' },
   { el: () => document.querySelector('#vEntrenar .chips'), t: 'Elige qué entrenas', d: 'Cada botón es un día: pecho y hombro, espalda y bíceps, pierna… El del puntito es el que te toca hoy.' },
   { el: () => document.querySelector('#vEntrenar .ex .ex-head'), t: 'Anota cada serie', d: 'Toca un ejercicio: escribe el peso y cuántas veces lo hiciste, y toca ✓ al terminar cada serie. Al final, «Guardar ejercicio».' },
   { el: () => $('nComida'), t: 'Anota lo que comes', d: 'Escribe o dicta lo que comiste y la IA calcula la proteína. Lo de siempre lo agregas con un toque.' }
@@ -186,13 +186,13 @@ async function compartirSesion() {
   let y = 590;
   c.fillStyle = '#fff'; c.font = F(700, 40);
   r.s.log.slice(0, 6).forEach(l => {
-    c.fillText((l.prs && l.prs.length ? '🏆 ' : '• ') + l.ej, 80, y);
+    c.fillText((l.prs && l.prs.length ? 'PR · ' : '• ') + l.ej, 80, y);
     c.fillStyle = 'rgba(255,255,255,.7)'; c.font = F(500, 34); c.fillText(resumenSets(l.sets) + unidadSets(l), 80, y + 46);
     c.fillStyle = '#fff'; c.font = F(700, 40); y += 112;
   });
   if (r.s.log.length > 6) { c.font = F(500, 34); c.fillText('+' + (r.s.log.length - 6) + ' más', 80, y); }
   c.fillStyle = '#FF7F6E'; c.font = F(800, 44);
-  const racha = DATA.resumen && DATA.resumen.racha ? '🔥 ' + DATA.resumen.racha + ' semana' + (DATA.resumen.racha === 1 ? '' : 's') + ' de racha' : '';
+  const racha = DATA.resumen && DATA.resumen.racha ? '' + DATA.resumen.racha + ' semana' + (DATA.resumen.racha === 1 ? '' : 's') + ' de racha' : '';
   c.fillText(r.prs.length ? r.prs.length + ' récord' + (r.prs.length === 1 ? '' : 's') + ' hoy' + (racha ? ' · ' + racha : '') : racha, 80, H - 90);
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
   const file = new File([blob], 'sesion-' + hoy() + '.png', { type: 'image/png' });

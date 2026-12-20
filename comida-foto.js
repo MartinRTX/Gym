@@ -9,10 +9,10 @@ function abrirCamara(tipo) {
   if (tipo) return pedirFoto(tipo);
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Foto o código</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     html`<div class="camopts">` +
-    html`<button ${on('pedirFoto', 'etiqueta')}><span>🏷️</span><b>Tabla nutricional</b><small>Leche, proteína o cualquier empaque: lee los macros solo</small></button>` +
-    html`<button ${on('pedirFoto', 'tupper')}><span>🍱</span><b>Mi comida o el tupper</b><small>Cuando no sabes qué guisado es ni cuánto pesa</small></button>` +
-    html`<button ${on('pedirFoto', 'codigo')}><span>🔢</span><b>Código de barras</b><small>Lo busca en Open Food Facts</small></button>` +
-    html`<button ${on('etiquetaAMano')}><span>✍️</span><b>Escribir los datos</b><small>Cuando la foto no se lee: los números de la etiqueta a mano</small></button></div>` +
+    html`<button ${on('pedirFoto', 'etiqueta')}><b>Tabla nutricional</b><small>Leche, proteína o cualquier empaque: lee los macros solo</small></button>` +
+    html`<button ${on('pedirFoto', 'tupper')}><b>Mi comida o el tupper</b><small>Cuando no sabes qué guisado es ni cuánto pesa</small></button>` +
+    html`<button ${on('pedirFoto', 'codigo')}><b>Código de barras</b><small>Lo busca en Open Food Facts</small></button>` +
+    html`<button ${on('etiquetaAMano')}><b>Escribir los datos</b><small>Cuando la foto no se lee: los números de la etiqueta a mano</small></button></div>` +
     html`<label class="galeria"><input type="checkbox" id="deGaleria"${FOTO_GALERIA ? ' checked' : ''} ${ev('change', 'fotoDeGaleria', MARCADO)}> Elegir una foto que ya tomé (galería)</label>` +
     html`<div class="row" style="gap:8px;margin-top:10px"><input id="codManual" class="campo" style="margin:0;flex:1" inputmode="numeric" placeholder="O escribe el número del código">` +
     html`<button class="btn" ${on('codigoManual')}>Buscar</button></div>`;
@@ -151,12 +151,12 @@ function pintarEtiqueta() {
   const campo = (k, nom) => html`<label class="pc"><span>${nom}</span><input class="num" inputmode="decimal" value="${a[k] === null || a[k] === undefined ? '' : a[k]}" ${ev('change', 'etqNumero', k, VALOR)}></label>`;
   const g = etqGramos();
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Revisa antes de agregar</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
-    (E.avisos.length ? html`<div class="tip acc" style="margin:8px 0">⚠️ ${E.avisos.map((x, k) => html`${k ? html`<br>⚠️ ` : ''}${x}`)}</div>` : '') +
+    (E.avisos.length ? html`<div class="tip acc" style="margin:8px 0">${E.avisos.map((x, k) => html`${k ? html`<br>` : ''}${x}`)}</div>` : '') +
     (E.falta === 'pieza' ? html`<div class="tip acc" style="margin:8px 0">La tabla no dice cuántas piezas son una porción: pon los gramos o las porciones.</div>` : '') +
     html`<input class="campo" value="${a.n}" ${ev('change', 'etqTexto', 'n', VALOR)} aria-label="Nombre">` +
     html`<input class="campo" value="${a.marca || ''}" placeholder="Marca" ${ev('change', 'etqTexto', 'marca', VALOR)} aria-label="Marca">` +
     html`<div class="muted etqdecl">${decl}</div>` +
-    (E.fotos.length && E.fotos.length < 3 ? html`<button class="link" style="margin:0 2px 6px" ${on('otraFotoEtiqueta')}>📷 Agregar otra foto de la misma etiqueta (${E.fotos.length} de 3)</button>` : '') +
+    (E.fotos.length && E.fotos.length < 3 ? html`<button class="link" style="margin:0 2px 6px" ${on('otraFotoEtiqueta')}>Agregar otra foto de la misma etiqueta (${E.fotos.length} de 3)</button>` : '') +
     (prev ? html`<div class="tpaso">Ya tienes «${prev.n}» en tus productos</div><div class="tchips">` +
       html`<button class="tch${E.actualizar ? ' on' : ''}" ${on('etqActualizar', true)}>Actualizar el que tengo</button>` +
       html`<button class="tch${!E.actualizar ? ' on' : ''}" ${on('etqActualizar', false)}>Guardar como otro</button></div>` : '') +
@@ -173,7 +173,7 @@ function pintarEtiqueta() {
     html`<details class="etqdet"><summary>Valores por 100 ${u} (corrige si algo se leyó mal)</summary><div class="pcs">` +
       html`${campo('p', 'Proteína')}${campo('c', 'Carbos')}${campo('f', 'Grasa')}${campo('k', 'kcal')}${campo('fib', 'Fibra')}</div></details>` +
     html`<div class="tpaso">¿Es de tu licuado?</div><div class="tchips">` +
-      html`${[['leche', '🥛 Mi leche de siempre'], ['proteina', '💪 Mi proteína de siempre'], ['', 'No']].map(r => html`<button class="tch${a.rol === r[0] ? ' on' : ''}" ${on('etqRol', r[0])}>${r[1]}</button>`)}</div>` +
+      html`${[['leche', 'Mi leche de siempre'], ['proteina', 'Mi proteína de siempre'], ['', 'No']].map(r => html`<button class="tch${a.rol === r[0] ? ' on' : ''}" ${on('etqRol', r[0])}>${r[1]}</button>`)}</div>` +
     (paraReceta() ? html`<div class="acts"><button class="btn" ${on('etqGuardar', false)}>Guardar y usar en la receta</button></div>`
       : html`<div class="acts"><button class="btn ghost" ${on('etqGuardar', false)}>Solo guardar</button><button class="btn" id="etqAgregar"${g > 0 ? '' : ' disabled'} ${on('etqGuardar', true)}>Agregar</button></div>`);
 }
@@ -279,7 +279,7 @@ function pintarProducto() {
   const campo = (k, nom) => html`<label class="pc"><span>${nom}</span><input class="num" inputmode="decimal" value="${a[k] === null || a[k] === undefined ? '' : a[k]}" ${ev('change', 'prodNumero', k, VALOR)}></label>`;
   const pm = por ? NUT.macros(a, por[1]) : null;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Revisa el producto</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
-    (PROD.avisos.length ? html`<div class="tip acc" style="margin:8px 0">⚠️ ${PROD.avisos.map((x, k) => html`${k ? html`<br>⚠️ ` : ''}${x}`)}</div>` : '') +
+    (PROD.avisos.length ? html`<div class="tip acc" style="margin:8px 0">${PROD.avisos.map((x, k) => html`${k ? html`<br>` : ''}${x}`)}</div>` : '') +
     html`<input class="campo" value="${a.n}" ${ev('change', 'prodTexto', 'n', VALOR)} aria-label="Nombre">` +
     html`<input class="campo" value="${a.marca || ''}" placeholder="Marca" ${ev('change', 'prodTexto', 'marca', VALOR)} aria-label="Marca">` +
     html`<div class="muted" style="margin:2px 0 6px">Por 100 ${u} (si la etiqueta solo traía la porción, ya se convirtió):</div>` +
@@ -288,7 +288,7 @@ function pintarProducto() {
       html`${ev('change', 'prodPorcion', VALOR)}><span class="muted">${u}${pm ? html` → <b style="color:var(--text)">${NUT.r1(pm.p)} g prot</b> · ${Math.round(pm.k)} kcal` : ''}</span></div>` +
     (pieza ? html`<div class="tip" style="margin:0 0 10px"><span>La porción de la etiqueta es <b>${por[0]}</b>: <b>${pieza[0]} = ${pieza[1]} ${u}</b> → ${Math.round(NUT.macros(a, pieza[1]).k)} kcal.</span></div>` : '') +
     html`<div class="tpaso">¿Es de tu licuado?</div><div class="tchips">` +
-      html`${[['leche', '🥛 Mi leche de siempre'], ['proteina', '💪 Mi proteína de siempre'], ['', 'No']].map(r => html`<button class="tch${a.rol === r[0] ? ' on' : ''}" ${on('prodRol', r[0])}>${r[1]}</button>`)}</div>` +
+      html`${[['leche', 'Mi leche de siempre'], ['proteina', 'Mi proteína de siempre'], ['', 'No']].map(r => html`<button class="tch${a.rol === r[0] ? ' on' : ''}" ${on('prodRol', r[0])}>${r[1]}</button>`)}</div>` +
     (a.rol === 'proteina' && !por ? html`<div class="muted" style="font-size:12.5px">Pon cuánto pesa 1 scoop para que tu licuado use uno.</div>` : '') +
     (paraReceta() ? html`<div class="acts"><button class="btn" ${on('guardarProducto', false)}>Guardar y usar en la receta</button></div>`
       : html`<div class="acts"><button class="btn ghost" ${on('guardarProducto', false)}>Guardar</button><button class="btn" ${on('guardarProducto', true)}>Guardar y agregar${pieza ? ' ' + pieza[0] : por ? ' 1 porción' : ''}</button></div>`);

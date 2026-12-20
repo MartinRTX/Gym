@@ -8,8 +8,8 @@ function abrirMaquina() {
   MAQ = null;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">¿Qué máquina es?</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
     html`<div class="muted" style="margin:6px 0 12px">Tómale foto a la máquina (o a alguien usándola) y te digo qué ejercicio es, qué trabaja y si ya lo tienes.</div>` +
-    html`<div class="camopts"><button ${on('fotoMaquina', false)}><span>📷</span><b>Tomar foto</b><small>Que se vea completa, con el asiento y los agarres</small></button>` +
-    html`<button ${on('fotoMaquina', true)}><span>🖼️</span><b>Elegir de la galería</b><small>Una foto que ya tomaste</small></button></div>`;
+    html`<div class="camopts"><button ${on('fotoMaquina', false)}><b>Tomar foto</b><small>Que se vea completa, con el asiento y los agarres</small></button>` +
+    html`<button ${on('fotoMaquina', true)}><b>Elegir de la galería</b><small>Una foto que ya tomaste</small></button></div>`;
   if (!$('modal').classList.contains('show')) abrirModal();
 }
 function fotoMaquina(galeria) {
@@ -40,24 +40,24 @@ function pintarMaquina() {
   const r = MAQ, ex = r.enCatalogo && DATA.exercises.find(e => e.ejercicio === r.enCatalogo);
   let h = html`<div class="row between"><div class="t2">${r.maquina || r.ejercicio || 'Máquina'}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
     html`<img class="maqfoto" src="${/^data:image\//.test(r.foto) ? r.foto : ''}" alt="">`;
-  if (r.confianza === 'baja') h += html`<div class="aviso2">🤔 No estoy seguro. ${r.como || 'Tómale otra foto donde se vea completa.'}</div>`;
+  if (r.confianza === 'baja') h += html`<div class="aviso2">No estoy seguro. ${r.como || 'Tómale otra foto donde se vea completa.'}</div>`;
   if (ex) {
     h += html`<div class="maqok">✓ Ya está en tu catálogo: <b>${ex.ejercicio}</b> · ${ex.group}<small>${ex.anterior.length
       ? 'Ya lo has hecho: la última vez (' + ex.lastWhen + ') ' + resumenSets(ex.anterior) + ' ' + ex.unit : 'Todavía no lo has hecho'}</small></div>` +
       html`<div class="acts"><button class="btn ghost" ${on('irAEjercicio', ex.name)}>Ver cómo se hace</button>${esExtra(ex.name) ? ''
         : html`<button class="btn" ${on('anadirHoy', ex.name, seriesDe(ex))}>Añadir a hoy</button>`}</div>` +
-      (fotoMaqDe(ex.name) === MAQ.chica ? html`<div class="muted" style="margin-top:8px">📌 Foto guardada en el ejercicio</div>`
-        : html`<button class="btn ghost block" style="margin-top:8px" ${on('guardarFotoDeMaquina', ex.name)}>📌 Guardar esta foto en el ejercicio</button>`);
+      (fotoMaqDe(ex.name) === MAQ.chica ? html`<div class="muted" style="margin-top:8px">Foto guardada en el ejercicio</div>`
+        : html`<button class="btn ghost block" style="margin-top:8px" ${on('guardarFotoDeMaquina', ex.name)}>Guardar esta foto en el ejercicio</button>`);
   } else if (r.confianza !== 'baja') {
     h += html`<div class="maqnuevo"><div class="muted" style="margin-bottom:6px">No está en tu catálogo. Esto es lo que te propongo:</div>` +
       html`<b>${r.ejercicio}</b> · ${r.grupo}<br>${r.musculo}${r.secundario ? ' (y ' + r.secundario + ')' : ''}` +
       html`<br><span class="muted">${r.series} series de ${r.min}–${r.max} · anota: ${r.anotar}</span>` +
-      (r.como ? html`<div class="muted" style="margin-top:6px;font-size:13.5px">💡 ${r.como}</div>` : '') + '</div>' +
-      html`<button class="btn block" style="margin-top:12px" ${on('agregarMaquina')}>${r.guardando ? 'Agregando…' : '➕ Agregarlo a mi catálogo'}</button>` +
+      (r.como ? html`<div class="muted" style="margin-top:6px;font-size:13.5px">${r.como}</div>` : '') + '</div>' +
+      html`<button class="btn block" style="margin-top:12px" ${on('agregarMaquina')}>${r.guardando ? 'Agregando…' : '+ Agregarlo a mi catálogo'}</button>` +
       html`<div class="muted" style="font-size:12.5px;margin-top:6px">Se agrega al final de ${r.grupo} en tu hoja; no cambia tu rutina A/B ni borra nada.</div>`;
   }
   if (r.otros && r.otros.length) h += html`<div class="muted" style="font-size:13px;margin-top:10px">En esa máquina también se hace: ${r.otros.join(', ')}</div>`;
-  h += html`<button class="link" style="margin-top:10px" ${on('abrirMaquina')}>📷 Otra foto</button>`;
+  h += html`<button class="link" style="margin-top:10px" ${on('abrirMaquina')}>Otra foto</button>`;
   $('sheet').innerHTML = h;
 }
 async function agregarMaquina() {
@@ -117,9 +117,9 @@ function panelZona(m, modal) {
   const boton = (e, grande) => {
     const n = Math.min(seriesDe(e), Math.max(2, Math.ceil(falta / o.peso(e)) || 3));
     if (esExtra(e.name)) return html`<button class="${grande ? 'btn block' : 'alt'}" ${on('irAEjercicio', e.name)}>✓ Ya está en tu sesión: ${e.ejercicio.split(' (')[0]} → Ir</button>`;
-    return grande ? crudo(html`<button class="btn block" ${on('anadirHoy', e.name, n)}>➕ Añadir ${e.ejercicio.split(' (')[0]} a hoy · ${n} series</button>` +
+    return grande ? crudo(html`<button class="btn block" ${on('anadirHoy', e.name, n)}>+ Añadir ${e.ejercicio.split(' (')[0]} a hoy · ${n} series</button>` +
       html`<div class="muted porque">${porQue(e, m, o)}</div>`)
-      : crudo(html`<button class="alt" ${on('anadirHoy', e.name, n)}>${o.pendHoy.length || est === 2 ? '➕ ' : 'o '}${e.ejercicio.split(' (')[0]}` +
+      : crudo(html`<button class="alt" ${on('anadirHoy', e.name, n)}>${o.pendHoy.length || est === 2 ? '+ ' : 'o '}${e.ejercicio.split(' (')[0]}` +
         html`<small>${e.anterior.length ? '✓ ya lo has hecho · ' + e.lastWhen : 'nuevo para ti'}</small></button>`);
   };
   h += '<div class="accion">';
@@ -127,7 +127,7 @@ function panelZona(m, modal) {
   else {
     if (est === 2) h += html`<div class="muted" style="margin-bottom:6px">Vas en meta. Si aun así quieres darle más:</div>`;
     else h += html`<div style="margin-bottom:6px">Te faltan <b>~${Math.ceil(falta)} series</b> esta semana.</div>`;
-    if (rec.n >= 4) h += html`<div class="aviso2">⏳ Ya le diste ${fmtSer(rec.n)} series ${rec.cuando}: si la sientes cargada, mejor en tu próxima sesión (48 h de recuperación).</div>`;
+    if (rec.n >= 4) h += html`<div class="aviso2">Ya le diste ${fmtSer(rec.n)} series ${rec.cuando}: si la sientes cargada, mejor en tu próxima sesión (48 h de recuperación).</div>`;
     if (o.pendHoy.length) h += html`<div style="margin:2px 0 8px">Ya está en tu rutina de hoy: ${o.pendHoy.slice(0, 2).map((e, i) => html`${i ? ' ' : ''}<button class="alt" ${on('irAEjercicio', e.name)}>${e.ejercicio.split(' (')[0]} → Ir</button>`)}</div>`;
     // Si el grupo que la trabaja es tu próximo día, se cubre ahí (no hace falta adelantarlo)
     const rot = GRUPOS3, gHoy = rot.includes(GRUPO) ? GRUPO : DATA.sugGrupo, prox = rot[(rot.indexOf(gHoy) + 1) % rot.length];
@@ -169,7 +169,7 @@ function elegirMusculo(m) {
     atr.map(x => html`<button ${on('elegirMusculo', x.m)}><i style="background:${col[zonaZ(x.v, x.m)]}"></i>${x.m} <b class="num">${fmtSer(x.v)}/${x.meta}</b></button>`)}</div>`;
   h += html`<div class="regiones">${Object.keys(REGIONES).map(r => html`<div><div class="muted">${r}</div><div class="mchips" style="margin-top:4px">${REGIONES[r].map(x =>
     html`<button class="${x === m ? 'on' : ''}" ${on('elegirMusculo', x)}><i style="background:${col[zonaZ(z[x] || 0, x)]}"></i>${x}</button>`)}</div></div>`)}</div>`;
-  if (DATA.ia || DATA.local) h += html`<button class="musbtn" ${on(DATA.local ? 'abrirNuevo' : 'abrirMaquina')}>📷 ¿Una máquina que no conoces? <span>Tómale foto y te digo qué trabaja</span></button>`;
+  if (DATA.ia || DATA.local) h += html`<button class="musbtn" ${on(DATA.local ? 'abrirNuevo' : 'abrirMaquina')}>¿Una máquina que no conoces? <span>Tómale foto y te digo qué trabaja</span></button>`;
   $('sheet').innerHTML = h;
   if (!$('modal').classList.contains('show')) abrirModal();
   $('sheet').scrollTop = 0;

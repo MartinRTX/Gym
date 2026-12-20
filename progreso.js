@@ -56,7 +56,7 @@ function progresoSemana() {
       : kpi(fmt(r.km7), 'Km trotados (7 días)', '', false)}${
     kpi(r.protProm7 !== null ? r.protProm7 + ' g' : '—', 'Proteína promedio', 'Meta: ' + metaProt() + ' g', r.protProm7 !== null && r.protProm7 >= metaProt())}${kpisSalud()}${kpisGarmin()}</div>`;
   if (r.sheetUrl) h += html`<a class="btn ghost block" style="display:block;text-align:center;text-decoration:none;margin-top:6px" href="${urlSegura(r.sheetUrl)}" target="_blank" rel="noopener">Abrir dashboard completo</a>`;
-  const boton = html`<button class="btn block reporte" ${on('copiarReporte')}>📋 COPIAR REPORTE DEL DOMINGO</button>`;
+  const boton = html`<button class="btn block reporte" ${on('copiarReporte')}>COPIAR REPORTE DEL DOMINGO</button>`;
   return new Date().getDay() === 0 ? boton + h : h + boton;
 }
 // Texto para pegar donde quieras: promedios de los últimos 7 días; lo que la app no tiene se queda en blanco
@@ -164,7 +164,7 @@ function progresoLogros() {
   const s = L.semana;
   const parte = (nom, v, max) => html`<div><div class="l"><span>${nom}</span><b class="num">${Math.min(v, max)}/${max}</b></div><div class="b"><div style="width:${Math.min(100, v / max * 100)}%"></div></div></div>`;
   let h = html`<div class="card"><div class="row between"><div><div class="muted">Esta semana</div><div class="pts"><b class="num">${s.pts}</b><span class="muted">/ 100 puntos</span></div></div>` +
-    (L.total > 1 ? html`<span class="pill ${L.rank === 1 ? 'acc' : 'pri'}" style="font-size:13px;padding:6px 10px">${L.rank === 1 ? '🥇 Tu mejor semana' : 'Lugar ' + L.rank + ' de ' + L.total}</span>` : '') + '</div>' +
+    (L.total > 1 ? html`<span class="pill ${L.rank === 1 ? 'acc' : 'pri'}" style="font-size:13px;padding:6px 10px">${L.rank === 1 ? 'Tu mejor semana' : 'Lugar ' + L.rank + ' de ' + L.total}</span>` : '') + '</div>' +
     html`<div class="desglose">${parte('Gym', s.gym, 4)}${parte('Proteína en meta', s.prot, 7)}${parte('Trote', s.trote, 3)}${parte('Pesarte', s.peso, 7)}</div>` +
     html`<div class="muted" style="margin-top:10px">${L.mejor === null ? 'Tu primera semana: esta es la marca a superar.' : (L.rank === 1 ? '¡Es tu mejor semana! Compites solo contra ti.' : 'Tu mejor semana: ' + L.mejor + ' puntos' + (L.mejor - s.pts <= 10 ? ' · te faltan ' + (L.mejor - s.pts + 1) + ' para superarla' : '') + '. Compites solo contra ti.')}</div></div>`;
   if (L.hist.length >= 2) h += html`<div class="card chart"><div class="t1">Tus puntos por semana</div>${barras(L.hist, { unidad: 'pts' })}</div>`;
@@ -189,7 +189,7 @@ function revisarMedallas() {
   if (!nuevas.length) return;
   LS.set('gym_medallas', vistas.concat(nuevas.map(m => m.id)));
   hap('pr');
-  if (sesionActiva() || $('modal').classList.contains('show')) return toast('🏅 Medalla nueva: ' + nuevas.map(m => m.nom).join(', '), 'pr');
+  if (sesionActiva() || $('modal').classList.contains('show')) return toast('Medalla nueva: ' + nuevas.map(m => m.nom).join(', '), 'pr');
   $('sheet').innerHTML = html`<div class="celebra"><div class="i">${nuevas[0].ico}</div><div class="t2" style="margin-top:6px">${
     nuevas.length === 1 ? '¡Medalla nueva!' : '¡' + nuevas.length + ' medallas nuevas!'}</div>${
     nuevas.map(m => html`<div style="margin-top:8px"><b>${m.nom}</b><div class="muted">${m.desc}</div></div>`)}</div>` +
