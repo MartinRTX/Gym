@@ -171,7 +171,7 @@ async function compartirSesion() {
   const r = resumenSesion(), W = 1080, H = 1350;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0D1526'); g.addColorStop(1, '#2F54EB');
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0F0F11'); g.addColorStop(1, '#2A2A30');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const F = (peso, tam) => peso + ' ' + tam + 'px Archivo, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
   c.fillStyle = '#fff'; c.font = F(800, 64); c.fillText('Gym ' + (DATA.nombre || ''), 80, 140);
@@ -191,7 +191,7 @@ async function compartirSesion() {
     c.fillStyle = '#fff'; c.font = F(700, 40); y += 112;
   });
   if (r.s.log.length > 6) { c.font = F(500, 34); c.fillText('+' + (r.s.log.length - 6) + ' más', 80, y); }
-  c.fillStyle = '#FF7F6E'; c.font = F(800, 44);
+  c.fillStyle = '#FFFFFF'; c.font = F(800, 44);
   const racha = DATA.resumen && DATA.resumen.racha ? '' + DATA.resumen.racha + ' semana' + (DATA.resumen.racha === 1 ? '' : 's') + ' de racha' : '';
   c.fillText(r.prs.length ? r.prs.length + ' récord' + (r.prs.length === 1 ? '' : 's') + ' hoy' + (racha ? ' · ' + racha : '') : racha, 80, H - 90);
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));

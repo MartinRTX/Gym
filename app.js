@@ -584,7 +584,7 @@ function avisoErrores() {
   const e = LS.get('gym_errores', []);
   if (!e.length) return '';
   return crudo(html`<div class="card" style="background:var(--acc-weak);border-color:transparent">` +
-    html`<div class="t1" style="color:var(--acc)">La hoja no aceptó ${e.length === 1 ? 'un dato' : e.length + ' datos'}</div>` +
+    html`<div class="t1" style="color:var(--bad)">La hoja no aceptó ${e.length === 1 ? 'un dato' : e.length + ' datos'}</div>` +
     html`<div class="muted" style="margin:4px 0 10px">${e.slice(-3).map((x, i) => html`${i ? html`<br>` : ''}${x.que + ' (' + ddmm(x.cuando) + '): ' + x.msg}`)}` +
     html`<br>Quedó en tu celular, pero no en la hoja. Si no sabes por qué, mándale captura a tu coach.</div>` +
     html`<button class="btn ghost sm" ${on('entendidoErrores')}>Entendido</button></div>`);

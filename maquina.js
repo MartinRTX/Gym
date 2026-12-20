@@ -106,7 +106,7 @@ function seriesDe(e) { return ((e && e.sets) || []).filter(x => x.t !== 'C').len
 function panelZona(m, modal) {
   const z = zonasVivas(), v = z[m] || 0, t = metaZona(m), est = zonaZ(v, m), falta = Math.max(0, t.meta - v);
   const sel = x => modal ? on('elegirMusculo', x) : on('verMusculo', x);
-  const col = ['var(--muted)', 'var(--acc)', 'var(--ok)', 'var(--bad)'];
+  const col = ['var(--muted)', 'color-mix(in srgb, var(--text) 38%, var(--card))', 'color-mix(in srgb, var(--text) 88%, var(--card))', 'var(--bad)'];
   const barra = (x, w) => html`<span class="zbar${w ? ' w' : ''}"><i style="width:${Math.min(100, Math.round((z[x] || 0) / metaZona(x).meta * 100))}%;background:${col[zonaZ(z[x] || 0, x)]}"></i></span>`;
   let h = html`<div class="msel entra"><div class="row between" style="align-items:baseline"><b>${znL(m)}</b><span class="num">${fmtSer(v)} / ${t.meta} series</span></div>` +
     html`${barra(m, true)}<div class="muted" style="font-size:13px;margin-top:4px">${ZONA_TXT[est]}${focoMus() !== 'balanceado' ? ' · meta con tu objetivo «' + FOCOS[focoMus()][0] + '»' : ''}</div>`;
@@ -156,7 +156,7 @@ function zonasAtrasadas(n) {
 }
 // "🎯 Trabajar un músculo" desde Entrenar: eliges zona y te dice qué hacer hoy
 function elegirMusculo(m) {
-  const z = zonasVivas(), col = ['var(--muted)', 'var(--acc)', 'var(--ok)', 'var(--bad)'];
+  const z = zonasVivas(), col = ['var(--muted)', 'color-mix(in srgb, var(--text) 38%, var(--card))', 'color-mix(in srgb, var(--text) 88%, var(--card))', 'var(--bad)'];
   const atr = zonasAtrasadas(3);
   if (m) {
     $('sheet').innerHTML = html`<div class="row between"><button class="volver" ${on('elegirMusculo')}>← Otro músculo</button><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>${panelZona(m, true)}`;

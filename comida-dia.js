@@ -331,7 +331,7 @@ function tarjetaComidaIA() {
     html`<button class="btn" ${on('calcularComida')}>${c.cargando ? 'Preguntar de nuevo' : 'Calcular'}</button></div>`;
   // Mientras piensa puedes corregir el texto y volver a preguntar: la respuesta vieja se ignora
   if (c.cargando) h += html`<div class="muted" style="margin-top:8px">Calculando… <span id="iaSeg" class="num">${Math.round((Date.now() - (c.desde || Date.now())) / 1000)} s</span> · ¿te equivocaste? Corrige y toca «Preguntar de nuevo».</div>`;
-  if (c.error) h += html`<div class="muted" style="margin-top:8px;color:var(--acc)">${c.error}</div>`;
+  if (c.error) h += html`<div class="muted" style="margin-top:8px;color:var(--bad)">${c.error}</div>`;
   if (c.locales) h += html`<div style="margin-top:8px">${c.locales.length ? html`<div class="muted" style="font-size:13.5px;margin-bottom:4px">${c.cargando ? 'Mientras: ¿es alguno de estos? Tócalo y no esperas a la IA' : '¿Es alguno de estos? (catálogo, funciona sin internet)'}</div>${
       c.locales.map(a => html`<button class="bres" ${on('elegirNut', a.id)}><span class="nm">${a.n}<small>por 100 ${a.u}: <b>${Math.round(a.p * 10) / 10} g prot</b> · ${Math.round(a.k)} kcal</small></span></button>`)}` : ''}` +
       html`<button class="link" style="margin:6px 2px" ${on('buscarTextoIA')}>Buscar en el catálogo</button></div>`;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" id="temaColor" content="#F5F7FB">
+<meta name="theme-color" id="temaColor" content="#F5F5F6">
 <script src="tema.js"></script>
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,18 +15,20 @@
   /* Archivo (variable en peso y ancho), guardada en la app para que funcione sin señal. Licencia: fonts/OFL-Archivo.txt
      Normal para leer; angosta y gruesa para los números (peso, reps, gramos), como el marcador del gym */
   @font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/archivo.woff2) format('woff2'); }
-  /* v12: paleta nueva. Azul cobalto para lo que se toca, coral para lo que resalta, menta para lo logrado; fondos limpios.
+  /* v12.6: casi sin color (regla del dueño). Grises neutros; lo que se toca va en el color del texto (negro en claro,
+     blanco en oscuro). El único color que queda es el rojo de --bad, para avisos de verdad (un error, algo que se pasó).
+     Los nombres de las variables son los de antes (--pri, --acc, --ok…) para no tocar cada pantalla.
      El tema lo pone tema.js en <html data-tema>: automático (el del celular), claro u oscuro */
   :root {
-    --bg: #F5F7FB; --card: #FFFFFF; --card2: #EDF1F8; --text: #0F1A30; --muted: #566178;
-    --line: #DCE3EF; --pri: #2F54EB; --pri-2: #5B7BFF; --pri-weak: #E6ECFF; --on-pri: #FFFFFF;
-    --acc: #C23A27; --acc-weak: #FFECE8; --on-acc: #FFFFFF;
-    --ok: #085F44; --ok-weak: #DFF5EC; --bad: #C4193F; --bad-weak: #FDE7EC;
-    --cyan: #0B6F86; --cyan-weak: #DFF3F8; --red: #B4235F; --red-weak: #FCE8F0;
-    --leg: #8A5F00; --leg-weak: #FBF1D6; --on-rut: #FFFFFF;
-    --coral: #FF6B57; --menta: #19B889; --fig: #C5D2FF; --fig2: #2F54EB; --trazo: #1E2E5C; --pelo: #1E2E5C;
-    --glow: rgba(47, 84, 235, .18); --on-cg: #FFFFFF;
-    --shadow: 0 1px 2px rgba(15, 26, 48, .05), 0 6px 18px rgba(15, 26, 48, .05);
+    --bg: #F5F5F6; --card: #FFFFFF; --card2: #EFEFF1; --text: #131316; --muted: #63636B;
+    --line: #E2E2E6; --pri: #131316; --pri-2: #3A3A41; --pri-weak: #EDEDEF; --on-pri: #FFFFFF;
+    --acc: #131316; --acc-weak: #EFEFF1; --on-acc: #FFFFFF;
+    --ok: #131316; --ok-weak: #EFEFF1; --bad: #C4193F; --bad-weak: #FBEAEC;
+    --cyan: #131316; --cyan-weak: #EFEFF1; --red: #131316; --red-weak: #EFEFF1;
+    --leg: #131316; --leg-weak: #EFEFF1; --on-rut: #FFFFFF;
+    --coral: #2A2A30; --menta: #6E6E76; --fig: #D6D6DB; --fig2: #131316; --trazo: #131316; --pelo: #3A3A41;
+    --glow: rgba(0, 0, 0, .05); --on-cg: #FFFFFF; --gris: #A8A8B0; --gris2: #D0D0D5;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .04);
     --g-pri: linear-gradient(90deg, var(--pri), var(--pri)); --g-red: linear-gradient(90deg, var(--red), var(--red));
     --g-cg: linear-gradient(90deg, var(--cyan), var(--cyan)); --g-acc: linear-gradient(90deg, var(--acc), var(--acc));
     --nav-h: 68px;
@@ -35,15 +37,15 @@
     color-scheme: light;
   }
   :root[data-tema=oscuro] {
-    --bg: #0D1526; --card: #152038; --card2: #1E2B49; --text: #EDF2FC; --muted: #A3B1CE;
-    --line: #2B3A5C; --pri: #8BA4FF; --pri-2: #AFC0FF; --pri-weak: #1F2D57; --on-pri: #0B1430;
-    --acc: #FF9080; --acc-weak: #3A2230; --on-acc: #2B0D08;
-    --ok: #55DBAB; --ok-weak: #12362F; --bad: #FF7B90; --bad-weak: #3B1C30;
-    --cyan: #62CBE6; --cyan-weak: #12344A; --red: #FF8DB5; --red-weak: #3A1F3B;
-    --leg: #F0C45A; --leg-weak: #362F22; --on-rut: #0B1430;
-    --coral: #FF7F6E; --menta: #4FD9A6; --fig: #4A609E; --fig2: #8BA4FF; --trazo: #DCE5FF; --pelo: #22315C;
-    --glow: rgba(139, 164, 255, .2); --on-cg: #0B1430;
-    --shadow: 0 8px 24px rgba(0, 0, 0, .22);
+    --bg: #0F0F11; --card: #18181B; --card2: #222226; --text: #F4F4F5; --muted: #A1A1AA;
+    --line: #2C2C31; --pri: #F4F4F5; --pri-2: #D4D4D8; --pri-weak: #26262B; --on-pri: #0F0F11;
+    --acc: #F4F4F5; --acc-weak: #26262B; --on-acc: #0F0F11;
+    --ok: #F4F4F5; --ok-weak: #222226; --bad: #FF7088; --bad-weak: #3A1D24;
+    --cyan: #F4F4F5; --cyan-weak: #26262B; --red: #F4F4F5; --red-weak: #26262B;
+    --leg: #F4F4F5; --leg-weak: #26262B; --on-rut: #0F0F11;
+    --coral: #E4E4E7; --menta: #A1A1AA; --fig: #3F3F46; --fig2: #F4F4F5; --trazo: #F4F4F5; --pelo: #52525B;
+    --glow: rgba(255, 255, 255, .05); --on-cg: #0F0F11; --gris: #71717A; --gris2: #45454C;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3);
     color-scheme: dark;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
