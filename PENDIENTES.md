@@ -58,6 +58,8 @@ actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 - «Tomar con la cámara» / «Elegir de la galería» ya no solo eligen el modo: abren de una vez la cámara o la galería para la siguiente foto que falta (antes, tocar la cámara, que ya estaba elegida, no hacía nada).
 - Recordatorio: la cámara en el APK necesita el APK con `<queries>` IMAGE_CAPTURE (compilación del 20/12 en adelante); con el APK viejo siempre sale la galería.
 
+- APK de prueba: el link daba 404 a veces. El workflow borraba el release y la etiqueta y los creaba otra vez enseguida; GitHub a veces dejaba el nuevo como borrador escondido. Ahora mueve la etiqueta y reemplaza el APK en el mismo release (`upload --clobber`), borra borradores viejos y al final revisa que el link público descargue (si no, la compilación falla).
+
 ## v12.10 (20/12)
 
 - Quitar un ejercicio con la rutina empezada: «Quitar … de la rutina» en el ejercicio abierto (si no lleva series), «Quitar» con texto en Editar, y en su menú. Con «Deshacer».

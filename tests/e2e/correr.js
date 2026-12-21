@@ -27,6 +27,10 @@ const arrancar = require('./servidor.js');
     console.log((mal.length || trono ? '✗ ' : '✓ ') + f + ': ' + bien + ' pasaron' + (mal.length ? ', ' + mal.length + ' fallaron' : ''));
     mal.forEach(l => console.log('    ' + l));
     if (trono) console.log('    El archivo terminó con error:\n' + salida.txt.split('\n').filter(l => !/^[✓✗]/.test(l)).slice(-15).map(l => '    ' + l).join('\n'));
+    // En GitHub, cada falla sale también como aviso en el resumen de la corrida (se lee sin abrir el registro completo)
+    const aviso = t => process.env.GITHUB_ACTIONS && console.log('::error title=' + f + '::' + t.replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A').slice(0, 900));
+    mal.forEach(aviso);
+    if (trono) aviso('El archivo terminó con error: ' + salida.txt.split('\n').filter(l => !/^[✓✗]/.test(l)).slice(-8).join(' | '));
   }
   srv.cerrar();
   console.log('\n' + pasaron + ' casos pasaron, ' + fallaron + ' fallaron · ' + Math.round((Date.now() - t0) / 1000) + ' s');
