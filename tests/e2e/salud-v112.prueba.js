@@ -10,7 +10,8 @@ const tsHmo = (n, hora) => new Date(diaHmo(n) + 'T' + hora + ':00-07:00').toISOS
 (async () => {
   const b = await chromium.launch();
   const DATA = JSON.parse(JSON.stringify(require('./datos.js')));
-  Object.assign(DATA, { scriptVersion: '9.2', pesoHoy: null });
+  // «Hoy» de la hoja en hora de Hermosillo, como la página (en GitHub la computadora va en UTC y de 5 pm a medianoche ya es otro día)
+  Object.assign(DATA, { scriptVersion: '9.2', pesoHoy: null, todayKey: diaHmo(0) });
   const F = 'com.femmto.app', GC = 'com.garmin.android.apps.connectmobile';
   const PESOS = [{ ts: tsHmo(0, '06:12'), kg: 73.8549, fuente: F }, { ts: tsHmo(0, '05:50'), kg: 80.1, fuente: GC }, { ts: tsHmo(0, '19:00'), kg: 74.9, fuente: F },
     { ts: tsHmo(-1, '12:30'), kg: 74.1, fuente: F }, { ts: tsHmo(-1, '15:00'), kg: 74.6, fuente: F }];
