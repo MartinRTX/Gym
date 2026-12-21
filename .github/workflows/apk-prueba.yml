@@ -125,8 +125,28 @@ jobs:
       - name: Publicar en Releases como prueba
         env:
           GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
         run: |
-          gh release delete apk-prueba --yes --cleanup-tag --repo "${{ github.repository }}" || true
-          gh release create apk-prueba Gym-Prueba.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
-            --title "Gym Prueba" \
-            --notes "Descarga Gym-Prueba.apk desde el celular e instálala. Compilación ${{ github.run_number }}."
+          # Ya no se borra y se vuelve a crear: al borrar la etiqueta y crearla otra vez enseguida, GitHub a veces dejaba
+          # el release nuevo como borrador escondido y el link daba 404. Ahora el release es siempre el mismo:
+          # se mueve la etiqueta a esta compilación y se reemplaza el APK
+          NOTAS="Descarga Gym-Prueba.apk desde el celular e instálala. Compilación ${{ github.run_number }}."
+          # Borradores escondidos que dejó la forma anterior
+          for t in $(gh release list --repo "$R" --limit 50 --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName'); do gh release delete "$t" --yes --repo "$R" || true; done
+          git tag -f apk-prueba "${{ github.sha }}" && git push -f origin refs/tags/apk-prueba
+          if gh release view apk-prueba --repo "$R" >/dev/null 2>&1; then
+            gh release edit apk-prueba --repo "$R" --draft=false --prerelease --title "Gym Prueba" --notes "$NOTAS"
+            gh release upload apk-prueba Gym-Prueba.apk --repo "$R" --clobber
+          else
+            gh release create apk-prueba Gym-Prueba.apk --repo "$R" --verify-tag --prerelease --title "Gym Prueba" --notes "$NOTAS"
+          fi
+
+      - name: Revisar que el link de descarga funciona
+        run: |
+          U="https://github.com/${{ github.repository }}/releases/download/apk-prueba/Gym-Prueba.apk"
+          for i in $(seq 1 12); do
+            T=$(curl -sL -o /dev/null -w "%{size_download}" "$U")
+            if [ "$T" -gt 1000000 ]; then echo "Se descarga: $T bytes"; exit 0; fi
+            sleep 10
+          done
+          echo "El link de descarga no funciona: $U"; exit 1
