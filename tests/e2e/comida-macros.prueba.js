@@ -61,7 +61,7 @@ const OUT = process.env.OUTN || require('path').join(TMP, 'gym-nut'); require('f
   await p.evaluate(() => abrirBuscador()); await p.waitForTimeout(800);
   await p.fill('#busNut', 'tortilla maiz'); await p.waitForTimeout(600); await shot('buscar');
   r = await p.evaluate(() => [...document.querySelectorAll('#busRes .bres .nm')].slice(0, 6).map(x => x.firstChild.textContent));
-  ok('Buscar tortilla de maíz: base primero y la tabla mexicana', r[0] === 'Tortilla de maíz' && r.some(x => /Maiz Tortilla/i.test(x)), r);
+  ok('Buscar tortilla de maíz: base primero y la tabla mexicana', r[0] === 'Tortilla de maíz' && r.some(x => x === 'Tortilla De Maíz'), r);
   await p.fill('#busNut', 'queso panela'); await p.waitForTimeout(600);
   r = await p.evaluate(() => [...document.querySelectorAll('#busRes .bres .nm')].slice(0, 4).map(x => x.firstChild.textContent));
   ok('Buscar queso panela', /panela/i.test(r[0]), r);
@@ -71,7 +71,7 @@ const OUT = process.env.OUTN || require('path').join(TMP, 'gym-nut'); require('f
   await p.fill('#busNut', 'pechuga pollo'); await p.waitForTimeout(600);
   r = await p.evaluate(() => [...document.querySelectorAll('#busRes .bres .nm')].slice(0, 5).map(x => x.firstChild.textContent));
   ok('Buscar en español también trae USDA traducido', r.length >= 3, r);
-  await p.evaluate(() => { const a = listaBusqueda().find(x => /Guisos Tinga/i.test(x.n)); pedirCantidad(a); }); await shot('cantidad');
+  await p.evaluate(() => { const a = listaBusqueda().find(x => /^mx:/.test(x.id) && /^Tinga/i.test(x.n)); pedirCantidad(a); }); await shot('cantidad');
   r = await p.evaluate(() => { CANT.q = 200; usarCantidad(); return regDe(prot[prot.length - 1]); });
   ok('Agregar 200 g de tinga desde la tabla mexicana', r && Math.abs(r.p - 19.4) < 0.2 && r.src === 'mx', r);
   // Open Food Facts

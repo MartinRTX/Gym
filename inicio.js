@@ -59,4 +59,5 @@ function abrirHealthConnect() { hc('openHealthConnectSettings'); }
 function fondoModal(e) { if (e && e.target === this) cerrarModal(); }
 function fondoTeclado(e) { if (e && e.target === this) cerrarTeclado(); }
 
+montarCharla();
 arrancar();

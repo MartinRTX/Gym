@@ -41,13 +41,15 @@ function listaDelBuscador() {
   return BUS.lista;
 }
 function resultadosBuscador() {
-  const b = BUS, res = b.q.trim() ? NUT.buscar(listaDelBuscador(), b.q, 40) : nutCfg().productos.concat(Object.values(LS.get('gym_alim_usados', {}))).slice(-12).reverse();
+  const b = BUS, res = /** @type {any} */ (b.q.trim() ? NUT.buscar(listaDelBuscador(), b.q, 40) : nutCfg().productos.concat(Object.values(LS.get('gym_alim_usados', {}))).slice(-12).reverse());
+  // No está tal cual: que lo calcule la IA, sin salirte a escribirlo otra vez
+  const conIA = b.q.trim().length > 2 && !b.elegir && DATA.ia ? html`<button class="btn ${res.exacta ? 'ghost ' : ''}block" style="margin:8px 0" ${on('buscadoConIA')}>Calcular «${b.q.trim().slice(0, 40)}» con la IA</button>` : '';
   const fila = a => html`<button class="bres" ${on('elegirNut', a.id)}><span class="nm">${a.n}${a.marca ? ' · ' + a.marca : ''}` +
     html`<small>${fuenteTxt(a)} · por 100 ${a.u || 'g'}: <b>${NUT.r1(a.p)} g prot</b> · ${Math.round(a.k)} kcal${a.crudo ? ' · crudo' : ''}${a.seco ? html` · <span class="seco">seco o en polvo</span>` : ''}</small></span></button>`;
   const offRes = b.off ? (b.off.length ? b.off.map(a => crudo(html`<button class="bres" ${on('elegirOFF', a.code)}><span class="nm">${a.n}${a.marca ? ' · ' + a.marca : ''}` +
     html`<small>Open Food Facts · por 100 ${a.u}: <b>${NUT.r1(a.p)} g prot</b> · ${Math.round(a.k || 0)} kcal</small></span></button>`)) : html`<div class="muted" style="margin:8px 2px">No encontré productos con ese nombre.</div>`) : '';
-  return html`${res.length ? res.map(a => crudo(fila(a))) : b.q.trim() ? html`<div class="muted" style="margin:8px 2px">Nada en el catálogo con «${b.q}».</div>` : html`<div class="muted" style="margin:8px 2px">Escribe qué comiste. Lo que uses queda aquí para la próxima.</div>`}${
-    b.q.trim() ? html`<button class="link" style="margin:8px 2px" ${on('buscarOFF')}>${b.cargando ? 'Buscando en Open Food Facts…' : 'Buscar productos de marca (Open Food Facts)'}</button>${offRes}` : ''}`;
+  return html`${res.exacta ? '' : conIA}${res.length ? res.map(a => crudo(fila(a))) : b.q.trim() ? html`<div class="muted" style="margin:8px 2px">Nada en el catálogo con «${b.q}».</div>` : html`<div class="muted" style="margin:8px 2px">Escribe qué comiste. Lo que uses queda aquí para la próxima.</div>`}${
+    b.q.trim() ? html`<button class="link" style="margin:8px 2px" ${on('buscarOFF')}>${b.cargando ? 'Buscando en Open Food Facts…' : 'Buscar productos de marca (Open Food Facts)'}</button>${offRes}${res.exacta ? conIA : ''}` : ''}`;
 }
 // Solo la lista (y el texto del catálogo): la caja de texto no se toca. Si la hoja ya es otra (la cantidad, un producto), nada
 function refrescarResultados() {
@@ -60,7 +62,7 @@ function refrescarResultados() {
 /* ----- Un producto nuevo (foto, código u Open Food Facts) que va directo a la receta que estabas editando ----- */
 let PARA_RECETA = null;     // { elegir, volver, ts }
 function paraReceta() { return PARA_RECETA && Date.now() - PARA_RECETA.ts < 15 * 60e3 ? PARA_RECETA : null; }
-function camaraParaReceta() { const b = BUS; BUS = null; abrirCamara(); PARA_RECETA = { elegir: b.elegir, volver: b.volver, ts: Date.now() }; }
+function camaraParaReceta() { const b = BUS; BUS = null; PARA_RECETA = { elegir: b.elegir, volver: b.volver, ts: Date.now() }; abrirCamara(); }
 function abrirCamaraSola() { PARA_RECETA = null; abrirCamara(); }
 // Se guardó el producto: a la receta (con su porción como cantidad si es ingrediente nuevo)
 function usarEnReceta(prod) {
@@ -72,6 +74,12 @@ function usarEnReceta(prod) {
   return true;
 }
 function fuenteTxt(a) { const s = a.src || String(a.id).split(':')[0]; return { b: 'Básico', usda: 'USDA', mx: 'Tabla mexicana', us: 'USDA', p: 'Tuyo', etiqueta: 'Tu etiqueta', off: 'Open Food Facts', calc: 'Calculado' }[s] || 'Catálogo'; }
+function buscadoConIA() {
+  const q = BUS ? BUS.q.trim() : ''; BUS = null; cerrarModal();
+  COMIDA_IA = /** @type {any} */ ({ texto: q }); if (TAB !== 'Comida') verTab('Comida'); else pintarComida();
+  calcularComida(true);
+  const t = $('iaComida'); if (t) t.scrollIntoView({ block: 'center' });
+}
 let BUS_T = null;
 function buscarNut(q) {
   if (!BUS) return;

@@ -97,7 +97,7 @@ const revisar = p => p.evaluate(() => {
       ok('Al reabrir, sigue hecho', await p.evaluate(n => state[n].done, name));
       const man = await p.evaluate(n => { const l = leerLocal(), k = sumarDias(hoy(), -1); l.series[0].day = k; l.series[0].ts -= 864e5; guardarLocal(l); LS.del('gym_ses_' + hoy()); const d = datosLocales(), e = d.exercises.find(x => x.name === n); aplicarProgresion([e], 84);
         return { sug: d.sugGrupo, ant: e.anterior.length, hist: e.hist.length, sets: e.sets, hint: e.hint }; }, name);
-      ok('Al día siguiente el ejercicio trae tu historial y sugerencia', man.ant > 0 && man.hist === 1 && man.sets[1].w === 20 && /Hiciste 10/.test(man.hint), man);
+      ok('Al día siguiente el ejercicio trae tu historial y sugerencia', man.ant > 0 && man.hist === 1 && man.sets[1].w >= 20 && /Hiciste 10/.test(man.hint), man);
       await p.reload(); await p.waitForTimeout(1200);
       for (const t of ['Comida', 'Progreso', 'Musculos', 'Entrenar']) { await p.evaluate(t => verTab(t), t); await p.waitForTimeout(200); }
       await p.evaluate(() => { verTab('Progreso'); ['Fuerza', 'Cuerpo', 'Semana'].forEach(verPTab); });

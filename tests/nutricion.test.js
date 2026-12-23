@@ -159,7 +159,8 @@ test('Todos los alimentos base tienen sus macros y porciones válidas', () => {
   NUT.BASE.forEach(a => {
     NUT.MAC.forEach(k => assert.ok(typeof a[k] === 'number' && a[k] >= 0, a.id + ' ' + k));
     a.por.forEach(p => assert.ok(p[0] && p[1] > 0, a.id));
-    if (a.k > 0) cerca(a.k, 4 * a.p + 4 * a.c + 9 * a.f, Math.max(25, a.k * 0.2), a.id);
+    // El alcohol aporta kcal que no son de los tres macros
+    if (a.k > 0 && !/^b:(cerveza|vino|tequila|michelada)/.test(a.id)) cerca(a.k, 4 * a.p + 4 * a.c + 9 * a.f, Math.max(25, a.k * 0.2), a.id);
   });
 });
 
@@ -167,6 +168,20 @@ test('Buscar como escribes: plurales, "de", "con" y cantidades no estorban', () 
   assert.strictEqual(NUT.buscar(NUT.BASE, 'frijoles de la olla')[0].id, 'b:frijol-olla');
   assert.ok(NUT.buscar(NUT.BASE, '2 tortillas de maíz').some(a => a.id === 'b:tort-maiz'));
   assert.ok(NUT.buscar(NUT.BASE, 'huevos').length > 0, 'huevos → huevo');
+});
+
+test('buscar encuentra lo que se come de verdad, aunque venga mal escrito', () => {
+  const uno = q => NUT.buscar(NUT.BASE, q), casos = { ceviche: 'ceviche', sushi: 'sushi', guacamole: 'guacamole', alitas: 'alitas', maruchan: 'maruchan', birria: 'birria', esquites: 'esquites', gansito: 'gansito',
+    piza: 'pizza', poyo: 'pollo', hamburgesa: 'hamburguesa', huebo: 'huevo', taco: 'taco', agua: 'agua', 'café con leche': 'cafe-leche', 'burro de machaca': 'burrito-machaca', 'hot cakes': 'hotcakes', 'papas a la francesa': 'papas-francesa' };
+  Object.keys(casos).forEach(q => { const r = uno(q); assert.strictEqual((r[0] || {}).id, 'b:' + casos[q], q); assert.ok(r.exacta, q); });
+  assert.ok(uno('tacos de asada').segura); assert.ok(!uno('milanesa con papas').segura, 'le falta algo: no es seguro');
+  assert.ok(!uno('jugo').segura, 'no se sabe de qué'); assert.strictEqual(new Set(NUT.BASE.map(a => a.id)).size, NUT.BASE.length, 'sin ids repetidos');
+});
+
+test('cuánto comiste: órdenes, kilos y piezas', () => {
+  const c = q => NUT.cantidadDeTexto(q, NUT.buscar(NUT.BASE, q)[0]).q;
+  assert.strictEqual(c('una orden de alitas'), 300); assert.strictEqual(c('10 alitas'), 300); assert.strictEqual(c('medio kilo de carnitas'), 500);
+  assert.strictEqual(c('3 huevos con jamón'), 210); assert.strictEqual(c('media torta'), 140);
 });
 
 test('buscar es tolerante: porciones, sinónimos, errores de dedo y palabras que faltan', () => {

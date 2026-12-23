@@ -59,7 +59,7 @@ const filasHoja = p => p.evaluate(() => { const op = cola().filter(o => o.action
 
     // IA lenta: mientras piensa salen sugerencias del catálogo; si tarda, avisa y la respuesta tardía igual aparece
     await p.evaluate(() => { LIMITE_IA_COMIDA = 1000; }); await p.waitForTimeout(100);
-    await p.fill('#iaComida', 'cuatro rebanadas de pizza'); await p.click('text=Calcular'); await p.waitForTimeout(500);
+    await p.fill('#iaComida', 'cuatro rebanadas de pizza'); await p.evaluate(() => { calcularComida(true); }); await p.waitForTimeout(500);
     const mientras = await p.evaluate(() => ({ cargando: COMIDA_IA.cargando, loc: (COMIDA_IA.locales || []).map(a => a.n), seg: !!$('iaSeg') }));
     ok('Mientras piensa: sugerencias del catálogo y los segundos que lleva', mientras.cargando && mientras.loc.some(n => /pizza/i.test(n)) && mientras.seg, mientras);
     await p.waitForTimeout(1000);
