@@ -19,7 +19,7 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
   await p.goto(BASE); await p.waitForTimeout(1500);
   try {
     await p.evaluate(() => verTab('Comida'));
-    await p.fill('#iaComida', 'ensalada de atún con pasta y una galleta'); await p.click('text=Calcular'); await p.waitForTimeout(600);
+    await p.fill('#iaComida', 'ensalada de atún con pasta, sin aderezo, y una galleta'); await p.click('text=Calcular'); await p.waitForTimeout(600);
     const gal = p.locator('.iacard .iitem', { hasText: 'Galleta' });
     ok('La galleta se cuenta por piezas', /1 pza/.test(await gal.innerText()));
     await gal.locator('button[aria-label="Más"]').click(); await gal.locator('button[aria-label="Más"]').click(); await p.waitForTimeout(150);

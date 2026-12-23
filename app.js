@@ -55,12 +55,14 @@ const ALMACEN = {
   gym_prot_: 'lo que comiste ese día', gym_protmeal_: 'en qué comida va cada cosa de ese día', gym_peso_: 'tu peso de ese día', gym_cint_: 'tu cintura de ese domingo',
   gym_hidrata_: 'agua antes de correr (por fecha)', gym_ayer_no_: 'no preguntar por lo de ayer (por fecha)', gym_repetido_: 'ya repetiste el día de ayer (por fecha)',
   gym_food_counts: 'cuántas veces usas cada comida (para ordenar los botones)', gym_food_meal: 'en qué comida sueles poner cada cosa', gym_alim_usados: 'alimentos del catálogo que ya usaste',
+  gym_foto_espera: 'abriste la cámara desde Comida y la foto aún no llega (para avisarte si tu celular cerró la app)',
   gym_reg: 'tus registros de comida por id (para editar y deshacer)', gym_mis: 'tus ejercicios por grupo: tu orden y los que quitaste (v11.4)', gym_widget_ids: 'comidas del widget ya tomadas',
   // Reloj Garmin (tu hoja "Garmin 2026"; ver garmin.js)
   gym_garmin_api: 'URL /exec de tu hoja Garmin 2026', gym_garmin_key: 'la clave de tu hoja Garmin 2026', gym_garmin_data: 'lo último que mandó tu hoja de Garmin',
   gym_garmin_hora: 'cuándo llegó lo último de Garmin',
   gym_garmin_trotes: 'carreras del reloj que ya se mandaron a Trotes (uid ga-…)',
   gym_reloj_ia: 'lo que dijo la IA del reloj de cada día que le preguntaste (últimos 14)',
+  gym_charla: 'tus preguntas y respuestas del chat (las últimas 40)', gym_charla_pos: 'dónde dejaste el globo del chat',
   // v11.0: el chat con el coach se quitó; se borra lo que quedó guardado (ver arrancar en inicio.js)
   gym_chat: 'la plática con el coach (ya no se usa: se borra al abrir)', gym_chat_ant: 'la plática anterior (ya no se usa: se borra al abrir)'
 };
@@ -350,7 +352,7 @@ let NATIVO_LISTO = false, RECARGA_PENDIENTE = false;
 // Hay algo a medias en pantalla: teclado abierto, una ventana, un campo con el cursor o una sesión en curso
 function ocupado() {
   const a = document.activeElement;
-  return $('kp').classList.contains('show') || $('modal').classList.contains('show') || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || sesionActiva();
+  return fotoOcupada() || $('kp').classList.contains('show') || $('charla') && $('charla').classList.contains('show') || $('modal').classList.contains('show') || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || sesionActiva();
 }
 function iniciarNativo() {
   if (!NATIVO || NATIVO_LISTO) return;
@@ -653,7 +655,7 @@ function arrancar() {
   window.addEventListener('online', () => { pintarSync(); enviar(); refrescar(); });
   window.addEventListener('offline', pintarSync);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && RECARGA_PENDIENTE) return location.reload();   // la versión nueva, al salir de la app
+    if (document.visibilityState === 'hidden' && RECARGA_PENDIENTE && !fotoOcupada()) return location.reload();   // la versión nueva, al salir de la app
     if (document.visibilityState === 'visible') {
       revisarDia(); enviar(); refrescar(); tickRest();
       if (NATIVO && DATA) { consumirAccion(); tomarColaWidget(); leerSalud(); }
@@ -666,7 +668,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v12.11';
+const VERSION_APP = 'v13.0';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.2';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);
@@ -676,6 +678,7 @@ let ULT_LECTURA = 0;
 function refrescar() { if (Date.now() - ULT_LECTURA > 60000) actualizar(); }
 // Otra persona en este celular: se borra todo lo de la cuenta anterior menos la cola (sus pendientes se suben con su clave)
 function cambiarDeCuenta() {
+  olvidarFT();
   LS.claves().filter(k => /^gym_/.test(k) && !['gym_queue', 'gym_api', 'gym_key', 'gym_disp', 'gym_tema', 'gym_local', 'gym_inicio'].includes(k)).forEach(k => LS.del(k));
   if (NATIVO) nativo('GymNativo', 'tomarCola').then(r => {   // las comidas del widget eran de la otra cuenta
     const ids = ((r && r.items) || []).map(x => x.id).filter(Boolean);

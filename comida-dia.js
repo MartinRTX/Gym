@@ -51,19 +51,49 @@ function comidaQueFalla() {
   return peor;
 }
 const textoFalla = f => 'tu ' + nombreDeComida(f.m).toLowerCase() + (f.fin ? ' del fin de semana' : ' entre semana') + ' promedia ' + f.g + ' g';
+// Tu día: desayuno, comida y cena con lo que lleva cada una. El + agrega ahí; tocar algo lo corrige o lo quita
 function tarjetaPorComida() {
-  const dia = diaComida(), g = gramosPorComida(prot, etiquetas(dia, prot.length)), sel = comidaActual(), falla = COMIDA_DIA ? null : comidaQueFalla();
+  const dia = diaComida(), t = etiquetas(dia, prot.length), g = gramosPorComida(prot, t), sel = comidaActual(), falla = COMIDA_DIA ? null : comidaQueFalla();
   const ayuda = falla ? completarProt(META_COMIDA - falla.g) : [];
-  return crudo(html`<div class="card porcomida"><div class="row between"><div class="t1">Por comida</div><span class="muted" style="font-size:12px">~${META_COMIDA} g en cada una</span></div>` +
-    html`<div class="comidas3">${COMIDAS.map(c => {
-      const v = Math.round(g[c[0]]);
-      return html`<button class="${c[0] === sel ? 'on' : ''}${v >= META_COMIDA ? ' ok' : v > 0 ? ' baja' : ''}" ${on('elegirComidaDe', c[0])}>` +
-        html`<span>${c[1]}</span><b class="num">${v} g</b><small>${v >= META_COMIDA ? '✓ listo' : v > 0 ? 'faltan ' + (META_COMIDA - v) : 'sin anotar'}</small></button>`;
-    }).map(crudo)}</div>` +
-    html`<div class="muted" style="font-size:12.5px;margin-top:8px">Lo que agregues va a <b style="color:var(--text)">${nombreDeComida(sel)}</b>${sel === COMIDA_SEL && Date.now() - COMIDA_SEL_T < 2 * 3600e3 ? '' : ' (por la hora)'} · toca otra para cambiar${
-      g.sin ? ' · ' + Math.round(g.sin) + ' g sin comida marcada' : ''}</div>` +
-    (falla ? html`<div class="tip acc" style="margin:10px 0 0">En 2 semanas, ${textoFalla(falla)}: ahí se te escapa la proteína.${
+  const fila = i => {
+    const m = macrosDe(prot[i]), r = regDe(prot[i]);
+    const ojo = avisosItem(m, r && r.q, r ? r.src : esRec(prot[i]) ? 'receta' : '', r && (r.partes || partesSiNoCambio(r)), tDe(prot[i])).length;
+    return crudo(html`<button${ojo ? html` class="grande"` : ''} ${on('abrirItemDia', i)}><span class="nm">${ojo ? '! ' : ''}${tDe(prot[i])}</span>` +
+      html`<span class="mac"><b>${Math.round(m.p || 0)} g</b>${m.k !== null && m.k !== undefined ? ' · ' + Math.round(m.k) + ' kcal' : ''}</span></button>`);
+  };
+  const bloque = c => {
+    const idx = prot.map((k, i) => i).filter(i => (t[i] || null) === c[0]), v = Math.round(g[c[0] || 'sin']), k = Math.round(idx.reduce((a, i) => a + (macrosDe(prot[i]).k || 0), 0));
+    if (!c[0] && !idx.length) return '';
+    const sub = !idx.length ? 'Sin anotar' : v + ' g de proteína' + (k ? ' · ' + k.toLocaleString('es-MX') + ' kcal' : '');
+    return crudo(html`<div class="cm-mom${c[0] === sel ? ' on' : ''}"><div class="cm-mh">` +
+      (c[0] ? html`<button class="cm-mt" ${on('elegirComidaDe', c[0])} aria-pressed="${c[0] === sel ? 'true' : 'false'}"><b>${c[1]}${c[0] === sel ? html`<em>Se anota aquí</em>` : ''}</b><small>${sub}</small></button>` +
+        html`<button class="cm-mas" ${on('abrirAgregar', c[0])} aria-label="Agregar a ${c[1].toLowerCase()}">+</button>`
+        : html`<div class="cm-mt"><b>${c[1]}</b><small>${sub}</small></div>`) + html`</div>` +
+      (idx.length ? html`<div class="eaten">${idx.map(fila)}</div>` : '') + html`</div>`);
+  };
+  return crudo(html`<div class="card porcomida"><div class="row between"><div class="t1">${COMIDA_DIA ? 'Ese día comiste' : 'Tu día'}</div><span class="muted" style="font-size:12.5px">Ideal: ${META_COMIDA} g de proteína en cada una</span></div>` +
+    html`${COMIDAS.concat([[null, 'Sin comida marcada', '']]).map(bloque)}` +
+    (falla ? html`<div class="tip acc" style="margin:12px 0 0">En 2 semanas, ${textoFalla(falla)}: ahí se te escapa la proteína.${
       ayuda.length ? ' Con ' + ayuda.map(nombreComida).join(' + ') + ' llegas a ' + META_COMIDA + ' g.' : ''}</div>` : '') + '</div>');
+}
+// El + de cada comida: las formas de agregar y lo que más comes, sin salir de ahí
+let AGREGAR_N = 0;
+function abrirAgregar(c) { COMIDA_SEL = c; COMIDA_SEL_T = Date.now(); AGREGAR_N = 0; hap('tecla'); pintarComida(); pintarAgregar(); abrirModal(); }
+function pintarAgregar() {
+  const m = comidaActual(), op = (ico, tx, accion) => html`<button ${accion}><i>${crudo(ico)}</i><span>${tx}</span></button>`;
+  $('sheet').innerHTML = html`<div class="row between"><div class="t2">Agregar a ${nombreDeComida(m).toLowerCase()}</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
+    html`<div class="cm-op">${op(ICO_CAM, 'Foto', on('fotoLibre', false))}${op(ICO_LAPIZ, 'Escribir', on('escribirComida'))}${op(ICO_LUPA, 'Buscar', on('abrirBuscador'))}${op(ICO_BARRAS, 'Código', on('abrirCamaraSola'))}</div>` +
+    html`<div class="tpaso">Con un toque</div><div class="foods">${comidasOrdenadas().slice(0, 12).map(f => botonComida(f, false, 'addProtHoja'))}</div>` +
+    (AGREGAR_N ? html`<div class="acts"><button class="btn" ${on('cerrarModal')}>Listo · ${AGREGAR_N} agregada${AGREGAR_N > 1 ? 's' : ''}</button></div>` : '');
+}
+function addProtHoja(k) { const y = $('sheet').scrollTop; addProt(k); AGREGAR_N++; pintarAgregar(); $('sheet').scrollTop = y; }
+function escribirComida() { cerrarModal(); const t = $('iaComida'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } else abrirBuscador(); }
+// Todo lo que se agrega con un toque: primero lo que más usas, luego lo tuyo y luego lo demás
+function comidasOrdenadas() {
+  const cuenta = LS.get('gym_food_counts', {}), vistas = {};
+  const propias = recetasComoBotones().filter(r => /^@r-/.test(r.k)).map(r => Object.assign(r, { fav: true }));
+  return misComidas().concat(propias, FOODS.filter(f => f.k !== 'Licuado')).filter(f => !vistas[f.k] && (vistas[f.k] = true))
+    .map((f, i) => ({ f: f, i: i, n: cuenta[f.k] || 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map(x => x.f);
 }
 
 // "¿Ayer comiste tu día típico?": si ayer quedó sin proteína, se registra con un toque
@@ -102,68 +132,58 @@ function diaTipicoLista() {
   const cuenta = LS.get('gym_food_counts', {});
   return FOODS.slice().sort((a, b) => (cuenta[b.k] || 0) - (cuenta[a.k] || 0)).filter(f => cuenta[f.k]).slice(0, 3).map(f => f.k);
 }
+// Los últimos 7 días: cuánto de tu meta de proteína cubriste. Tocar uno lo abre para ver o corregir
+function semanaComida() {
+  const meta = metaProt(), h = hoy(), de = diaComida();
+  return html`<div class="cm-sem">${[6, 5, 4, 3, 2, 1, 0].map(n => {
+    const k = sumarDias(h, -n), l = k === de ? prot : LS.get('gym_prot_' + k, null) || [], p = Math.min(100, Math.round(protTotal(l) / Math.max(1, meta) * 100));
+    return crudo(html`<button class="${k === de ? 'on' : ''}${p >= 100 ? ' lleno' : ''}" ${on('comidaDe', n ? k : null)} aria-label="${n ? diaCorto(k) : 'Hoy'}: ${p} % de tu proteína"><span>${n ? DSEM[new Date(k + 'T12:00:00').getDay()] : 'hoy'}</span><b class="num">${Number(k.slice(8))}</b><i style="--p:${p}%"></i></button>`);
+  })}</div>`;
+}
+let VER_FOODS = false;
+let CAT_PRONTO = false;
 function pintarComida() {
+  // El catálogo se baja al entrar a Comida, no hasta que buscas: así ya está listo cuando escribes
+  if (!CAT_PRONTO && navigator.onLine) { CAT_PRONTO = true; setTimeout(() => cargarCatalogo().catch(() => { CAT_PRONTO = false; }), 1500); }
   asegurarProt();
-  const meta = metaProt(), tot = protTotal(), pct = Math.min(1, tot / meta), falta = meta - tot;
-  const R = 74, C = 2 * Math.PI * R;
-  const cuenta = LS.get('gym_food_counts', {});
-  // Tus recetas propias (guardadas desde la IA) van junto a tus comidas
-  const propias = recetasComoBotones().filter(r => /^@r-/.test(r.k)).map(r => Object.assign(r, { fav: true }));
-  const todas = FOODS.concat(misComidas(), propias);
-  const top = todas.slice().sort((a, b) => (cuenta[b.k] || 0) - (cuenta[a.k] || 0)).slice(0, 3).filter(f => cuenta[f.k]);
-  const tipico = diaTipicoLista();
-  let h = '';
+  const meta = metaProt(), tot = protTotal(), pct = Math.min(1, tot / meta), falta = meta - tot, R = 74, C = 2 * Math.PI * R, tipico = diaTipicoLista();
+  let h = seguroNut(semanaComida, 'semana');
   if (COMIDA_DIA) h += html`<div class="otro">${crudo(ICO.cal)}<span>Comida del ${diaCorto(COMIDA_DIA)}</span>${HIST.dia === COMIDA_DIA ? html`<button class="btn" ${on('histListo')}>Listo</button>` : html`<button class="btn" ${on('comidaDe', null)}>Volver a hoy</button>`}</div>`;
   else h += tarjetaAyer();
-  // Anillo: al tocarlo alterna entre lo registrado y lo que te falta
+  // Resumen: el anillo de proteína (al tocarlo alterna entre lo registrado y lo que falta) y junto calorías, carbos y grasa
   const verFalta = RING_FALTA && falta > 0;
-  h += html`<div class="card protcard"><div class="row between"><div class="t2">Proteína de ${COMIDA_DIA ? 'ese día' : 'hoy'}</div>` +
-    html`<span class="muted">Meta ${meta} g</span></div>` +
-    html`<button class="ring" ${on('alternarRing')} aria-label="Cambiar entre registrado y lo que falta"><svg viewBox="0 0 170 170">` +
+  h += html`<div class="card protcard"><div class="cm-res"><button class="ring" ${on('alternarRing')} aria-label="Cambiar entre registrado y lo que falta"><svg viewBox="0 0 170 170">` +
     html`<circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--card2)" stroke-width="13"/>` +
-    html`<circle cx="85" cy="85" r="${R - 14}" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 5"/>` +
     html`<circle cx="85" cy="85" r="${R}" fill="none" stroke="var(--ok)" stroke-width="13" stroke-linecap="round" ` +
     html`stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)"/></svg>` +
-    html`<div><div class="lbl">${verFalta ? 'Te faltan' : 'Registrado'}</div><div class="v num">${verFalta ? falta : tot}${
-      verFalta ? '' : html`<small>/${meta}</small>`}</div><div class="muted">gramos</div></div></button>` +
-    html`<div class="row between falta"><div class="t1">${falta > 0 ? 'Te faltan ~' + falta + ' g' : '¡Meta cumplida!'}</div>` +
-    (falta <= 0 ? html`<span class="pill ok">✓ Listo</span>` : '') + '</div>' +
-    html`<div class="consejo">${falta > 0 ? textoCompletar(falta) : 'Bien hecho hoy'}</div>${crudo(seguroNut(tarjetaMacros, 'macros'))}</div>`;
-  h += seguroNut(filaSiempre, 'de siempre');
+    html`<div><div class="cm-et">${verFalta ? 'Te faltan' : 'Proteína'}</div><div class="v num">${verFalta ? falta : tot}</div><div class="cm-de">${verFalta ? 'gramos' : 'de ' + meta + ' g'}</div></div></button>` +
+    html`${crudo(seguroNut(tarjetaMacros, 'macros'))}</div>` +
+    html`<div class="cm-falta">${falta > 0 ? html`<b>Te faltan ${falta} g de proteína.</b> ${/^Te faltan/.test(textoCompletar(falta)) ? '' : textoCompletar(falta) + '.'}` : html`<b>¡Meta cumplida!</b> Ya cubriste tu proteína.`}</div></div>`;
+  h += tarjetaFT() + tarjetaComidaIA();
   h += seguroNut(filaHabitos, 'hábitos');
-  h += botonRepetirAyer();
-  if (!COMIDA_DIA) h += html`<button class="link" style="margin:0 2px 10px" ${on('abrirRepetir')}>Repetir una comida de otro día</button>`;
+  h += seguroNut(filaSiempre, 'de siempre');
+  h += tarjetaPorComida();
+  // Atajos: un día completo o una comida ya hecha
+  h += html`<h2>Atajos</h2>` + botonRepetirAyer();
   if (!prot.length && tipico.length) h += html`<button class="tipico" ${on('diaTipico')}><span style="flex:1"><b>Mi día típico</b> <span class="pill ok">+${
     protTotal(tipico)} g</span><small>${tipico.map(k => FOODS.some(f => f.k === k) ? k : tDe(k).split(' · ')[0]).join(' · ')}</small></span><span class="mas">＋</span></button>`;
-  if (top.length) h += html`<div class="row between"><h2>Lo que más comes</h2><span class="muted" style="font-size:12px">Frecuentes</span></div><div class="foods tops">${top.map(f => botonComida(f, true))}</div>`;
-  const favs = misComidas().concat(propias).filter(f => !top.some(t => t.k === f.k));
-  if (favs.length || QUITAR_FAV) h += html`<div class="row between"><h2>Mis comidas</h2><button class="link" ${on('alternarQuitarFav')}>${QUITAR_FAV ? 'Listo' : 'Editar'}</button></div>` +
+  if (!COMIDA_DIA) h += html`<div class="cm-links"><button class="link" ${on('abrirRepetir')}>Repetir una comida de otro día</button>` +
+    html`<button class="link" ${on('editarTipico', true)}>${tipico.length ? 'Editar mi día típico' : 'Arma tu día típico'}</button></div>`;
+  // Con un toque: lo que más usas primero; lo demás, al pedirlo
+  const todas = QUITAR_FAV ? comidasOrdenadas().filter(f => f.fav) : comidasOrdenadas(), hayFav = todas.some(f => f.fav), ver = QUITAR_FAV || VER_FOODS ? todas : todas.slice(0, 8);
+  h += html`<div class="row between"><h2>Con un toque</h2>${hayFav || QUITAR_FAV ? html`<button class="link" ${on('alternarQuitarFav')}>${QUITAR_FAV ? 'Listo' : 'Editar las mías'}</button>` : ''}</div>` +
     (QUITAR_FAV ? html`<div class="muted" style="margin:-4px 0 8px;font-size:13px">Toca una para quitarla de tus comidas</div>` : '') +
-    html`<div class="foods">${(QUITAR_FAV ? misComidas().concat(propias) : favs).map(f => botonComida(f, false))}</div>`;
-  h += html`<div class="row between"><h2>Agregar</h2><span class="rapido">Toque rápido</span></div><div class="foods">${FOODS.filter(f => !top.includes(f) && f.k !== 'Licuado').map(f => botonComida(f, false))}</div>`;
-  // Primero los botones para agregar (lo que más usas); después en qué comida va y tu día típico
-  h += tarjetaPorComida() + tarjetaComidaIA();
-  if (!COMIDA_DIA) h += html`<button class="link tipico-ed" ${on('editarTipico', true)}>${tipico.length ? 'Editar mi día típico' : 'Arma tu día típico: lo agregas con un toque'}</button>`;
-  if (prot.length) {
-    const t = etiquetas(diaComida(), prot.length);
-    h += html`<h2>${COMIDA_DIA ? 'Ese día comiste' : 'Hoy comiste'} · toca para corregir o quitar</h2>${COMIDAS.concat([[null, 'Sin comida marcada', '•']]).map(c => {
-      const idx = prot.map((k, i) => i).filter(i => (t[i] || null) === c[0]);
-      return idx.length ? html`<div class="muted comida-l">${c[1]}</div><div class="eaten">${idx.map(i => { const m = macrosDe(prot[i]), r = regDe(prot[i]);
-        const ojo = avisosItem(m, r && r.q, r ? r.src : esRec(prot[i]) ? 'receta' : '', r && (r.partes || partesSiNoCambio(r)), tDe(prot[i])).length;
-        return html`<button${ojo ? html` class="grande"` : ''} ${on('abrirItemDia', i)}>${ojo ? '! ' : ''}${tDe(prot[i])}` +
-        html`<span class="mac">${Math.round(m.p || 0)} g prot${m.k !== null && m.k !== undefined ? ' · ' + Math.round(m.k) + ' kcal' : ''}</span></button>`; }).map(crudo)}</div>` : '';
-    })}`;
-  }
-  h += '<p class="muted" style="margin-top:14px">Cantidades aproximadas. Lo que cuenta es acercarte a la meta casi todos los días.</p>';
+    html`<div class="foods">${ver.map(f => botonComida(f, false))}</div>` +
+    (!QUITAR_FAV && todas.length > 8 ? html`<button class="btn ghost block cm-todas" ${on('verFoods')}>${VER_FOODS ? 'Ver menos' : 'Ver todas (' + todas.length + ')'}</button>` : '');
   $('vComida').innerHTML = h;
 }
-function botonComida(f, esTop) {
+function verFoods() { VER_FOODS = !VER_FOODS; hap('tecla'); pintarComida(); }
+function botonComida(f, _top, accion) {
   const c = prot.filter(k => k === f.k).length;
-  const quitar = QUITAR_FAV && f.fav;
-  return crudo(html`<button class="food${esTop ? ' top' : ''}${f.fav ? ' fav' : ''}${quitar ? ' quitar' : ''}" ` +
-    html`${quitar ? (f.rec ? on('quitarReceta', f.k.slice(1)) : on('quitarFav', f.t)) : on('addProt', f.k)}>` +
-    html`<b>+${f.g} g</b><span class="nom">${f.t}</span>` +
-    html`${c && !quitar ? html`<span class="c">×${c}</span>` : ''}${esTop ? html`<span class="mas">＋</span>` : ''}</button>`);
+  const quitar = QUITAR_FAV && f.fav && !accion;
+  return crudo(html`<button class="food${f.fav ? ' fav' : ''}${quitar ? ' quitar' : ''}" ` +
+    html`${quitar ? (f.rec ? on('quitarReceta', f.k.slice(1)) : on('quitarFav', f.t)) : accion ? on(accion, f.k) : on('addProt', f.k)}>` +
+    html`<span class="nom">${f.t}</span><b>${quitar ? 'Quitar' : '+' + f.g + ' g'}</b>${c && !quitar ? html`<span class="c">×${c}</span>` : ''}</button>`);
 }
 function cambiarProt() {
   const dia = diaComida();
@@ -323,19 +343,23 @@ const canalProt = () => canalPeso().then(() => nativo('LocalNotifications', 'cre
 let COMIDA_IA = null;
 let QUITAR_FAV = false, RING_FALTA = false;
 function tarjetaComidaIA() {
-  if (!DATA.ia) return '';
-  const c = COMIDA_IA || {};
-  let h = html`<div class="card iacard"><div class="row between" style="margin-bottom:8px"><div class="t1">Registro Inteligente</div><span class="pill pri">IA asistida</span></div>` +
-    html`<textarea id="iaComida" maxlength="600" placeholder="Ej. 3 tacos de asada y una coca · o toca , toma la tabla nutrimental y escribe: me comí la mitad" ${ev('input', 'textoComidaIA', VALOR)}>${c.texto || ''}</textarea>` +
-    html`<div class="fila-ia">${crudo(botonMic('iaComida', 'calcularComida'))}${scriptEtiqueta() ? html`<button class="mic" ${on('fotoConNota')} aria-label="Foto de la etiqueta o de tu comida con lo que escribiste">${crudo(ICO_CAM)}</button>` : ''}` +
-    html`<button class="btn" ${on('calcularComida')}>${c.cargando ? 'Preguntar de nuevo' : 'Calcular'}</button></div>`;
+  // Sin IA conectada: se dice cómo tenerla (con hoja, la activa tu script)
+  if (!DATA.ia) return DATA.local ? crudo(html`<div class="card iacard sin"><div class="t1">Registra con una foto o escribiendo</div><p class="muted">Conecta la IA con tu clave: le tomas foto a tu plato o escribes qué comiste y calcula todo.</p>` +
+    html`<div class="acts"><button class="btn" ${on('abrirIA', false)}>Conectar la IA</button></div></div>`) : '';
+  const c = COMIDA_IA || {}, conFoto = scriptNut();
+  let h = html`<div class="card iacard"><label class="t1" for="iaComida">¿Qué comiste?</label>` +
+    html`<textarea id="iaComida" maxlength="600" placeholder="Ej. 3 tacos de asada y una coca" ${ev('input', 'textoComidaIA', VALOR)}>${c.texto || ''}</textarea>` +
+    html`<div class="fila-ia">${conFoto ? html`<button class="mic" ${on('fotoConNota', false)} aria-label="Foto de tu comida o de la etiqueta">${crudo(ICO_CAM)}</button><button class="mic" ${on('fotoConNota', true)} aria-label="Elegir una foto de la galería">${crudo(ICO_GAL)}</button>` : ''}` +
+    html`${crudo(botonMic('iaComida', 'calcularComida'))}<button class="btn" ${on('calcularComida')}>${c.cargando ? 'Preguntar de nuevo' : 'Calcular'}</button></div>`;
   // Mientras piensa puedes corregir el texto y volver a preguntar: la respuesta vieja se ignora
-  if (c.cargando) h += html`<div class="muted" style="margin-top:8px">Calculando… <span id="iaSeg" class="num">${Math.round((Date.now() - (c.desde || Date.now())) / 1000)} s</span> · ¿te equivocaste? Corrige y toca «Preguntar de nuevo».</div>`;
+  if (c.cargando) h += html`<div class="muted" style="margin-top:8px" role="status">${c.aviso || 'Calculando…'} <span id="iaSeg" class="num">${Math.round((Date.now() - (c.desde || Date.now())) / 1000)} s</span> · ¿te equivocaste? Corrige y toca «Preguntar de nuevo».</div>`;
   if (c.error) h += html`<div class="muted" style="margin-top:8px;color:var(--bad)">${c.error}</div>`;
   if (c.locales) h += html`<div style="margin-top:8px">${c.locales.length ? html`<div class="muted" style="font-size:13.5px;margin-bottom:4px">${c.cargando ? 'Mientras: ¿es alguno de estos? Tócalo y no esperas a la IA' : '¿Es alguno de estos? (catálogo, funciona sin internet)'}</div>${
       c.locales.map(a => html`<button class="bres" ${on('elegirNut', a.id)}><span class="nm">${a.n}<small>por 100 ${a.u}: <b>${Math.round(a.p * 10) / 10} g prot</b> · ${Math.round(a.k)} kcal</small></span></button>`)}` : ''}` +
       html`<button class="link" style="margin:6px 2px" ${on('buscarTextoIA')}>Buscar en el catálogo</button></div>`;
   if (c.items && c.items.length) {
+    if (c.deFoto && c.mini) h += html`<div class="ft-res"><img src="${c.mini}" alt="Tu foto"><div><b>Esto vi en tu foto</b><small>Es un cálculo aproximado: revisa las porciones con − y + antes de agregar.</small></div></div>`;
+    if (c.duda && c.seguro !== 'alta') h += html`<div class="tip acc" style="margin:10px 0 0">No estoy seguro: ${c.duda}</div>`;
     const tot = c.items.filter(x => x.on).reduce((a, x) => a + x.g, 0), kcal = c.items.filter(x => x.on).reduce((a, x) => a + (x.k || 0), 0);
     h += html`<div style="margin-top:10px">${c.items.map((x, i) => crudo(html`<div class="iitem${x.on ? '' : ' off'}">` +
       html`<button class="mini${x.on ? ' on' : ''}" ${on('alternarItemIA', i)} aria-label="Incluir">✓</button>` +
@@ -348,6 +372,9 @@ function tarjetaComidaIA() {
       html`<button class="mini" ${on('porcionItemIA', i, 1)} aria-label="Más">+</button>` +
       html`<button class="mini${x.fav ? ' on' : ''}" ${on('guardarFav', i)} aria-label="Guardar en mis comidas">Guardar</button></div>` +
       ingredientesItemIA(x, i)))}</div>`;
+    if (c.deFoto && c.fotos) h += html`<div class="ft-corr"><input id="ftNota" class="campo" maxlength="200" placeholder="¿Algo no es así? Dímelo" aria-label="Corregir lo que vio en la foto"><button class="btn ghost" ${on('corregirFoto')}>Corregir</button></div>`;
+    else h += html`${c.deCatalogo ? html`<div class="muted" style="margin:10px 0 0;font-size:13.5px">Con el catálogo, al instante. ¿No es así? <button class="link" ${on('calcularConIA')}>Preguntarle a la IA</button></div>` :
+      html`<div class="ft-corr"><input id="iaNota" class="campo" maxlength="200" placeholder="${c.duda ? 'Contéstame aquí' : '¿Algo no es así? Dímelo'}" aria-label="Corregir lo que calculó la IA"><button class="btn ghost" ${on('corregirTextoIA')}>Corregir</button></div>`}`;
     if (c.consejo) h += html`<div class="muted" style="margin:8px 0 0;font-size:13.5px">${c.consejo}</div>`;
     if (c.items.length > 1) h += html`<button class="link" style="margin:8px 2px 0" ${on('guardarRecetaIA')}>Guardar como receta</button>`;
     h += html`<div class="acts"><button class="btn ghost" ${on('descartarComidaIA')}>Descartar</button>` +
@@ -355,12 +382,46 @@ function tarjetaComidaIA() {
   }
   return crudo(h + '</div>');
 }
-async function calcularComida() {
+// Lo que está tal cual en lo básico o en tus productos se calcula aquí mismo, sin esperar a la IA ("3 tacos de asada y una coca").
+// Regresa null si algo no se entiende con seguridad o si explicas detalles: eso sí es para la IA.
+const partesDeTexto = t => String(t).toLowerCase().replace(/(\d)[.,](\d)/g, '$1·$2').split(/[,.;+\n]|\by\b/).map(x => x.replace(/·/g, '.').trim()).filter(x => x.length > 1);
+function comidaAlInstante(texto) {
+  if (texto.length > 140 || /prote[ií]na(?!\s*$)|kcal|calor[ií]|etiqueta|\bsin\b|mitad|compart|menos|casi|\bno\b|\bera|poquit|integral casero/i.test(texto.replace(/scoops? de prote[ií]na/gi, 'scoop'))) return null;
+  const usados = Object.values(LS.get('gym_alim_usados', {})), vistos = {}, lista = NUT.BASE.concat(nutCfg().productos, usados).filter(a => !vistos[a.id] && (vistos[a.id] = true));
+  const uno = q => { const r = /** @type {any} */ (NUT.buscar(lista, q, 1)); return r.length && r.segura ? [[r[0], q]] : null; };
+  const out = [];
+  for (const q of partesDeTexto(texto)) {
+    // "huevos con jamón" existe completo; "huevos con frijoles" son dos cosas
+    const r = uno(q) || (/\bcon\b/.test(q) ? q.split(/\bcon\b/).map(x => uno(x.trim())).reduce((a, x) => a && x ? a.concat(x) : null, []) : null);
+    if (!r) return null;
+    out.push(...r);
+  }
+  if (!out.length || out.length > 8) return null;
+  return { deCatalogo: true, items: out.map(([a, q]) => {
+    const dijo = NUT.cantidadDeTexto(q, a), por = (a.por || [])[0], g = dijo ? dijo.q : por ? por[1] : 100, m = NUT.macros(a, g);
+    const pza = (a.por || []).find(x => /^1 (?!porci|plato|taza|vaso|orden|cuchar|scoop|lata|botella|bolsa|puño|copa|caballito|rollo|taz[oó]n|caguama)/i.test(x[0])), n = pza ? NUT.r1(g / pza[1]) : 0;
+    return { nombre: a.n.replace(/,/g, '').slice(0, 60), gramos: NUT.r1(g), g: Math.round(m.p), c: NUT.r1(m.c), f: NUT.r1(m.f), k: Math.round(m.k), fib: NUT.r1(m.fib || 0), fijo: [], ingredientes: [],
+      piezas: pza && Math.abs(n * 2 - Math.round(n * 2)) < 0.02 && n > 0 && n <= 50 ? n : null, g_pieza: pza ? pza[1] : null,
+      nota: dijo ? dijo.texto : 'No dijiste cuánto: puse ' + (por ? por[0].toLowerCase() : '100 g') };
+  }) };
+}
+// "Preguntarle a la IA" (ya no el catálogo) y corregirle con tus palabras lo que no entendió
+function calcularConIA() { calcularComida(true); }
+function corregirTextoIA() {
+  const t = $('iaNota'), v = t ? t.value.trim() : '', c = COMIDA_IA;
+  if (!v || !c) return toast('Escribe qué hay que corregir');
+  c.texto = (c.texto.trim().replace(/[.\s]+$/, '') + '. ' + v).slice(0, 600);
+  const caja = $('iaComida'); if (caja) caja.value = c.texto;
+  calcularComida(true);
+}
+async function calcularComida(conIA) {
   const c = COMIDA_IA = COMIDA_IA || /** @type {any} */ ({});
   c.texto = ($('iaComida') || {}).value || c.texto || '';
   if (!c.texto.trim()) return toast('Escribe qué comiste');
   const id = ++COMIDA_SEQ, texto = c.texto, vigente = () => id === COMIDA_SEQ && COMIDA_IA === c;
-  c.error = ''; c.items = null; c.locales = null;
+  c.error = ''; c.aviso = ''; c.items = null; c.locales = null; c.deFoto = false; c.fotos = null; c.mini = ''; c.duda = ''; c.deCatalogo = false;
+  const ya = conIA === true ? null : comidaAlInstante(texto);
+  if (ya) { ponerRespuestaIA(c, ya); hap('ok'); return repintarComidaIA(); }
   if (!navigator.onLine) { c.error = 'Sin señal no puedo preguntarle a la IA.'; c.locales = await sugerenciasCatalogo(texto); return repintarComidaIA(); }
   // Texto copiado de una tabla nutrimental: la IA solo lo lee y la app hace las cuentas (vista previa)
   if (scriptEtiqueta() && pareceEtiqueta(texto)) {
@@ -376,14 +437,16 @@ async function calcularComida() {
   c.cargando = true; c.desde = Date.now(); repintarComidaIA(); relojIA(c);
   // Mientras la IA piensa: lo más parecido del catálogo, para que no tengas que esperarla
   sugerenciasCatalogo(texto).then(l => { if (vigente() && c.cargando && l.length) { c.locales = l; repintarComidaIA(); } }).catch(() => {});
-  const pr = apiPost('comidaIA', [texto, { meta: metaProt(), llevas: protTotal(), comido: prot.map(tDe) }]);
+  const ctx = { meta: metaProt(), llevas: protTotal(), comido: prot.map(tDe) };
+  const pr = insistirIA(() => apiPost('comidaIA', [texto, ctx]), { sigue: vigente, esperas: [1500, 4000],
+    avisar: x => { const a = x.fase === 'espera' ? x.porque + '. Lo intento otra vez…' : x.fase === 'sinred' ? 'Sin señal: espero a que regrese…' : x.intento > 1 ? 'Calculando otra vez…' : ''; if (vigente() && c.cargando && a !== (c.aviso || '')) { c.aviso = a; repintarComidaIA(); } } });
   let r = null, err = null;
   try { r = await conLimite(pr, LIMITE_IA_COMIDA); } catch (e) { err = e; }
   if (!vigente()) return;   // ya preguntaste otra cosa o la descartaste
   c.cargando = false;
   if (r && r.items && r.items.length) ponerRespuestaIA(c, r);
   else {
-    const msg = !err ? 'La IA no reconoció la comida' : err.message === 'tiempo' ? 'La IA tardó demasiado' : err.message;
+    const msg = !err ? 'La IA no reconoció la comida' : err.message === 'tiempo' ? 'La IA tardó demasiado' : porqueIA(err);
     c.error = err && err.message === 'tiempo' ? 'La IA está tardando. Elige del catálogo o espera aquí: si contesta, aparece sola.'
       : 'No se pudo calcular: ' + msg + '. Prueba con otras palabras o elige del catálogo.';
     registrarError('IA comida: ' + msg + ' · «' + texto.slice(0, 80) + '»', 'calcularComida');
@@ -398,7 +461,7 @@ async function calcularComida() {
   repintarComidaIA();
 }
 function ponerRespuestaIA(c, r) {
-  c.items = r.items.map(x => Object.assign(x, { on: true })); c.consejo = r.consejo; c.locales = null;
+  c.items = r.items.map(x => Object.assign(x, { on: true })); c.consejo = r.consejo || ''; c.duda = r.duda || ''; c.deCatalogo = !!r.deCatalogo; c.locales = null;
   // Para saber si sigue lenta: se anota cuando tarda más de 15 s (con el modelo que contestó)
   const s = Math.round((Date.now() - (c.desde || Date.now())) / 1000);
   if (s > 15) registrarError('Aviso: la IA de comida tardó ' + s + ' s (' + (r.modelo || '?') + ')', 'calcularComida');
@@ -426,7 +489,7 @@ async function sugerenciasCatalogo(texto) {
   try { await conLimite(cargarCatalogo(), 8000); } catch (e) { /* sin catálogo grande: busca en lo básico y lo tuyo */ }
   const lista = listaBusqueda(), out = /** @type {any} */ ([]);
   out.seg = {};   // de qué parte del texto salió cada uno ("3 tacos de asada"): para calcular la cantidad al tocarlo
-  texto.toLowerCase().split(/[,.;+\n]|\by\b/).map(x => x.trim()).filter(x => x.length > 2).slice(0, 4)
+  partesDeTexto(texto).slice(0, 4)
     .forEach(q => {
       // Si con todas las palabras no hay nada (un error de dedo), palabra por palabra
       let r = NUT.buscar(lista, q, 2);

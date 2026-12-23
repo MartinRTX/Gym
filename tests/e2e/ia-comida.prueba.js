@@ -24,7 +24,7 @@ const DATA = require('./datos.js'); DATA.ia = true;
   await p.evaluate(() => verTab('Comida')); await p.waitForTimeout(300);
   await p.fill('#iaComida', 'algo lento'); await p.click('text=Calcular'); await p.waitForTimeout(300);
   ok('Mientras calcula se puede volver a preguntar', await p.locator('text=Preguntar de nuevo').count() > 0);
-  await p.fill('#iaComida', 'una coca y 3 tacos de asada'); await p.click('text=Preguntar de nuevo'); await p.waitForTimeout(3200);
+  await p.fill('#iaComida', 'una coca y 3 tacos de asada sin cebolla'); await p.click('text=Preguntar de nuevo'); await p.waitForTimeout(3200);
   const items = await p.evaluate(() => COMIDA_IA.items.map(x => x.nombre).join(', '));
   ok('La respuesta vieja se ignora y queda la nueva', items === 'Coca 600 ml, Tacos de asada', items);
   const boton = await p.locator('.iacard .acts .btn:not(.ghost)').innerText();

@@ -66,7 +66,7 @@ const IMAGEN = path.join(__dirname, '..', '..', 'icon-512.png');
     await p.evaluate(() => cerrarModal());
     // 5. Varias fotos de la misma etiqueta (galón) con la nota
     await p.fill('#iaComida', 'me tomé un vaso');
-    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.iacard .fila-ia button[aria-label^="Foto"]').click()]);
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.iacard .fila-ia button[aria-label^="Elegir una foto"]').click()]);
     ok('Se pueden escoger varias fotos', fc.isMultiple());
     await fc.setFiles([IMAGEN, IMAGEN]); await p.waitForTimeout(1200);
     const f = llamadas.filter(x => x.action === 'fotoIA').pop();
