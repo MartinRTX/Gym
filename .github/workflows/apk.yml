@@ -66,10 +66,12 @@ jobs:
           ls android/app/src/main/res/mipmap-anydpi-v26/ || true
           ls android/app/src/main/res/mipmap-xxxhdpi/
 
-      - name: Permiso para el dictado por voz (Android 11+ necesita ver el servicio de reconocimiento)
+      - name: Dictado por voz y cámara (Android 11+ solo deja verlos si se declaran)
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          grep -q 'android.speech.RecognitionService' "$M" || sed -i 's#<application#<queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries>\n    <application#' "$M"
+          grep -q 'android.speech.RecognitionService' "$M" || sed -i 's#<application#<queries><intent><action android:name="android.speech.RecognitionService" /></intent><intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent></queries>\n    <application#' "$M"
+          # Sin la cámara declarada, «Tomar foto» abre la galería (Android 11+ esconde la app de cámara)
+          grep -q 'android.media.action.IMAGE_CAPTURE' "$M" || { echo "Falta declarar la cámara"; exit 1; }
           grep -n "queries" "$M"
 
       - name: Número de versión (sube solo en cada compilación)

@@ -53,6 +53,21 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v13.0 (22/12)
+
+- **Comida rediseñada** (`comida.css` nuevo, `comida-dia.js`): semana arriba, anillo con los tres macros a un lado, «¿Qué comiste?» como lo principal, «Tu día» con un + por comida (foto, escribir, buscar, código) y resultados de la IA en dos renglones.
+- **Foto de comida** (`comida-foto.js`, `ia.js`): por qué fallaba: sin hoja no existía la acción `fotoIA` (no pasaba nada); cada modelo de Gemini se probaba una vez y salía «ocupada»; si había versión nueva, la app se recargaba con la cámara abierta y se perdía la foto. Ahora `insistirIA` reintenta con pausas y dice en qué va, la foto se guarda en IndexedDB (`@foto-comida`) hasta tener resultado, y no se recarga mientras lee.
+- **Buscador y escribir**: 221 platillos en `PLATILLOS` (`nutricion.js`; valores aproximados por 100 g), corrector por cómo suena, `COMUN` (qué es «taco» o «agua» a secas). Lo que se entiende con seguridad se calcula sin IA (`comidaAlInstante`); lo demás va a la IA, que ahora devuelve `duda` y se le puede corregir. Si un modelo de Gemini no contesta pronto, se le pregunta también al siguiente.
+- **Chat** (`charla.js`): globo flotante en todas las pestañas (se arrastra). En cada pregunta manda el texto de la pantalla abierta y los datos del día. Solo contesta, no cambia nada. Con hoja usa la acción `chat` del script; sin hoja, la clave del celular.
+- `apk.yml` (rama `para-martin`) ya declara la cámara: hay que compilar e instalar ese APK una vez.
+
+## v12.11 (20/12)
+
+- «Tomar con la cámara» / «Elegir de la galería» ya no solo eligen el modo: abren de una vez la cámara o la galería para la siguiente foto que falta (antes, tocar la cámara, que ya estaba elegida, no hacía nada).
+- Recordatorio: la cámara en el APK necesita el APK con `<queries>` IMAGE_CAPTURE (compilación del 20/12 en adelante); con el APK viejo siempre sale la galería.
+
+- APK de prueba: el link daba 404 a veces. El workflow borraba el release y la etiqueta y los creaba otra vez enseguida; GitHub a veces dejaba el nuevo como borrador escondido. Ahora mueve la etiqueta y reemplaza el APK en el mismo release (`upload --clobber`), borra borradores viejos y al final revisa que el link público descargue (si no, la compilación falla).
+
 ## v12.10 (20/12)
 
 - Quitar un ejercicio con la rutina empezada: «Quitar … de la rutina» en el ejercicio abierto (si no lleva series), «Quitar» con texto en Editar, y en su menú. Con «Deshacer».

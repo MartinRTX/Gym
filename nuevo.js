@@ -12,28 +12,77 @@ const EQUIPOS_NUEVO = [['Placas', 'Máquina de placas'], ['Discos', 'Máquina de
 let NUEVO = null;   // { paso: 'fotos' | 'leyendo' | 'ficha' | 'ya', fotos: { maquina, etiqueta, otra }, f: la ficha, ia: lo que dijo la IA, error }
 
 /* ----- La conexión con la IA (solo sin hoja: con hoja, la clave vive en tu script) ----- */
-// La clave va en un encabezado, nunca en la dirección; solo se guarda en este celular y no sale en el respaldo
-async function pedirGemini(clave, cuerpo, modelos) {
+// La clave va en un encabezado, nunca en la dirección; solo se guarda en este celular y no sale en el respaldo.
+// Cada error dice si es de un momento ("pasajero": saturado, límite por minuto, sin red, respuesta cortada): insistirIA (ia.js) reintenta esos.
+const FALLA_IA = (msg, o) => Object.assign(new Error(msg), o || {});
+async function pedirGemini(clave, cuerpo, modelos, tope) {
+  const t0 = Date.now(), limite = (tope || 45000) * 1.7;   // si se fue el tiempo en uno, ya no se prueban todos los demás
   let ultimo = null;
-  for (const m of modelos || MODELOS_IA) {
-    const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
-    try {
-      const r = await fetch(URL_IA + m + ':generateContent', { method: 'POST', signal: corte.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave }, body: JSON.stringify(cuerpo) });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok) {
-        const t = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(x => x.text && !x.thought).map(x => x.text).join('').trim();
-        if (t) return t;
-        ultimo = new Error('La IA no contestó. Prueba con otra foto'); continue;
-      }
-      const txt = (j.error && j.error.message) || '';
-      if (/api key|API_KEY/i.test(txt + JSON.stringify((j.error && j.error.details) || '')) || r.status === 401 || r.status === 403) throw Object.assign(new Error('Google no aceptó tu clave. Revísala en Ajustes, Inteligencia artificial'), { clave: true });
-      ultimo = new Error(r.status === 429 ? 'Llegaste al límite de Google por ahora. Prueba más tarde o escríbelo tú' : 'La IA está ocupada. Prueba otra vez en un momento');
-    } catch (e) {
-      if (e.clave) throw e;
-      ultimo = ultimo || new Error(e.name === 'AbortError' ? 'La IA tardó demasiado' : e.message && !/fetch/i.test(e.message) ? e.message : 'No hay conexión con la IA. Revisa tu internet');
-    } finally { clearTimeout(reloj); }
-  }
+  // Si el primero no contesta pronto, se le pregunta también al siguiente y gana el que llegue antes (uno trabado ya no te hace esperar 30 s)
+  const probar = lista => new Promise((listo, mal) => {
+    const cortes = []; let i = 0, vivos = 0, fin = false, reloj = null;
+    const acabar = (fn, v) => { if (fin) return; fin = true; clearTimeout(reloj); cortes.forEach(c => c.abort()); fn(v); };
+    const otro = () => {
+      clearTimeout(reloj);
+      if (fin) return;
+      if (i >= lista.length || (ultimo && Date.now() - t0 > limite)) { if (!vivos) acabar(listo, ''); return; }
+      const c = new AbortController(); cortes.push(c); vivos++;
+      gemini1(clave, cuerpo, lista[i++], tope, c).then(t => acabar(listo, t), e => {
+        vivos--;
+        if (e.clave) return acabar(mal, e);
+        if (!ultimo || !ultimo.pasajero || e.pasajero) ultimo = e;
+        otro();
+      });
+      reloj = setTimeout(otro, Math.min(12000, (tope || 45000) / 5));
+    };
+    otro();
+  });
+  const t = await probar(modelos || MODELOS_IA);
+  if (t) return t;
+  // Ninguno de los de siempre pudo: se le pregunta a Google qué otros modelos rápidos le tocan a tu clave
+  if (!modelos && navigator.onLine) { const t2 = await probar(await otrosModelos(clave)); if (t2) return t2; }
   throw ultimo;
+}
+async function gemini1(clave, cuerpo, modelo, tope, corte) {
+  corte = corte || new AbortController();
+  const reloj = setTimeout(() => corte.abort(), tope || 45000);
+  const mandar = c => fetch(URL_IA + modelo + ':generateContent', { method: 'POST', signal: corte.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave }, body: JSON.stringify(c) });
+  try {
+    // Pensando poco: rápido, y lo que piensa no se come el espacio de la respuesta (salía cortada)
+    const gen = cuerpo.generationConfig || {};
+    let r = await mandar(Object.assign({}, cuerpo, { generationConfig: Object.assign({ thinkingConfig: { thinkingLevel: 'low' } }, gen) }));
+    let j = await r.json().catch(() => ({}));
+    if (r.status === 400 && /thinking/i.test(JSON.stringify(j))) { r = await mandar(cuerpo); j = await r.json().catch(() => ({})); }
+    if (r.ok) {
+      const c = (j.candidates || [])[0] || {}, t = ((c.content || {}).parts || []).filter(x => x.text && !x.thought).map(x => x.text).join('').trim();
+      if (t && !(c.finishReason === 'MAX_TOKENS' && gen.responseMimeType)) return t;
+      throw FALLA_IA('La IA contestó a medias. Prueba otra vez', { pasajero: true });
+    }
+    const txt = (j.error && j.error.message) || '', det = JSON.stringify((j.error && j.error.details) || '');
+    if (/api key|API_KEY/i.test(txt + det) || r.status === 401 || r.status === 403) throw FALLA_IA('Google no aceptó tu clave. Revísala en Ajustes, Inteligencia artificial', { clave: true });
+    if (r.status === 429) {
+      if (/PerDay/i.test(det)) throw FALLA_IA('Se acabaron las consultas gratis de Google por hoy. Mañana se reinician', { agotado: true });
+      const s = /"retryDelay":"(\d+)/.exec(det);
+      throw FALLA_IA('Llegaste al límite de Google por ahora. Prueba más tarde o escríbelo tú', { pasajero: true, espera: s ? Number(s[1]) * 1000 : 0 });
+    }
+    throw FALLA_IA('La IA está ocupada. Prueba otra vez en un momento', { pasajero: r.status >= 500 });
+  } catch (e) {
+    if (e.name === 'AbortError') throw FALLA_IA('La IA tardó demasiado', { pasajero: true });
+    if (e.clave || e.agotado || e.pasajero !== undefined) throw e;
+    throw FALLA_IA('No hay conexión con la IA. Revisa tu internet', { pasajero: true, red: true });
+  } finally { clearTimeout(reloj); }
+}
+/** @type {string[]} */
+let OTROS_MODELOS = null;
+async function otrosModelos(clave) {
+  if (OTROS_MODELOS) return OTROS_MODELOS;
+  try {
+    const r = await conLimite(fetch(URL_IA.replace(/\/$/, '') + '?pageSize=200', { headers: { 'x-goog-api-key': clave } }), 8000), j = await r.json();
+    const l = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(m => /^gemini-[\w.-]*flash[\w.-]*$/.test(m) && !/image|tts|audio|live|embed/.test(m) && !MODELOS_IA.includes(m)).sort().reverse().slice(0, 3);
+    if (l.length) OTROS_MODELOS = l;
+    return l;
+  } catch (e) { return []; }
 }
 // Cuál IA usar (Gemini o Claude) y su clave. La que eliges es la que contesta todo: máquinas, comida, series y resumen.
 let IA_VOLVER = false, IA_VER = '';
@@ -47,7 +96,7 @@ function abrirIA(volver) {
     ? 'La clave solo se guarda en este celular. Lo que le pides a la IA (tus series, comidas y fotos) se manda a Anthropic, que no lo usa para entrenar sus modelos. Cada consulta cuesta unos centavos de tu saldo.'
     : 'La clave solo se guarda en este celular. Lo que le pides a la IA (tus series, comidas y fotos) se manda a Google. Con el uso gratuito, Google puede revisarlo y usarlo para mejorar sus productos: que no salgan personas en las fotos.';
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Inteligencia artificial</div><button class="cerrar" ${IA_VOLVER ? on('pintarNuevo') : on('abrirAjustes')} aria-label="Regresar">${ICO_ATRAS}</button></div>` +
-    html`<p class="nv-txt">${activa ? P.nombre + ' está conectada: reconoce máquinas, lee tus comidas y fotos, te aconseja entre series y te da el resumen al terminar.' : 'Reconoce máquinas, lee tus comidas y fotos, te aconseja entre series y te da el resumen al terminar. Usa una clave tuya.'}</p>` +
+    html`<p class="nv-txt">${activa ? P.nombre + ' está conectada: reconoce máquinas, lee tus comidas y fotos, te aconseja entre series, contesta tus preguntas en el chat y te da el resumen al terminar.' + (claveDeProv('gemini') && claveDeProv('claude') ? ' Si falla, contesta la otra que conectaste.' : '') : 'Reconoce máquinas, lee tus comidas y fotos, te aconseja entre series y te da el resumen al terminar. Usa una clave tuya.'}</p>` +
     html`<div class="aj-lista">${ajSeg('Qué IA usar', '', [['gemini', 'Gemini'], ['claude', 'Claude']], p, 'verProvIA')}</div>` +
     (ya ? '' : pasos) +
     html`<label class="nv-campo"><span>${ya ? 'Cambiar mi clave de ' + P.nombre : 'Tu clave de ' + P.nombre}</span><input class="campo" id="iaClave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega tu clave"></label>` +
@@ -102,7 +151,8 @@ function tomarFotoNuevo(cual) {
   inp.click();
 }
 function quitarFotoNuevo(cual) { delete NUEVO.fotos[cual]; pintarNuevo(); }
-function galeriaNuevo(si) { NUEVO.galeria = !!si; hap('tecla'); pintarNuevo(); }
+// Los dos botones abren de una vez la cámara o la galería para la siguiente foto que falta (y se quedan como modo al tocar una foto)
+function galeriaNuevo(si) { NUEVO.galeria = !!si; hap('tecla'); pintarNuevo(); const falta = FOTOS_NUEVO.find(x => !NUEVO.fotos[x[0]]); tomarFotoNuevo((falta || FOTOS_NUEVO[0])[0]); }
 function aManoNuevo() { NUEVO.paso = 'ficha'; NUEVO.error = ''; pintarNuevo(); }
 function fotosNuevo() { NUEVO.paso = 'fotos'; pintarNuevo(); }
 

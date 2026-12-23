@@ -76,7 +76,11 @@ const PERFIL = { objetivo: 'musculo', nombre: 'Aarón', edad: '26', sexo: 'h', p
   ok('de entrada está la cámara', await ori.nth(0).getAttribute('aria-pressed') === 'true');
   const cap = async () => { const fc = p.waitForEvent('filechooser', { timeout: 2000 }).catch(() => null); await p.locator('#sheet .nv-foto > button').first().click(); await fc; return p.evaluate(() => $('fotoNuevo').getAttribute('capture')); };
   ok('con la cámara, la foto pide la cámara trasera', await cap() === 'environment');
-  await ori.nth(1).click(); await p.waitForTimeout(200);
+  const abre = async i => { const fc = p.waitForEvent('filechooser', { timeout: 2000 }).catch(() => null); await p.locator('#sheet .nv-origen button').nth(i).click(); const c = await fc; return { abrio: !!c, capture: await p.evaluate(() => $('fotoNuevo').getAttribute('capture')) }; };
+  const cam = await abre(0);
+  ok('tocar «Tomar con la cámara» abre la cámara de una vez', cam.abrio && cam.capture === 'environment', cam);
+  const gal = await abre(1);
+  ok('tocar «Elegir de la galería» abre la galería de una vez', gal.abrio && gal.capture === null, gal);
   ok('con galería, la foto abre la galería (sin cámara)', await p.locator('#sheet .nv-origen button').nth(1).getAttribute('aria-pressed') === 'true' && await cap() === null);
   ok('sin errores', !errs.length, errs);
   console.log(casos.join('\n'));

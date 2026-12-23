@@ -1,0 +1,94 @@
+/* Comida (v13.0) y el chat flotante. Los colores de Comida (un tono por macro) están al final de app.css */
+/* La semana: cada día se llena según tu proteína */
+.cm-sem { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 2px 0 14px; }
+.cm-sem button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 58px; padding: 7px 0 11px; border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; }
+.cm-sem span { font-size: 12px; } .cm-sem b { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.25; }
+.cm-sem i { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.cm-sem i::after { content: ''; display: block; height: 100%; width: var(--p); background: var(--ok); border-radius: inherit; }
+.cm-sem button.on { background: var(--card); box-shadow: 0 0 0 1px var(--line); } .cm-sem button.on span { color: var(--text); font-weight: 700; }
+/* Resumen: anillo a la izquierda, los otros tres a la derecha */
+#vComida .protcard { padding: 16px; }
+.cm-res { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 20px; align-items: center; }
+#vComida .ring { width: 136px; height: 136px; margin: 0; } #vComida .ring .v { font-size: 42px; line-height: 1; }
+.cm-et { font-size: 12.5px; font-weight: 700; color: var(--ok); } .cm-de { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+#vComida .macros { grid-template-columns: 1fr; gap: 12px; margin: 0; }
+#vComida .mm { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 10px; }
+#vComida .mm .et { font-size: 13.5px; } #vComida .mm b { font-size: 17px; white-space: nowrap; } #vComida .mm i { height: 6px; border-radius: 3px; }
+.cm-falta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; color: var(--muted); } .cm-falta b { color: var(--text); font-weight: 700; }
+/* Registrar: lo principal de la pantalla */
+#vComida .iacard { border-color: var(--line); padding: 16px; } .iacard label.t1 { display: block; margin-bottom: 10px; font-size: 18px; }
+#vComida .iacard textarea { resize: none; }
+/* Lo que calculó: el nombre arriba, la porción y guardar abajo (en una línea no cabían) */
+#vComida .iitem { flex-wrap: wrap; row-gap: 8px; padding: 12px 0; } #vComida .iitem .nm { flex: 1 1 calc(100% - 60px); font-size: 15.5px; } #vComida .iitem .nm small { font-size: 13px; } #vComida .iitem .mac, #vComida .iitem .av { font-size: 13px; }
+#vComida .iitem button.mini { width: 40px; height: 40px; font-size: 17px; } #vComida .iitem > .mini:first-child { width: 32px; height: 32px; font-size: 14px; align-self: flex-start; }
+#vComida .iitem .nm + .mini { margin-left: 40px; } #vComida .iitem .g { min-width: 64px; } #vComida .iitem > .mini:last-child { width: auto; margin-left: auto; padding: 0 12px; font-size: 14px; font-weight: 650; }
+/* "Guardado" no es proteína: sin el coral */
+body[data-tab=Comida] #sync.ok { color: var(--text); background: var(--card); border-color: var(--line); }
+.iacard.sin p { margin: 6px 0 0; font-size: 14.5px; }
+#vComida .iacard textarea { min-height: 52px; background: var(--card2); border-color: transparent; border-radius: 14px; padding: 13px 14px; } #vComida .iacard textarea:focus { border-color: var(--pri); }
+.fila-ia .mic .icon { width: 22px; height: 22px; }
+/* La foto: siempre se ve en qué va */
+.ft { display: flex; gap: 14px; align-items: flex-start; } .ft-c { flex: 1; min-width: 0; }
+.ft-img { width: 76px; height: 76px; flex: none; object-fit: cover; border-radius: 14px; background: var(--card2); }
+.ft-grande { display: block; width: 100%; height: min(38vh, 300px); object-fit: cover; border-radius: 18px; margin: 14px 0; background: var(--card2); }
+.ft-tx b { font-size: 16.5px; line-height: 1.3; } .ft-tx p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+.ft-barra { height: 6px; margin-top: 12px; border-radius: 3px; background: var(--card2); overflow: hidden; }
+.ft-barra i { display: block; width: 35%; height: 100%; border-radius: inherit; background: var(--pri); animation: ftva 1.4s ease-in-out infinite alternate; }
+.ft-barra.quieta i { animation-play-state: paused; opacity: .5; }
+@keyframes ftva { from { transform: translateX(0); } to { transform: translateX(186%); } }
+@media (prefers-reduced-motion: reduce) { .ft-barra i { animation: none; width: 60%; } }
+.ft-mas { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 16px; font-size: 13.5px; } .ft-mas .link { flex: none; white-space: nowrap; } .ft-c .ft-mas { margin-top: 14px; }
+.ft-c .acts { flex-wrap: wrap; margin-top: 12px; } .ft-c .acts .btn { flex: 1 1 auto; padding: 11px 12px; font-size: 14.5px; }
+.ft-res { display: flex; gap: 12px; align-items: center; margin-top: 14px; } .ft-res img { width: 64px; height: 64px; flex: none; object-fit: cover; border-radius: 12px; }
+.ft-res b { font-size: 15.5px; } .ft-res small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); margin-top: 2px; }
+.ft-corr { display: flex; gap: 8px; margin-top: 12px; } .ft-corr .campo { font: inherit; font-size: 15px; flex: 1; min-width: 0; margin: 0; } .ft-corr .btn { flex: none; padding: 0 14px; }
+/* Cómo agregar: cámara, galería, código, a mano */
+.camopts.cm-cam { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.camopts.cm-cam button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 124px; padding: 14px; }
+.cm-cam i, .cm-op i { color: var(--pri-t); line-height: 0; } .cm-cam i { margin-bottom: auto; } .cm-cam .icon { width: 26px; height: 26px; } .cm-cam small { line-height: 1.3; }
+.cm-op { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 6px; }
+.cm-op button { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 2px 11px; border: 0; border-radius: 16px; background: var(--card2); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 650; }
+.cm-op .icon { width: 24px; height: 24px; }
+/* Tu día */
+#vComida .porcomida { padding: 16px 16px 8px; margin-top: 14px; } .porcomida > .row { align-items: baseline; gap: 10px; } .porcomida > .row .muted { text-align: right; }
+.cm-mom { padding: 12px 0; border-top: 1px solid var(--line); } .porcomida > .row + .cm-mom { border-top: 0; }
+.cm-mh { display: flex; align-items: center; gap: 10px; }
+.cm-mt { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
+.cm-mt b { display: block; font-size: 16.5px; font-weight: 700; } .cm-mt small { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
+.cm-mt em { margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--pri-weak); color: var(--pri-t); font-size: 11.5px; font-style: normal; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.cm-mas { flex: none; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--card2); color: var(--pri-t); font-size: 24px; font-weight: 600; line-height: 1; padding: 0 0 3px; } .cm-mom.on .cm-mas { background: var(--pri); color: var(--on-pri); }
+#vComida .eaten { display: block; margin-top: 6px; }
+#vComida .eaten button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 9px 0; border: 0; border-radius: 0; background: none; text-align: left; font-size: 14.5px; line-height: 1.3; }
+#vComida .eaten button + button { border-top: 1px dashed var(--line); } #vComida .eaten .nm { min-width: 0; overflow-wrap: anywhere; }
+#vComida .eaten .mac { flex: none; font-size: 13px; } #vComida .eaten .mac b { color: var(--ok); font-weight: 700; } #vComida .eaten .grande .nm { color: var(--bad); }
+/* Atajos y lo de un toque */
+#vComida .siempre3 { margin: 0 0 8px; } #vComida .herr { margin-bottom: 0; }
+.cm-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 18px; margin: 12px 2px 4px; }
+.food { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 58px; padding: 10px 12px; }
+.food .nom { flex: 1; min-width: 0; order: 0; font-size: 14px; } .food b, .food:not(.tops .food) b { position: static; flex: none; align-self: center; font-size: 13px; white-space: nowrap; } .food.fav b::after { content: none; }
+.food .c { position: absolute; top: -7px; right: -5px; bottom: auto; min-width: 22px; padding: 2px 6px; border-radius: 99px; background: var(--pri); color: var(--on-pri); font-size: 12px; text-align: center; }
+.cm-todas { margin-top: 10px; }
+
+/* ----- El chat: un globo que flota y su ventana ----- */
+.charla-btn { position: fixed; right: max(16px, calc(50% - 244px)); bottom: 96px; z-index: 20; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 27px 27px 8px 27px; background: var(--pri); color: var(--on-pri); box-shadow: 0 6px 18px rgba(0, 0, 0, .22); touch-action: none; transition: bottom .2s ease; }
+.charla-btn .icon { width: 27px; height: 27px; } .charla-btn.izq { right: auto; left: max(16px, calc(50% - 244px)); border-radius: 27px 27px 27px 8px; } .charla-btn.mueve { transition: none; opacity: .85; }
+.charla-btn.arriba { z-index: 55; }
+.conmodal .charla-btn:not(.arriba), .concharla .charla-btn, body.en-flujo .charla-btn, body:has(#kp.show) .charla-btn, body:has(#app.hide) .charla-btn, body:has(input:focus, textarea:focus) .charla-btn { display: none; }
+.charla { position: fixed; inset: 0; z-index: 70; display: none; align-items: flex-end; justify-content: center; background: rgba(10, 10, 14, .45); } .charla.show { display: flex; } .concharla { overflow: hidden; }
+.charla-hoja { display: flex; flex-direction: column; width: min(560px, 100%); height: min(78vh, 720px); height: min(78dvh, 720px); border-radius: 24px 24px 0 0; background: var(--bg); padding-bottom: var(--sab); overflow: hidden; }
+.charla-hoja header { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--card); } .charla-hoja header > div { flex: 1; min-width: 0; }
+.charla-hoja header b { display: block; font-size: 18px; } .charla-hoja header small { display: block; font-size: 13px; color: var(--muted); }
+.charla-msgs { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.charla-hola { margin: auto 0; } .charla-hola b { font-size: 22px; letter-spacing: -.01em; } .charla-hola p { margin: 6px 0 0; max-width: 34ch; font-size: 15px; color: var(--muted); }
+.msj { max-width: 86%; padding: 11px 14px; border-radius: 18px; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; } .msj p { margin: 0 0 8px; } .msj > :last-child { margin-bottom: 0; } .msj ul { margin: 0 0 8px; padding-left: 18px; } .msj li { margin: 3px 0; }
+.msj.mia { align-self: flex-end; background: var(--pri); color: var(--on-pri); border-bottom-right-radius: 6px; white-space: pre-wrap; } .msj.resp { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.msj.piensa { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; } .msj.mal p { color: var(--bad); margin-bottom: 8px; }
+.puntos { display: inline-flex; gap: 4px; padding: 5px 0; } .puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: puntos 1s ease-in-out infinite alternate; } .puntos i:nth-child(2) { animation-delay: .2s; } .puntos i:nth-child(3) { animation-delay: .4s; }
+@keyframes puntos { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .puntos i { animation: none; } }
+.charla-sug { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 12px; } .charla-sug button { min-height: 42px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-size: 14.5px; text-align: left; }
+.charla-pie { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--card); }
+.charla-pie textarea { flex: 1; min-width: 0; min-height: 46px; max-height: 120px; resize: none; padding: 11px 14px; border: 1.5px solid transparent; border-radius: 16px; background: var(--card2); color: var(--text); font: inherit; font-size: 16px; line-height: 1.35; } .charla-pie textarea:focus { outline: none; border-color: var(--pri); }
+.charla-ok { flex: none; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 16px; background: var(--pri); color: var(--on-pri); } .charla-ok:disabled { opacity: .45; }
+.charla-sin { padding: 14px 16px 18px; border-top: 1px solid var(--line); background: var(--card); } .charla-sin p { margin: 0 0 12px; font-size: 14.5px; color: var(--muted); }
+.concharla .toast { z-index: 80; }

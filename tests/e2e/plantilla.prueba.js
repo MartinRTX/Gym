@@ -71,7 +71,7 @@ const X = '<b data-inyectado="1">X</b>';
     // Comida: anillo, botones, por comida, lo de hoy y la respuesta de la IA con ingredientes
     await p.evaluate(() => verTab('Comida')); await p.waitForTimeout(250);
     ok('Comida: anillo, botones, por comida y lo de hoy como elementos', await p.locator('#vComida .protcard .ring svg').count() === 1 && await p.locator('#vComida .foods button.food').count() > 3 &&
-      await p.locator('#vComida .porcomida .comidas3 button').count() === 3 && await p.locator('#vComida .eaten button').count() >= 1);
+      await p.locator('#vComida .porcomida .cm-mom').count() === 3 && await p.locator('#vComida .eaten button').count() >= 1);
     ok('Comida: nada de afuera se vuelve HTML y no salen etiquetas como texto', !(await inyectados()) && !(await etiquetasSueltas('#vComida')).length, await etiquetasSueltas('#vComida'));
     await p.evaluate(() => { COMIDA_IA = { texto: 'pizza', consejo: 'tip<b data-inyectado="1">X</b>', items: [{ nombre: 'Pizza<b data-inyectado="1">X</b>', gramos: 100, g: 10, c: 30, f: 10, k: 260, nota: 'n<b data-inyectado="1">X</b>', on: true, verIng: true,
       ingredientes: [{ nombre: 'Queso<b data-inyectado="1">X</b>', gramos: 30, g: 7, c: 1, f: 7, k: 95 }] }] }; pintarComida(); }); await p.waitForTimeout(150);

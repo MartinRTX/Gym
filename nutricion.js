@@ -106,6 +106,248 @@ const NUT = (() => {
     B('doritos', 'Doritos Nacho (totopos de maíz)', 7.1, 64.0, 28.6, 540, 3.6, [['1 pieza', 2.5], ['Bolsa chica', 45], ['Bolsa mediana', 62]], { src: 'calc' }),
     B('sabritas', 'Sabritas (papas fritas de bolsa)', 6.5, 53.0, 35.0, 553, 4.4, [['1 papita', 1.8], ['Bolsa chica', 45], ['Bolsa mediana', 60]], { src: 'calc' })
   ];
+  /* ----- Lo que se come de verdad (v13.0): platillos, antojitos, postres, bebidas y botanas con su porción de siempre -----
+     El catálogo de INCMNSZ/USDA casi solo trae ingredientes. Son valores aproximados de una receta común, por 100 g (o ml):
+     id; nombre; proteína; carbos; grasa; fibra; porciones; otras palabras con que se busca; kcal (si no salen de 4-4-9: alcohol); ml ----- */
+  const PLATILLOS = `
+ceviche;Ceviche de pescado;11;5;1.5;1;1 taza=200,1 tostada=120;
+ceviche-camaron;Ceviche de camarón;10;5;1;1;1 taza=200;
+tostada-ceviche;Tostada de ceviche;9.5;12;4;1.5;1 tostada=140;tostadas mariscos
+aguachile;Aguachile de camarón;12;4;1;0.8;1 plato=250;
+coctel-camaron;Coctel de camarón;7;9;0.6;1;1 vaso=300;coctel mariscos
+sushi;Sushi empanizado (con queso crema);6.5;27;8;1;1 rollo=250,1 pieza=28;rollo maki
+sushi-natural;Sushi natural (sin freír);6;28;3;1;1 rollo=220,1 pieza=25;rollo maki california
+guacamole;Guacamole;2;8.5;13;6;2 cucharadas=30,1/2 taza=115;
+alitas;Alitas de pollo (con salsa);19;4;17;0.3;1 alita=30,Orden de 10=300;wings bbq bufalo
+boneless;Boneless (pollo empanizado con salsa);16;18;12;1;1 pieza=25,1 orden=250;wings bbq bufalo
+nuggets;Nuggets de pollo;15;15;18;1;1 nugget=17,6 nuggets=102;
+pollo-frito;Pollo frito empanizado (tipo KFC);20;9;17;0.5;1 pieza=120;kentucky crujiente
+maruchan;Maruchan (sopa instantánea de vaso);10.9;59;18.8;3;1 vaso=64;nissin cup noodles ramen instantaneas
+ramen;Ramen (tazón con carne y huevo);6;11;3.5;0.7;1 tazón=550;
+birria;Birria de res (sin el caldo);20;2;10;0.5;1 porción=150;
+taco-birria;Taco de birria;13;16;10;2;1 taco=90;
+quesabirria;Quesabirria;15;16;15;1.8;1 pieza=120;
+barbacoa;Barbacoa de res o borrego;23;1;14;0;1 porción=120;
+taco-barbacoa;Taco de barbacoa;14;16;9;2;1 taco=90;cabeza
+carnitas;Carnitas de cerdo;25;0;20;0;1 porción=120;puerco
+taco-carnitas;Taco de carnitas;13.5;16;11;2;1 taco=85;
+taco-pastor;Taco al pastor;12;18;8.5;2;1 taco=75;trompo adobada
+taco-pescado;Taco de pescado (empanizado, estilo Baja);8.5;19;11;1.8;1 taco=120;
+taco-camaron;Taco de camarón (empanizado);8.5;19;10;1.8;1 taco=120;
+taco-chorizo;Taco de chorizo;11.5;17;15;2;1 taco=80;longaniza
+taco-canasta;Taco de canasta;6;22;11;2;1 taco=60;sudados
+taco-dorado;Tacos dorados o flautas (con crema y queso);9;20;14;2.3;1 pieza=60,Orden de 4=240;flauta taquitos
+gringa;Gringa (pastor con queso);14;20;13;1.5;1 gringa=150;
+burrito-machaca;Burrito de machaca;13;27;11;1.8;1 burrito=130;burro
+burrito-asada;Burrito de carne asada;14;24;10;1.8;1 burrito=200;burro
+burrito-frijol;Burrito de frijol con queso;8.5;30;10;3.5;1 burrito=130;burro
+percheron;Percherón (burro grande de carne asada);13;22;12;2;1 pieza=400;burro sonorense
+machaca-huevo;Machaca con huevo;17.5;3;13;0.6;1 plato=180;
+machaca;Machaca guisada;28;3;10;0.6;1 porción=80;carne seca
+huevo-jamon;Huevos con jamón;12.5;2;12;0;2 huevos=140,1 huevo=70;
+huevo-chorizo;Huevos con chorizo;13;2.5;18;0.3;1 plato=140;
+huevo-estrellado;Huevo estrellado;13.6;0.8;14.8;0;1 huevo=46,2 huevos=92;frito
+huevo-mexicana;Huevos a la mexicana;10.5;3;10.5;0.6;1 plato=150;
+huevos-rancheros;Huevos rancheros;8;12;10;2;1 plato=300;divorciados
+claras;Claras de huevo;10.9;0.7;0.2;0;1 clara=33;
+omelette;Omelette con queso;13;2;15;0.2;1 omelette=160;omelet
+mollete;Mollete (bolillo, frijol y queso);11;31;10;3.5;1 mollete=110;
+sandwich-jamon;Sándwich de jamón y queso;12.5;26;11;1.6;1 sándwich=150;sanwich sandwich
+sandwich-atun;Sándwich de atún;12.5;24;8;1.6;1 sándwich=160;sanwich
+sandwich-pollo;Sándwich de pollo;14;23;8;1.6;1 sándwich=170;sanwich
+sandwich-club;Club sándwich;12;19;12;1.4;1 sándwich=300;
+torta;Torta (carne, queso y aguacate);11.5;22;11;2;1 torta=280;lonche
+torta-ahogada;Torta ahogada;11;25;9;2;1 torta=350;
+quesadilla-maiz;Quesadilla de maíz con queso;12;28;11.5;3;1 quesadilla=60;
+gordita;Gordita rellena (con guisado);8;25;11;3;1 gordita=130;
+sope;Sope con carne;9;22;10;2.8;1 sope=120;
+huarache;Huarache con carne;8.5;22;9;3;1 huarache=300;
+tlayuda;Tlayuda;9;27;11;4;1 tlayuda=400;
+tostada-pollo;Tostada de pollo o tinga (con crema y queso);9.5;16;10;2.5;1 tostada=130;
+tostada-sola;Tostada de maíz (sola);7.5;67;19;6;1 tostada=13;
+totopos;Totopos;7;65;22;5;1 taza=30;nachos
+nachos-queso;Nachos con queso;5.5;34;17;3;1 orden=200;
+tinga;Tinga de pollo;14;6;6;1.2;1 taza=200;
+enchiladas-pollo;Enchiladas de pollo (rojas, verdes o suizas);10;15;10;2;1 enchilada=90,Orden de 3=270;
+enfrijoladas;Enfrijoladas;7;18;9;4;Orden de 3=300,1 pieza=100;
+entomatadas;Entomatadas;7.5;16;9;2;Orden de 3=300,1 pieza=100;
+chile-relleno;Chile relleno de queso (capeado);9;9;16;2;1 pieza=180;chiles rellenos
+mole-pollo;Pollo con mole;14;8;10;1.6;1 plato=250;
+pozole;Pozole (con carne);6;7.5;3.5;1.3;1 plato=500;
+menudo;Menudo;6.5;4;3;0.8;1 plato=450;pancita
+caldo-pollo;Caldo de pollo con verduras;5.5;5;2;0.8;1 plato=400;consome sopa
+caldo-res;Caldo de res con verduras;6;4.5;3;1;1 plato=450;cocido puchero
+sopa-tortilla;Sopa de tortilla;4;9;6;1.5;1 plato=300;azteca
+sopa-verduras;Sopa de verduras;1.3;6;1.2;1.3;1 plato=300;
+crema-sopa;Crema de elote, brócoli o champiñones (sopa);2;8;5;0.8;1 plato=250;
+frijol-charro;Frijoles charros;7.5;13;6;4.5;1 plato=250;puercos
+carne-jugo;Carne en su jugo;9;5;4;1.7;1 plato=400;
+milanesa-res;Milanesa de res;22;12;15;0.8;1 pieza=130;empanizada
+milanesa-pollo;Milanesa de pollo;23;12;11;0.8;1 pieza=130;pechuga empanizada
+pescado-emp;Pescado empanizado;16;15;12;0.8;1 filete=130;
+camaron-emp;Camarones empanizados;17;15;13;0.8;1 pieza=18,1 orden=200;
+camaron;Camarones cocidos;22;1;1.2;0;1 taza=145,1 pieza=12;
+camaron-ajo;Camarones al mojo de ajo o a la diabla;19;2.5;9;0.3;1 orden=200;
+salmon;Salmón a la plancha;23;0;13;0;1 filete=150;
+ensalada-atun;Ensalada de atún (con mayonesa);12.5;5;9;0.8;1 taza=200;atun preparado
+tortita-atun;Tortitas de atún;14;11;9;0.8;1 tortita=60;croquetas
+costillas;Costillas de cerdo BBQ;21;9;20;0.3;1 costilla=45,1 orden=250;ribs puerco
+arrachera;Arrachera;25;1;14;0;1 porción=180;
+fajitas;Fajitas de pollo o res (con pimiento);15;5;6;1.2;1 plato=250;
+alambre;Alambre (carne, tocino y queso);15;4;12;0.8;1 plato=250;
+discada;Discada;17;3;13;0.6;1 porción=200;
+chile-colorado;Carne con chile (colorado o verde);16;4;9;1;1 porción=200;
+albondigas;Albóndigas en salsa;12;7;8;1;1 albóndiga=50,1 plato=250;
+chuleta;Chuleta de cerdo;25;0;13;0;1 pieza=120;puerco ahumada
+tocino;Tocino frito;37;1.4;42;0;1 tira=8;
+chicharron;Chicharrón;61;0;31;0;1 puño=20;
+chicharron-salsa;Chicharrón en salsa;15;3;18;0.8;1 taza=200;
+chorizo-papa;Papas con chorizo;7.5;13;13;1.3;1 taza=200;
+rajas;Rajas con crema;4;7;11;1.5;1/2 taza=120;
+calabacita-queso;Calabacitas con queso;4.5;5;6;1.3;1 taza=200;
+ensalada-cesar;Ensalada César (con pollo);10.5;6;10;1.4;1 plato=300;caesar
+ensalada-verde;Ensalada verde (sin aderezo);1.2;4;0.2;1.6;1 plato=200;lechuga jitomate pepino
+ensalada-pollo;Ensalada con pollo;11;5;5;1.6;1 plato=350;
+ensalada-coditos;Ensalada de coditos;5;19;10;1;1/2 taza=120;macarron fria
+papas-francesa;Papas a la francesa;3.4;41;15;3.8;Orden chica=75,Orden mediana=115,Orden grande=155;fritas french fries
+pure;Puré de papa;2;16;4.5;1.5;1/2 taza=110,1 taza=220;
+espagueti-bolonesa;Espagueti a la boloñesa;7;17;5;1.6;1 plato=300;spaghetti pasta carne
+espagueti-crema;Espagueti o pasta con crema;5;20;8;1;1 plato=250;spaghetti alfredo
+lasana;Lasaña de carne;8.5;13;8;1.2;1 rebanada=250;lasagna
+macarrones;Macarrones con queso;7;20;8.5;1;1 plato=200;mac cheese
+pizza-pepperoni;Pizza de pepperoni;11.5;28;13.5;1.9;1 rebanada=110,Pizza completa (8)=880;peperoni
+pizza-hawaiana;Pizza hawaiana;10.5;29;10.5;1.9;1 rebanada=115,Pizza completa (8)=920;
+hotdog;Hot dog;9.5;20;14.5;1;1 hot dog=120;jocho hotdog perro caliente
+hamburguesa-queso;Hamburguesa con queso;14.5;19;14;1;1 hamburguesa=230;
+hamburguesa-doble;Hamburguesa doble con tocino;16;14;18;0.9;1 hamburguesa=300;
+hamburguesa-pollo;Hamburguesa de pollo;13.5;22;12.5;1.1;1 hamburguesa=210;
+arroz-frito;Arroz frito (comida china);5.5;28;6.5;1;1 taza=170;yakimeshi
+pollo-naranja;Pollo agridulce o a la naranja (comida china);12;24;11;0.8;1 porción=170;
+chowmein;Chow mein (comida china);5;17;7;1.5;1 porción=200;fideos tallarines
+arroz-pollo;Arroz con pollo;10;18;4.5;0.7;1 plato=300;
+paella;Paella;8.5;18;5;0.8;1 plato=300;
+avena-leche;Avena cocida con leche;4.2;14.5;2.8;1.6;1 plato=250;
+cereal-leche;Cereal con leche;4.2;19;2.6;1.2;1 plato=300;
+licuado-platano;Licuado de plátano con leche;2.7;11;1.9;0.6;1 vaso=300;malteada;;ml
+licuado-fresa;Licuado de fresa con leche;2.6;10;1.8;0.5;1 vaso=300;malteada;;ml
+licuado-proteina;Licuado de proteína con leche;9.5;5.5;2.3;0;1 vaso=350;batido shake;;ml
+choco-leche;Leche con chocolate;3.2;11;2.5;0.3;1 vaso=250;chocomilk chocolatada;;ml
+hotcakes;Hot cakes;6.4;28;9.7;1;1 hot cake=55,3 hot cakes=165;hotcake hotcakes pancakes panqueques
+waffle;Waffle;7.9;33;14;1.5;1 waffle=75;wafle
+pan-frances;Pan francés;7.7;25;10.8;1;1 rebanada=65;
+pan-integral;Pan integral;12.5;43;3.5;6;1 rebanada=28;
+pan-tostado;Pan tostado;11;72;5;3.5;1 rebanada=15;
+cafe;Café negro (sin azúcar);0.1;0;0;0;1 taza=240;americano;1;ml
+cafe-leche;Café con leche;1.7;3.5;1.7;0;1 taza=240;;;ml
+latte;Latte o capuchino;2.6;4;2.5;0;1 vaso=350;cappuccino starbucks cafe;;ml
+frappe;Frappé (con crema batida);2;18;5;0.3;1 vaso=470;frapuccino starbucks cafe;;ml
+te;Té sin azúcar;0;0;0;0;1 taza=240;;;ml
+agua;Agua natural o mineral;0;0;0;0;1 vaso=250;;;ml
+horchata;Agua de horchata;0.5;12.5;0.8;0.1;1 vaso=300;;;ml
+agua-fresca;Agua fresca (jamaica, limón, fruta, con azúcar);0.1;9;0;0.1;1 vaso=300;limonada tamarindo;;ml
+refresco-zero;Refresco sin azúcar (light o zero);0;0;0;0;1 lata=355,600 ml=600;coca cola pepsi;;ml
+jugo-naranja;Jugo de naranja;0.7;10.4;0.2;0.2;1 vaso=250;;;ml
+jugo-verde;Jugo verde;0.6;8;0.1;0.8;1 vaso=300;;;ml
+suero;Bebida deportiva o suero;0;5.5;0;0;1 botella=600;electrolit gatorade powerade;;ml
+energetica;Bebida energética;0.3;11;0;0;1 lata=250,1 lata grande=473;monster redbull vive;;ml
+cerveza;Cerveza;0.5;3.6;0;0;1 lata=355,1 caguama=940;chela tecate corona modelo;43;ml
+cerveza-light;Cerveza light;0.2;1.6;0;0;1 lata=355;chela ultra;29;ml
+michelada;Michelada o clamato con cerveza;0.6;5;0.1;0.2;1 vaso=500;;45;ml
+vino;Vino tinto o blanco;0.1;2.6;0;0;1 copa=150;;85;ml
+tequila;Tequila, ron, vodka o whisky;0;0;0;0;1 caballito=45;mezcal;231;ml
+yogurt-fruta;Yogurt de fruta (bebible o de vaso);2.8;13;1.5;0.2;1 vaso=125,1 botella=220;yoplait danone lala
+gelatina;Gelatina;1.2;14;0;0;1 vaso=125;
+flan;Flan;5;25;6;0;1 rebanada=100;
+arroz-leche;Arroz con leche;3.2;21;3;0.2;1 vaso=200;
+pastel-choco;Pastel de chocolate;4.5;51;16;2;1 rebanada=95;
+pastel-tres;Pastel de tres leches;5.5;33;11;0.4;1 rebanada=120;
+cheesecake;Pay de queso;5.5;26;22.5;0.4;1 rebanada=120;cheesecake pastel
+concha;Concha (pan dulce);8;55;15;2;1 pieza=75;
+dona;Dona;5;49;22;1.6;1 pieza=60;donut
+cuerno;Cuernito (croissant);8.2;46;21;2.6;1 pieza=57;
+churro;Churro;4.5;50;22;1.5;1 churro=40;
+coyota;Coyota;5;68;16;2;1 coyota=80;
+tamal-dulce;Tamal dulce;4.5;38;11;1.5;1 tamal=130;
+atole;Atole o champurrado;2.3;15;1.8;0.3;1 vaso=250;;;ml
+galleta-maria;Galletas Marías;7;76;10;2;1 galleta=6,5 galletas=30;
+galleta-chispas;Galletas con chispas de chocolate;5.5;65;23;2.4;1 galleta=12;chokis
+galleta-oreo;Galletas Oreo;4.5;70;20;3;1 galleta=11.3;
+galleta-salada;Galletas saladas;9.5;71;11;2.8;1 galleta=3.2;saladitas crackers habaneras
+gansito;Gansito;4;57;17;1;1 pieza=50;marinela
+pinguinos;Pingüinos;4;56;16;1.5;1 pieza=40,1 paquete=80;marinela
+takis;Takis;7;61;29;3.6;1 pieza=3,1 bolsa=62;fuego barcel
+cheetos;Cheetos;6;56;34;1.5;1 bolsa=45;
+palomitas;Palomitas de mantequilla;8.5;55;28;10;1 taza=11,1 bolsa=85;
+cacahuate-japones;Cacahuates japoneses;15;45;26;4;1 puño=30;
+esquites;Esquites (con mayonesa y queso);4.5;19;11;2.2;1 vaso=250;elote en vaso
+elote-prep;Elote preparado (con mayonesa y queso);5;20;12;2.3;1 elote=180;
+mazapan;Mazapán de cacahuate;13;58;24;3;1 pieza=28;de la rosa
+chocolate-leche;Chocolate con leche (barra);7.5;59;30;3;1 barra=20,1 barra grande=43;carlos hersheys snickers
+paleta-agua;Paleta de hielo;0.2;19;0;0;1 paleta=90;
+helado;Helado o nieve de crema;3.5;24;11;0.7;1 bola=65;
+barra-proteina;Barra de proteína;33;38;12;8;1 barra=60;
+barra-granola;Barra de granola;7;66;16;5;1 barra=24;nature valley cereal
+granola;Granola;10;64;17;8;1/2 taza=50;
+fresas;Fresas;0.7;7.7;0.3;2;1 taza=150,1 fresa=15;
+uvas;Uvas;0.7;18;0.2;0.9;1 taza=150,1 uva=5;
+sandia;Sandía;0.6;7.6;0.2;0.4;1 taza=150,1 rebanada=280;
+melon;Melón;0.8;8.2;0.2;0.9;1 taza=160;
+pina;Piña;0.5;13;0.1;1.4;1 taza=165,1 rebanada=85;
+pera;Pera;0.4;15;0.1;3.1;1 pieza=180;
+durazno;Durazno;0.9;9.5;0.3;1.5;1 pieza=150;
+kiwi;Kiwi;1.1;14.7;0.5;3;1 pieza=75;
+mandarina;Mandarina;0.8;13.3;0.3;1.8;1 pieza=90;
+guayaba;Guayaba;2.6;14.3;1;5.4;1 pieza=55;
+arandanos;Moras azules (blueberries);0.7;14.5;0.3;2.4;1 taza=148;arandanos mora azul
+fruta;Fruta picada;0.7;11.5;0.2;1.6;1 vaso=250;coctel de frutas bionico
+brocoli;Brócoli cocido;2.4;7.2;0.4;3.3;1 taza=155;
+verduras;Verduras cocidas;2;8;0.3;3;1 taza=160;vegetales mixtas al vapor
+espinaca;Espinacas;2.9;3.6;0.4;2.2;1 taza=30;
+pepino;Pepino;0.7;3.6;0.1;0.5;1 taza=120;
+champinon;Champiñones;3.1;3.3;0.3;1;1 taza=70;hongos
+ejotes;Ejotes cocidos;1.9;7.9;0.3;3.2;1 taza=125;
+camote;Camote cocido;1.6;20.7;0.1;3.3;1 mediano=150;
+quinoa;Quinoa cocida;4.4;21.3;1.9;2.8;1 taza=185;
+nueces;Nueces;15.2;13.7;65.2;6.7;1 puño=28;nuez
+pistaches;Pistaches;20.2;27.2;45.3;10.6;1 puño=28;
+nuez-india;Nuez de la India;18.2;30.2;43.9;3.3;1 puño=28;
+queso-crema;Queso crema;6.2;5.5;34;0;1 cucharada=15;philadelphia
+queso-mozzarella;Queso mozzarella;22;2.2;22;0;1 rebanada=28;
+queso-amarillo;Queso amarillo;18;8;25;0;1 rebanada=20;americano
+queso-manchego;Queso manchego;24;2;30;0;1 rebanada=25;
+jamon-pavo;Jamón o pechuga de pavo;14;4;3;0;1 rebanada=25;fud
+mayonesa;Mayonesa;1;0.6;75;0;1 cucharada=14;
+catsup;Catsup;1;27;0.1;0.3;1 cucharada=17;ketchup
+aderezo;Aderezo ranch o César;1.3;6;45;0;1 cucharada=15;
+mermelada;Mermelada;0.4;69;0.1;1;1 cucharada=20;
+nutella;Crema de avellana (Nutella);6.3;57.5;30.9;3;1 cucharada=15;
+cajeta;Cajeta;5;62;7;0;1 cucharada=20;
+leche-condensada;Leche condensada (Lechera);7.9;54;8.7;0;1 cucharada=20;
+sobaquera;Tortilla sobaquera (de agua);7.5;50;9;2;1 tortilla=80;
+pavo;Pavo horneado;28.5;0;7.4;0;1 porción=120;navideno
+pierna-adobada;Pierna de cerdo adobada;24;3;11;0.3;1 porción=120;puerco
+romeritos;Romeritos con mole;6;8;7;3;1 taza=200;
+bacalao;Bacalao a la vizcaína;15;5;9;1;1 porción=200;
+ponche;Ponche de frutas;0.3;15;0.1;0.8;1 taza=250;navideno;;ml
+rosca;Rosca de Reyes;7;54;13;1.8;1 rebanada=90;
+bunuelo;Buñuelo;6;55;22;1.5;1 pieza=45;`;
+  PLATILLOS.trim().split('\n').forEach(l => {
+    const x = l.split(';'), n = i => Number(x[i]) || 0;
+    BASE.push(B(x[0], x[1], n(2), n(3), n(4), x[8] ? Number(x[8]) : Math.round(4 * n(2) + 4 * n(3) + 9 * n(4)), n(5), x[6].split(',').map(p => { const y = p.split('='); return [y[0], Number(y[1])]; }),
+      { src: 'calc', al: x[7] || '', u: x[9] || 'g', nota: 'valores aproximados: cambian con la receta' }));
+  });
+  // Cuando dices una palabra a secas, cuál es: "taco" no es el de birria ni "agua" la de horchata (palabras en singular, sin acentos)
+  const COMUN = { taco: 'taco', 'taco asada': 'taco-asada', 'taco carne asada': 'taco-asada', 'taco carne': 'taco', pizza: 'pizza', hamburguesa: 'hamburguesa', burrito: 'burrito', burro: 'burrito', quesadilla: 'quesadilla', enchilada: 'enchilada',
+    sandwich: 'sandwich-jamon', sushi: 'sushi', torta: 'torta', tostada: 'tostada-pollo', sope: 'sope', ceviche: 'ceviche', huevo: 'huevo', leche: 'leche-entera', agua: 'agua', cafe: 'cafe', 'cafe negro': 'cafe', te: 'te', cerveza: 'cerveza', vino: 'vino',
+    refresco: 'refresco', coca: 'refresco', 'coca cola': 'refresco', cocacola: 'refresco', soda: 'refresco', pepsi: 'refresco', 'coca light': 'refresco-zero', 'coca zero': 'refresco-zero', 'refresco light': 'refresco-zero', 'coca cola zero': 'refresco-zero', 'coca cola light': 'refresco-zero',
+    pollo: 'pollo', pechuga: 'pollo', 'pechuga pollo': 'pollo', 'pechuga plancha': 'pollo', 'pechuga pollo plancha': 'pollo', 'pechuga pollo asada': 'pollo', 'pollo plancha': 'pollo', carne: 'res', bistec: 'res', bisteck: 'res', 'carne molida': 'res-molida', pescado: 'tilapia', camaron: 'camaron', salmon: 'salmon', atun: 'atun',
+    arroz: 'arroz', frijol: 'frijol-olla', tortilla: 'tort-maiz', 'tortilla maiz': 'tort-maiz', 'tortilla harina': 'tort-harina', pan: 'pan-blanco', 'pan bimbo': 'pan-blanco', galleta: 'galleta-maria', proteina: 'whey', scoop: 'whey', 'scoop proteina': 'whey', whey: 'whey', 'proteina polvo': 'whey', avena: 'avena', cereal: 'cereal', yogurt: 'yogurt-fruta', 'yogurt griego': 'yogurt-griego',
+    papa: 'papa', 'papa frita': 'papas-francesa', queso: 'queso-fresco', jamon: 'jamon', salchicha: 'salchicha', tocino: 'tocino', milanesa: 'milanesa-res', mole: 'mole-pollo', pasta: 'pasta', espagueti: 'pasta', spaghetti: 'pasta', helado: 'helado', nieve: 'helado', chocolate: 'chocolate-leche', pastel: 'pastel-choco', licuado: 'licuado-platano',
+    tequila: 'tequila', ron: 'tequila', vodka: 'tequila', whisky: 'tequila', gatorade: 'suero', electrolit: 'suero', monster: 'energetica', 'red bull': 'energetica', nugget: 'nuggets', maruchan: 'maruchan', flauta: 'taco-dorado', gordita: 'gordita', tamal: 'tamal', cacahuate: 'cacahuates', ensalada: 'ensalada-verde', verdura: 'verduras', sopa: 'sopa-fideo', hotdog: 'hotdog', dogo: 'dogo', capuchino: 'latte', capuccino: 'latte', latte: 'latte' };
+  // Otras formas de pedir lo que ya estaba
+  const TAMBIEN = { pollo: 'pechuga a la plancha pollo a la plancha asada', 'pollo-asado': 'pollo rostizado', dogo: 'jocho hot dog', res: 'bistec bisteck carne guisada', refresco: 'coca cola pepsi soda', sabritas: 'papitas ruffles papas fritas',
+    whey: 'scoop de proteina isolate', huevo: 'huevo cocido duro', pasta: 'spaghetti espagueti coditos', 'taco-asada': 'taco de carne de res', tilapia: 'filete de pescado asado a la plancha', 'yogurt-griego': 'yoghurt oikos chobani', 'pan-blanco': 'pan bimbo blanco' };
+  BASE.forEach(a => { const t = TAMBIEN[a.id.slice(2)]; if (t) a.al = t; });
   const BASE_POR_ID = {};
   BASE.forEach(a => { BASE_POR_ID[a.id] = a; });
 
@@ -322,23 +564,24 @@ const NUT = (() => {
     rebanada: 1, rebanadas: 1, pieza: 1, piezas: 1, pza: 1, pzas: 1, plato: 1, platos: 1, taza: 1, tazas: 1, vaso: 1, vasos: 1, cucharada: 1, cucharadas: 1,
     cucharadita: 1, cucharaditas: 1, porcion: 1, porciones: 1, orden: 1, ordenes: 1, medio: 1, media: 1, mitad: 1, grande: 1, grandes: 1, chico: 1, chica: 1,
     chicos: 1, chicas: 1, mediano: 1, mediana: 1, g: 1, gr: 1, grs: 1, gramos: 1, ml: 1, kg: 1, lata: 1, latas: 1, bolsa: 1, bolsita: 1, puno: 1, punado: 1,
-    uno: 1, dos: 1, tres: 1, cuatro: 1, cinco: 1, seis: 1, siete: 1, ocho: 1, nueve: 1, diez: 1, docena: 1, comi: 1, tome: 1, desayune: 1, cene: 1, algo: 1, poco: 1 };
+    uno: 1, dos: 1, tres: 1, cuatro: 1, cinco: 1, seis: 1, siete: 1, ocho: 1, nueve: 1, diez: 1, docena: 1, comi: 1, tome: 1, desayune: 1, cene: 1, algo: 1, poco: 1,
+    almorce: 1, merende: 1, hoy: 1, fue: 1, fueron: 1, tambien: 1, luego: 1, despues: 1, como: 1, kilo: 1, kilos: 1, litro: 1, litros: 1, cuarto: 1, par: 1, tazon: 1, botella: 1, botellas: 1, copa: 1, caballito: 1, bola: 1, bolas: 1, tira: 1, tiras: 1, paquete: 1, scoops: 1, que: 1, se: 1, su: 1 };
   // Cómo lo dices tú → cómo viene en el catálogo (sin acentos)
-  const SINONIMOS = { betaalanina: ['beta', 'alanina'], 'beta-alanina': ['beta', 'alanina'], alanina: ['beta', 'alanina'], scoop: ['proteina'], whey: ['proteina'], coca: ['cola', 'refresco'], cocacola: ['cola', 'refresco'], soda: ['refresco'], pepsi: ['cola', 'refresco'],
+  const SINONIMOS = { betaalanina: ['beta', 'alanina'], 'beta-alanina': ['beta', 'alanina'], alanina: ['beta', 'alanina'], scoop: ['proteina'], whey: ['proteina'], coca: ['cola', 'refresco'], cocacola: ['cola', 'refresco'], pepsi: ['cola', 'refresco'],
     dogo: ['dogo', 'salchicha'], hotdog: ['dogo', 'salchicha'], papitas: ['papa'], sabritas: ['papa'], bistec: ['res', 'bistec'], bisteck: ['res', 'bistec'],
-    puerco: ['cerdo', 'porcinos'], cerdo: ['porcinos'], res: ['bovinos'], tomate: ['jitomate'], yogur: ['yogurt'], yoghurt: ['yogurt'], licuado: ['licuado', 'leche'],
+    puerco: ['cerdo', 'porcinos'], cerdo: ['porcinos'], res: ['bovinos'], tomate: ['jitomate'], yogur: ['yogurt'], yoghurt: ['yogurt'], licuado: ['licuado'], malteada: ['licuado'], burro: ['burrito'], burros: ['burrito'], birria: ['birria'], chela: ['cerveza'], espagueti: ['spaghetti'], spaguetti: ['espagueti', 'spaghetti'], sanwich: ['sandwich'], yogurth: ['yogurt'], camaron: ['camarones'], camarones: ['camaron'], palta: ['aguacate'], soda: ['refresco'], pechuga: ['pechuga'],
     bimbo: ['pan'], birote: ['bolillo', 'birote'], telera: ['bolillo', 'telera'], mazatun: ['atun'], dolores: ['atun'], tuny: ['atun'], hotcakes: ['hotcake', 'pancakes'], cheerios: ['cheerios', 'cereal'], corn: ['cereal'], flakes: ['cereal'], zucaritas: ['cereal'],
     asada: ['asada', 'asado', 'res'], tacos: ['taco'], quesadillas: ['quesadilla'], tortillas: ['tortilla'], frijol: ['frijol', 'frijoles'] };
   const raiz = w => w.length > 5 && /es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w;
   // Cada alimento se normaliza una sola vez; el vocabulario (para corregir errores de dedo) se arma una vez por lista
   const NORM = new WeakMap();
-  const norm = a => { let x = NORM.get(a); if (!x) { x = { es: ' ' + sinAcentos(a.n) + ' ', en: a.en ? ' ' + sinAcentos(a.en) + ' ' : '' }; NORM.set(a, x); } return x; };
+  const norm = a => { let x = NORM.get(a); if (!x) { x = { es: ' ' + sinAcentos(a.n) + ' ', al: a.al ? ' ' + sinAcentos(a.al) + ' ' : '', en: a.en ? ' ' + sinAcentos(a.en) + ' ' : '' }; NORM.set(a, x); } return x; };
   let VOC = null, VOC_DE = '';
   function vocabulario(lista) {
     const llave = lista.length + ':' + (lista[0] && lista[0].id) + ':' + (lista[lista.length - 1] && lista[lista.length - 1].id);
     if (VOC && VOC_DE === llave) return VOC;
     const v = new Map();
-    lista.forEach(a => { const x = norm(a); (x.es + x.en).split(' ').forEach(t => { if (t.length > 3) v.set(t, (v.get(t) || 0) + 1); }); });
+    lista.forEach(a => { const x = norm(a); (x.es + x.al + x.en).split(' ').forEach(t => { if (t.length > 3) v.set(t, (v.get(t) || 0) + 1); }); });
     VOC = v; VOC_DE = llave;
     return v;
   }
@@ -357,16 +600,20 @@ const NUT = (() => {
     }
     return prev[b.length];
   }
+  // Como suena: "poyo" = pollo, "quesadiyas" = quesadillas, "biskocho" = bizcocho
+  const suena = w => w.replace(/ll/g, 'y').replace(/qu(?=[ei])/g, 'k').replace(/c(?=[ei])|z/g, 's').replace(/ch/g, '#').replace(/[cq]/g, 'k').replace(/h/g, '').replace(/v/g, 'b').replace(/g(?=[ei])/g, 'j').replace(/(.)\1+/g, '$1');
   // La palabra más parecida del catálogo cuando la tuya no aparece en ningún lado ("cherios" → "cheerios")
   function corregir(w, voc) {
     if (w.length < 4) return [];
     for (const t of voc.keys()) if (t.indexOf(w) === 0) return [];
-    const tope = w.length >= 7 ? 2 : 1, cand = [];
+    const tope = w.length >= 7 ? 2 : 1, cand = [], s = suena(raiz(w));
     voc.forEach((n, t) => {
+      if (suena(raiz(t)) === s) return cand.push({ t: t, d: 0, n: n });
       const d = Math.min(distancia(w, t, tope), t.length > w.length ? distancia(w, t.slice(0, w.length), tope) + 0.5 : tope + 1);
       if (d <= tope) cand.push({ t: t, d: d, n: n });
     });
-    return cand.sort((x, y) => x.d - y.d || y.n - x.n).slice(0, 2).map(x => x.t);
+    // Si una suena igual, las que solo se escriben parecido no cuentan ("piza" es pizza, no piña)
+    return cand.sort((x, y) => x.d - y.d || y.n - x.n).filter((x, i, l) => l[0].d > 0 || x.d === 0).slice(0, 2).map(x => x.t);
   }
   // Palabras de la búsqueda, cada una con sus formas aceptadas (y cuánto vale encontrar cada forma)
   function palabras(q, voc) {
@@ -379,37 +626,56 @@ const NUT = (() => {
       return f;
     }).filter(f => f.length);
   }
+  // Lo que el nombre dice de más sin cambiar qué es ("Birria de res", "Brócoli cocido")
+  const DE_SIEMPRE = { cocido: 1, cocida: 1, natural: 1, sencilla: 1, sencillo: 1, carne: 1, res: 1, cerdo: 1, salsa: 1, casera: 1 };
   function buscar(lista, q, max) {
     const pal = palabras(q, lista.length > 200 ? vocabulario(lista) : null);
     if (!pal.length) return [];
     const n = pal.length, minimo = n <= 2 ? 1 : n - 1, out = [];
+    // Con el error de dedo ya corregido ("piza" → pizza)
+    const dicha = f => (f.find(x => x[1] === 0.8) || f[0])[0], frase = pal.map(dicha).join(' '), frase1 = pal.map(f => raiz(dicha(f))).join(' ');
     lista.forEach(a => {
       const x = norm(a), es = x.es, en = x.en;
-      let pts = 0, hay = 0;
+      let pts = 0, hay = 0, peor = 9;
       for (const formas of pal) {
         let mejor = 0;
         for (const [w, v] of formas) {
           const t = ES_EN[w];
-          const p = es.indexOf(' ' + w + ' ') > -1 ? 3 : es.indexOf(' ' + w) > -1 ? 2 : en && (en.indexOf(' ' + w) > -1 || (t && en.indexOf(' ' + t) > -1)) ? 1 : 0;
+          // Completa (o en plural) vale más que solo empezar igual: "papa" no es "papaya" ni "agua" es "aguacate"
+          const p = es.indexOf(' ' + w + ' ') > -1 ? 3 : es.indexOf(' ' + w + 's ') > -1 || es.indexOf(' ' + w + 'es ') > -1 ? 2.8 : x.al && x.al.indexOf(' ' + w + ' ') > -1 ? 2.6 : es.indexOf(' ' + w) > -1 ? 1.4 : en && (en.indexOf(' ' + w) > -1 || (t && en.indexOf(' ' + t) > -1)) ? 1 : 0;
           if (p * Number(v) > mejor) mejor = p * Number(v);
         }
         if (mejor) { hay++; pts += mejor; }
+        if (mejor < peor) peor = mejor;
       }
       if (hay < minimo) return;
       pts += hay === n ? 4 : -3 * (n - hay);
       if (pal[0].some(f => f[1] === 1 && es.trim().indexOf(f[0]) === 0)) pts += 3;
+      // Se llama tal cual lo escribiste (sin contar lo que va entre paréntesis)
+      const solo = x.solo || (x.solo = sinAcentos(a.n.replace(/\(.*/, '')).split(/\s+/).filter(w => w && !VACIAS[w]).map(raiz).join(' '));
+      const comun = a.id === 'b:' + COMUN[frase1];
+      if (comun) pts += 9; else if (solo === frase || solo === frase1) pts += 3;
       pts -= (ORDEN[String(a.id).split(':')[0]] || 0) * 1.2 + Math.min(3, a.n.length / 40) + (a.seco ? 5 : 0);
-      out.push({ a: a, pts: pts });
+      out.push({ a: a, pts: pts, todo: hay === n, peor: peor, comun: comun, solo: solo });
     });
-    return out.sort((x, y) => y.pts - x.pts).slice(0, max || 30).map(x => x.a);
+    out.sort((x, y) => y.pts - x.pts);
+    // Lo que apenas se parece solo estorba cuando ya hay algo bueno arriba
+    const l = /** @type {any} */ (out.filter(x => x.pts >= out[0].pts * 0.35 || x.todo).slice(0, max || 30).map(x => x.a));
+    // segura: es justo eso, no algo que se le parece (para calcular sin preguntarle a la IA)
+    if (l.length) l.segura = out[0].comun || (out[0].peor >= 2.3 && out[0].solo.split(' ').every(w => DE_SIEMPRE[w] || pal.some(f => f.some(x => raiz(x[0]) === w))));
+    if (l.length) l.exacta = out[0].todo;   // ¿el primero tiene todo lo que escribiste? (si no, el buscador ofrece que la IA lo calcule)
+    return l;
   }
   // Cuánto dijiste que comiste: "4 rebanadas de pizza" → 4 × la rebanada del alimento (no 100 g ni la pizza entera).
   // Regresa { q, texto } o null si el texto no dice cantidad. Si dice gramos ("150 g") se usan tal cual.
-  const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, docena: 12, media: 0.5, medio: 0.5 };
+  const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, docena: 12, media: 0.5, medio: 0.5, par: 2 };
   function cantidadDeTexto(texto, al) {
     const crudo = String(texto || '').toLowerCase(), t = sinAcentos(crudo);
     const g = /(\d+(?:[.,]\d+)?)\s*(g|gr|grs|gramos|ml)\b/.exec(crudo);
     if (g) { const v = Number(g[1].replace(',', '.')); return v > 0 && v <= 3000 ? { q: v, texto: v + ' ' + (g[2] === 'ml' ? 'ml' : 'g') } : null; }
+    // "medio kilo de carnitas", "1.5 litros"
+    const kl = /(\d+(?:[.,]\d+)?|medio|cuarto(?: de)?|un|dos)\s*(kg|kilos?|litros?|lts?)\b/.exec(crudo);
+    if (kl) { const w = kl[1], v = /^\d/.test(w) ? Number(w.replace(',', '.')) : w === 'medio' ? 0.5 : w === 'un' ? 1 : w === 'dos' ? 2 : 0.25; if (v > 0 && v <= 3) return { q: v * 1000, texto: v * 1000 + (/^l/.test(kl[2]) ? ' ml' : ' g') }; }
     const pal = t.split(/\s+/).filter(Boolean), num = /(\d+(?:[.,]\d+)?)/.exec(crudo);
     let n = num ? Number(num[1].replace(',', '.')) : null;
     if (n === null) for (const w of pal) if (NUMEROS[w] !== undefined) { n = NUMEROS[w]; break; }
@@ -417,7 +683,9 @@ const NUT = (() => {
     // La porción que nombraste ("rebanada", "taza", "scoop", "taco"…): se compara por raíz para que "rebanadas" sea "rebanada"
     // Si coinciden la porción ("2 piezas") y la pieza ("1 pieza"), se cuenta desde UNA pieza ("2 piezas" = 2 × 1 pieza)
     const coincide = x => sinAcentos(x[0].replace(/\(.*\)/, '')).split(/\s+/).some(pw => pw.length > 2 && !NUMEROS[pw] && !/^\d/.test(pw) && pal.some(w => w.length > 2 && raiz(w) === raiz(pw)));
-    const nombrada = por.find(x => /^1 /.test(x[0]) && coincide(x)) || por.find(coincide);
+    // "una orden de alitas" es la orden, no una alita
+    const vaso = pal.map(raiz).find(w => /^(orden|plato|taza|vaso|rollo|bolsa|paquete|lata|botella|tazon|orden)$/.test(w));
+    const nombrada = (vaso && por.find(x => sinAcentos(x[0]).split(/\s+/).map(raiz).includes(vaso))) || por.find(x => /^1 /.test(x[0]) && coincide(x)) || por.find(coincide);
     // Sin porción nombrada ("6 doritos"): la de una pieza; si no hay, la primera, pero nunca un envase (6 bolsas no)
     const envase = x => /\b(bolsa|paquete|lata|botella|caja|frasco|sobre|envase)\b/i.test(sinAcentos(x[0]));
     // Una pieza: la que se llama así o cualquier "1 algo" que no sea la porción ni el envase ("1 mantecada" de "2 mantecadas (62 g)")
@@ -450,8 +718,10 @@ const NUT = (() => {
     return /\d/.test(crudo) || sinAcentos(crudo).split(/\s+/).some(w => NUMEROS[w] !== undefined);
   }
   // Catálogo grande (datos/alimentos.json): filas compactas → alimentos
+  // La tabla mexicana pone el grupo por delante ("Antojitos Sope Sencillo", "Trigo Pan Dulce, Concha"): fuera, solo estorba al leer y al buscar
+  const nombreClaro = n => String(n).replace(/^(?:Antojitos|Guisos)\s+(?=\S)/, '').replace(/^Trigo,?\s+(?=(?:Pan|Galletas?|Tortilla|Pastel|Pastelito|Pasta)\b)/, '').replace(/^Ma[ií]z\s+(?=(?:Tamal|Pozole)\b)/, '').replace(/^Ma[ií]z,?\s+(Tortilla|Tostada)\b/, '$1 De Maíz');
   function desempacar(json) {
-    return (json.a || []).map(r => marcarSeco({ id: r[0], n: r[1], en: r[2] || '', g: r[3] || '', p: r[4], c: r[5], f: r[6], k: r[7], fib: r[8], u: r[9] || 'g',
+    return (json.a || []).map(r => marcarSeco({ id: r[0], n: nombreClaro(r[1]), en: r[2] || '', g: r[3] || '', p: r[4], c: r[5], f: r[6], k: r[7], fib: r[8], u: r[9] || 'g',
                                       por: r[10] || [], src: String(r[0]).split(':')[0], crudo: !!r[11] }));
   }
   // Fichas que por sus números son secas o en polvo aunque el nombre no lo diga ("Leche De Vaca, Entera" con 29 g de proteína,

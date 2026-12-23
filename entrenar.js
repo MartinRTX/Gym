@@ -732,9 +732,10 @@ const fotoMaqDe = name => FOTOS_MAQ[name] || null;
 function cargarFotosMaq() {
   const viejas = LS.get('gym_fotomaq', null);
   if (viejas) FOTOS_MAQ = Object.assign({}, viejas);
-  if (!window.indexedDB) return;
+  if (!window.indexedDB) return fotoAlAbrir(null);
   IDB.todas().then(m => {
     FOTOS_IDB = true;
+    const comida = m[FOTO_GUARDADA]; delete m[FOTO_GUARDADA]; fotoAlAbrir(comida);   // la foto de comida que se quedó a medias
     FOTOS_MAQ = Object.assign(m, FOTOS_MAQ);
     if (!viejas) return Object.keys(m).length && DATA && pintarTab();
     return Promise.all(Object.keys(viejas).map(k => IDB.poner(k, viejas[k]))).then(() => LS.del('gym_fotomaq'));
