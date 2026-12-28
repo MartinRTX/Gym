@@ -28,7 +28,6 @@ function troteTipo(t) { TROTE.tipo = t; pintarEntrenar(); }
 function elegirComidaDe(c) { COMIDA_SEL = c; COMIDA_SEL_T = Date.now(); hap('tecla'); pintarComida(); }
 function noRegistrarAyer(ayer) { LS.set('gym_ayer_no_' + ayer, true); pintarTab(); }
 function alternarRing() { RING_FALTA = !RING_FALTA; hap('tecla'); pintarComida(); }
-function alternarQuitarFav() { QUITAR_FAV = !QUITAR_FAV; pintarComida(); }
 function cerrarTipico() { TIPICO_TMP = null; cerrarModal(); }
 function vaciarTipico() { TIPICO_TMP = []; editarTipico(); }
 function addProtHoy(k) { COMIDA_DIA = null; usarProt(hoy()); addProt(k); pintarTab(); }

@@ -122,9 +122,11 @@ function verLado(base, lado) { QUIEN[base] = lado; ANIM_ABRE = base; hap('tecla'
 // Un solo motor: si la hoja trae el mismo motor (misma huella que motor.js) se usa lo que calculó; si no, lo calcula la app
 const motorAlDia = () => !!DATA.motorFirma && DATA.motorFirma === MOTOR.firmaProgresion();
 function aplicarProgresion(lista, corpKg) {
-  if ((scriptAlDia() && motorAlDia()) || DATA.descargaCarrera) return;
+  if (DATA.descargaCarrera) return;
+  const alDia = scriptAlDia() && motorAlDia();
   const rirDe = rpe => vacio(rpe) ? null : Number(rpe) >= 9.5 ? 0 : Number(rpe) <= 7 ? 3 : 1.5;
   (lista || []).forEach(ex => {
+    if (alDia && !ex.girado) return;   // girado: tú dijiste que el peso ayuda (o que no) y la hoja lo calculó al revés
     const t = (ex.anterior || []).filter(a => a.t !== 'C' && a.t !== 'D' && Number(a.r) > 0);
     if (!t.length || ex.done) return;
     const series = t.map((a, i) => ({ w: Number(a.w) || 0, r: Number(a.r),

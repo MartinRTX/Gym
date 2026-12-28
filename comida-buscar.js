@@ -97,7 +97,7 @@ function elegirNut(id) {
   // La cantidad sale de lo que escribiste: en el buscador, la búsqueda; en la tarjeta de la IA, la parte del texto de ese alimento
   const seg = desdeIA && COMIDA_IA && COMIDA_IA.locales && COMIDA_IA.locales.seg ? COMIDA_IA.locales.seg[id] : null;
   pedirCantidad(al, desdeIA ? seg : BUS && BUS.q);
-  if (desdeIA) { CANT.deIA = true; abrirModal(); }
+  if (desdeIA) { CANT.deIA = true; if (COMIDA_IA && COMIDA_IA.para) { CANT.elegir = usarEnCambio; pintarCantidad(); } abrirModal(); }
 }
 
 /* ----- Open Food Facts: búsqueda por nombre y por código de barras (productos de marca) ----- */
@@ -159,7 +159,7 @@ function pedirCantidad(al, texto) {
 function pintarCantidad() {
   const c = CANT, al = c.al, m = NUT.macros(al, c.q);
   $('sheet').innerHTML = html`<div class="row between"><div class="t2" style="padding-right:8px">${al.n}</div><button class="cerrar" ${on('cerrarCantidad')} aria-label="Volver">✕</button></div>` +
-    html`<div class="muted" style="margin:2px 0 10px">${fuenteTxt(al)}${al.crudo ? ' · valores del alimento crudo: pésalo antes de cocinar' : ''}${al.nota ? ' · ' + al.nota : ''}</div>` +
+    html`${c.elegir ? '' : html`<div class="cant-fav">${estrella(!!c.fav, al.n, on('favCantidad'))}<span>${c.fav ? 'Se guarda en «Con un toque»' : 'Guardar en «Con un toque»'}</span></div>`}<div class="muted" style="margin:2px 0 10px">${fuenteTxt(al)}${al.crudo ? ' · valores del alimento crudo: pésalo antes de cocinar' : ''}${al.nota ? ' · ' + al.nota : ''}</div>` +
     (al.seco ? html`<div class="tip acc" style="margin:0 0 10px">Esta ficha es de alimento seco o en polvo (${NUT.r1(al.p)} g de proteína por 100 g). Si lo comiste preparado (frijoles de la olla, leche líquida…), busca el preparado.</div>` : '') +
     html`<div id="cantAvisos">${avisosHtml(NUT.revisarMacros(m, c.q, al.n))}</div>` +
     (c.dijo && c.q === c.dijo.q ? html`<div class="tip" style="margin:0 0 10px">Escribiste ${c.dijo.texto} = <b class="num">${NUT.r1(c.q)} ${al.u || 'g'}</b>. Si fue otra cantidad, cámbiala.</div>` : '') +
@@ -169,7 +169,7 @@ function pintarCantidad() {
     html`<input class="cant num" inputmode="decimal" value="${c.q}" ${ev('change', 'cantEscrita', VALOR)} aria-label="Cantidad"><span class="u">${al.u || 'g'}</span>` +
     html`<button class="mini" ${on('cantPaso', 1)} aria-label="Más">+</button></div>` +
     html`<div class="rectot"><b class="num">${NUT.r1(m.p)} g</b> proteína<span>${fmtM(m, true)}</span></div>` +
-    html`<div class="acts"><button class="btn" ${on('usarCantidad')}>${c.elegir ? 'Usar en la receta' : 'Agregar a ' + nombreDeComida(comidaActual()).toLowerCase()}</button></div>`;
+    html`<div class="acts"><button class="btn" ${on('usarCantidad')}>${c.elegir ? (c.bus && c.bus.para ? 'Usar en ' + c.bus.para : COMIDA_IA && COMIDA_IA.para ? 'Usar en esta comida' : 'Usar en la receta') : 'Agregar a ' + nombreDeComida(comidaActual()).toLowerCase()}</button></div>`;
 }
 const avisosHtml = av => av.length ? html`<div class="tip acc" style="margin:0 0 10px">${av.map((a, i) => html`${i ? html`<br>` : ''}${a}`)}</div>` : '';
 function cerrarCantidad() { const b = CANT && CANT.bus; CANT = null; if (b) { BUS = b; pintarBuscador(); } else cerrarModal(); }
@@ -179,6 +179,7 @@ function usarCantidad() {
   recordarAlimento(c.al);
   const m = NUT.macros(c.al, c.q), n = c.al.n + ' · ' + NUT.r1(c.q) + ' ' + (c.al.u || 'g');
   agregarAProt([nuevoRegistro(Object.assign({ n: n.slice(0, 60), q: c.q, u: c.al.u || 'g', src: c.al.src || String(c.al.id).split(':')[0], ref: c.al.id }, m))], [comidaActual()]);
+  if (c.fav) ponerFavorita({ t: n, g: m.p, c: m.c, f: m.f, k: m.k, fib: m.fib }, true);
   // Si lo elegiste mientras la IA pensaba: ya no hace falta su respuesta
   if (c.deIA) { COMIDA_IA = null; COMIDA_SEQ++; }
   contarUso(c.al.id); BUS = null; cerrarModal(); hap('ok'); cambiarProt(); toast('+' + NUT.r1(m.p) + ' g · ' + Math.round(m.k) + ' kcal ✓');

@@ -209,7 +209,7 @@ const IAL_FOTO = [
   'Eres nutriólogo deportivo en México. Te mandan la FOTO de un plato o de un tupper de comida casera. Identifica cada alimento que se VE y estima su peso por el tamaño del recipiente (un tupper normal ~1 litro).',
   'Calcula proteína (lo más importante), carbohidratos, grasa, calorías y fibra (SMAE o USDA; calorías ≈ 4·P + 4·C + 9·G). Si no estás seguro del guisado, elige el más probable y dilo en "nota". Incluye el aceite o la salsa.',
   'Para acertar el tamaño, compáralo con lo que se ve: un plato grande mide ~26 cm, un tenedor ~19 cm, una tortilla de maíz ~14 cm, una lata ~12 cm. Cuenta una por una las piezas que se distinguen.',
-  '"nota" (si viene) es lo que dice la persona y manda sobre la foto. PIEZAS: "piezas" y "g_pieza". PLATILLOS: "ingredientes" con su porción. "contexto": úsalo solo para el consejo.',
+  '"nota" (si viene) es lo que dice la persona y manda sobre la foto: busca SOLO entre lo que dice (si dice "guisado de res", no propongas pollo ni cerdo) y usa la foto para la cantidad y lo que lo acompaña. PIEZAS: "piezas" y "g_pieza". PLATILLOS: "ingredientes" con su porción. "contexto": úsalo solo para el consejo.',
   '"seguro": "alta" si se distingue bien qué es y cuánto, "media" o "baja" si no. "duda": si no es alta, UNA pregunta corta cuya respuesta cambiaría el cálculo (ej. "¿Es pollo o cerdo?"); si no, vacío.',
   'Responde SOLO JSON: {"seguro":"alta|media|baja","duda":"<máx 80>","items":[{"nombre":"<máx 40, sin comas>","gramos":<g>,"g":<proteína entero>,"c":<g>,"f":<g>,"k":<kcal entero>,"fib":<g>,"piezas":<n o null>,"g_pieza":<g o null>,"ingredientes":[],"nota":"<máx 50>"}],"consejo":"<máx 120>"}'
 ].join('\n');
