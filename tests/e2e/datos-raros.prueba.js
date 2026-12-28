@@ -25,7 +25,7 @@ const variantes = {
     await ctx.route('https://script.google.com/**', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, result: JSON.parse(r.request().postData() || '{}').action === 'data' ? DATA : [] }) }));
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(BASE + 'index.html'); await p.waitForTimeout(1500);
-    const r = await p.evaluate(() => { try { verTab('Comida'); } catch (e) { return 'verTab: ' + e.message; } return { siempre: !!document.querySelector('.siempre3'), macros: !!document.querySelector('.macros'), ring: !!document.querySelector('.ring'), txt: document.querySelector('#vComida').textContent.length }; });
+    const r = await p.evaluate(() => { try { verTab('Comida'); } catch (e) { return 'verTab: ' + e.message; } return { siempre: !!document.querySelector('.herr'), macros: !!document.querySelector('.macros'), ring: !!document.querySelector('.ring'), txt: document.querySelector('#vComida').textContent.length }; });
     let r2 = null; try { r2 = await p.evaluate(() => { abrirReceta('licuado'); const a = !!document.querySelector('.rec'); cerrarModal(); abrirTupper(); cerrarModal(); abrirCenas(); cerrarModal(); abrirMetas(); cerrarModal(); return a; }); } catch (e) { r2 = 'ERR ' + e.message.split('\n')[0]; }
     console.log((errs.length || !r.siempre ? '✗ ' : '✓ ') + nom, JSON.stringify(r), r2, errs.join(' | '));
     await ctx.close();

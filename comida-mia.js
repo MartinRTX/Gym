@@ -48,7 +48,7 @@ function favCantidad() { CANT.fav = !CANT.fav; hap('tecla'); pintarCantidad(); }
 // Primero las que tienen estrella; dentro de cada grupo, lo que más usas
 function comidasOrdenadas(todas) {
   const cuenta = LS.get('gym_food_counts', {}), a = accesos(), vistas = {};
-  const lista = misComidas().concat(recetasComoBotones().filter(r => /^@r-/.test(r.k) || a.si.includes(r.k)), FOODS.filter(f => f.k !== 'Licuado')).filter(f => !vistas[f.k] && (vistas[f.k] = true));
+  const lista = misComidas().concat(recetasComoBotones().filter(r => todas || /^@r-/.test(r.k) || a.si.includes(r.k)), FOODS.filter(f => f.k !== 'Licuado')).filter(f => !vistas[f.k] && (vistas[f.k] = true));
   return lista.map((f, i) => ({ f: Object.assign({}, f, { fav: esFavorita(f.k) }), i: i, n: cuenta[f.k] || 0 })).filter(x => todas || !a.no.includes(x.f.k))
     .sort((x, y) => (y.f.fav ? 1 : 0) - (x.f.fav ? 1 : 0) || y.n - x.n || x.i - y.i).map(x => x.f);
 }
@@ -60,7 +60,7 @@ function pintarAccesos() {
       (mia ? html`<button class="btn ghost sm" ${f.rec ? on('abrirReceta', f.k.slice(1)) : on('editarAcceso', f.k)}>Editar</button>` : html`<button class="btn ghost sm" ${on('ocultarAcceso', f.k)}>${no.includes(f.k) ? 'Mostrar' : 'Quitar'}</button>`) + html`</div>`); };
   const fav = l.filter(f => f.fav), otras = l.filter(f => !f.fav);
   $('sheet').innerHTML = html`<div class="row between ajhead"><div class="t2">Con un toque</div><button class="cerrar" ${on('cerrarAccesos')} aria-label="Cerrar">✕</button></div>` +
-    html`<p class="nv-txt">Las que tienen estrella salen primero.</p><div class="acc-mas"><button class="btn" ${on('editarAcceso', '')}>Agregar una comida</button><button class="btn ghost" ${on('nuevaReceta')}>Crear comida compuesta</button></div>` +
+    html`<p class="nv-txt">Las que tienen estrella salen primero.</p><div class="acc-mas"><button class="btn" ${on('editarAcceso', '')}>Agregar una comida</button><button class="btn ghost" ${on('nuevaReceta')}>${textoCrear()}</button></div>` +
     (fav.length ? html`<div class="tpaso">Tus accesos directos</div><div class="acc-l">${fav.map(fila)}</div>` : '') + (otras.length ? html`<div class="tpaso">Las demás</div><div class="acc-l">${otras.map(fila)}</div>` : '');
   $('sheet').scrollTop = y;
 }
@@ -134,23 +134,53 @@ async function itemsDeTexto(texto, previo) {
 /* ----- Comidas compuestas: el editor de receta de siempre, empezando vacío ----- */
 function nuevaReceta() {
   if (nutCfg().recetas.length >= NUT.MAX_RECETAS) return toast('Ya tienes ' + NUT.MAX_RECETAS + ' comidas compuestas: borra una para crear otra');
-  REC_ED = { id: '', nueva: true, items: [], n: '', deCena: false, cambio: true }; volverReceta();
+  if (!REC_ED || !REC_ED.nueva) REC_ED = Object.assign({ id: '', nueva: true, items: [], n: '', deCena: false, cambio: true }, borradores().nueva);
+  volverReceta();
 }
+// Lo que llevas de una receta se guarda en el celular con cada cambio: si se cierra (atrás, tocar afuera, la app), ahí sigue
+const borradores = () => LS.get('gym_rec_borrador', {}), claveBorrador = e => e.nueva ? 'nueva' : e.id;
+const hayBorrador = e => !!((e.txt || '').trim() || (e.cambio && (!e.nueva || e.items.length || e.n.trim())));
+function guardarBorrador(e) {
+  if (e.tirado) return;
+  const b = borradores();
+  if (hayBorrador(e)) b[claveBorrador(e)] = { items: e.items, n: e.n, txt: e.txt || '', cambio: e.cambio }; else delete b[claveBorrador(e)];
+  LS.set('gym_rec_borrador', b);
+}
+function quitarBorrador(k) { const b = borradores(); delete b[k]; LS.set('gym_rec_borrador', b); }
+// Se cerró la ventana con una receta a medias (cerrarModal pasa por aquí): dice que se guardó y deja seguir
+function recetaCerrada() {
+  const e = REC_ED;
+  if (!e || e.fuera || paraReceta()) return;
+  e.fuera = true;
+  if (!hayBorrador(e)) return;
+  guardarBorrador(e); if (TAB === 'Comida') pintarComida();
+  toast('Se guardó lo que llevabas', '', { txt: 'Seguir', fn: () => { REC_ED = e; volverReceta(); } });
+}
+function recDescartar() {
+  const e = REC_ED; quitarBorrador(claveBorrador(e)); e.tirado = true; REC_ED = null;
+  if (e.nueva) nuevaReceta(); else abrirReceta(e.id, e.deCena);
+  hap('tecla'); toast(e.nueva ? 'Empezaste de cero' : 'Cambios descartados', '', { txt: 'Deshacer', fn: () => { e.tirado = false; REC_ED = e; volverReceta(); } });
+}
+const textoCrear = () => borradores().nueva ? 'Seguir con tu comida compuesta' : 'Crear comida compuesta';
 function volverReceta() { pintarReceta(); if (!$('modal').classList.contains('show')) abrirModal(); }
 const recetaPropia = e => e.nueva || /^r-/.test(e.id);
-function recNombre(v) { REC_ED.n = v; if (!REC_ED.cambio) { REC_ED.cambio = true; } }
+function recNombre(v) { REC_ED.n = v; REC_ED.cambio = true; guardarBorrador(REC_ED); }
+function recTexto(v) { REC_ED.txt = v; guardarBorrador(REC_ED); }
 // "1 plátano, 250 ml de leche y 1 scoop": cada cosa entra como ingrediente
 async function recEscribir() {
   const e = REC_ED, t = $('recTxt'), txt = t ? t.value.trim() : '';
   if (!txt) return toast('Escribe qué lleva');
-  e.cargando = true; e.error = ''; pintarReceta();
-  try {
-    const l = await itemsDeTexto(txt);
-    l.forEach(x => { const id = x.ref || productoDeItem(x); e.items.push({ ref: id, q: NUT.r1(x.gramos > 0 ? x.gramos : 100) }); });
-    e.txt = ''; e.cambio = true; hap('ok');
-  } catch (err) { e.txt = txt; e.error = err.message; }
+  e.txt = txt; e.cargando = true; e.error = ''; pintarReceta();
+  let l = [], error = '';
+  try { l = await itemsDeTexto(txt); } catch (err) { error = err.message; }
   e.cargando = false;
-  if (REC_ED === e && $('recTxt')) pintarReceta();
+  if (e.tirado) return;
+  // Si mientras tanto la cerraste y la volviste a abrir, va a la que tienes abierta
+  const v = REC_ED && claveBorrador(REC_ED) === claveBorrador(e) ? REC_ED : e;
+  l.forEach(x => v.items.push({ ref: x.ref || productoDeItem(x), q: NUT.r1(x.gramos > 0 ? x.gramos : 100) }));
+  v.error = error;
+  if (l.length) { if ((v.txt || '').trim() === txt) v.txt = ''; v.cambio = true; hap('ok'); }
+  if (v === REC_ED && !v.fuera && $('recTxt')) pintarReceta(); else guardarBorrador(v);
 }
 // Algo que calculó la IA (trae sus gramos) guardado como producto tuyo, por 100 g
 function productoDeItem(x) {
@@ -160,17 +190,18 @@ function productoDeItem(x) {
 }
 // Deja lo que editaste en tus recetas (y crea la nueva). false: falta algo
 function ponerReceta() {
-  const e = REC_ED, c = nutCfg(), n = e.n.trim().slice(0, 50);
+  const e = REC_ED, c = nutCfg(), n = e.n.trim().slice(0, 50), borrador = claveBorrador(e);
+  if (e.cargando) { toast('Espera a que termine de calcular'); return false; }
   if (recetaPropia(e) && !n) { toast('Ponle nombre'); const i = $('recNombre'); if (i) i.focus(); return false; }
   if (!e.items.length) { toast('Agrega lo que lleva'); return false; }
   if (e.nueva) { e.id = 'r-' + uid(); e.nueva = false; c.recetas.push({ id: e.id, n: n, ico: '', m: '', items: e.items }); }
   else { const r = c.recetas.find(x => x.id === e.id); r.items = e.items; if (recetaPropia(e)) r.n = n; }
-  c.productos = NUT.recortarProductos(c); guardarNut(c); e.cambio = false;
+  c.productos = NUT.recortarProductos(c); guardarNut(c); e.cambio = false; quitarBorrador(borrador);
   return true;
 }
 function recBorrar() {
   const id = REC_ED.id, c = nutCfg(), r = c.recetas.find(x => x.id === id), i = c.recetas.indexOf(r);
-  c.recetas.splice(i, 1); guardarNut(c); REC_ED = null; cerrarModal(); hap('ok'); pintarComida();
+  c.recetas.splice(i, 1); guardarNut(c); quitarBorrador(id); REC_ED.tirado = true; REC_ED = null; cerrarModal(); hap('ok'); pintarComida();
   toast(r.n + ': borrada', '', { txt: 'Deshacer', fn: () => { const d = nutCfg(); d.recetas.splice(i, 0, r); guardarNut(d); pintarComida(); } });
 }
 

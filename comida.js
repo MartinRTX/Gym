@@ -90,27 +90,35 @@ function itemDiaGuardar() {
 }
 function itemDiaQuitar() { const i = ITEM_ED.i; ITEM_ED = null; cerrarModal(); quitarProt(i); }
 
-// Lo que sueles comer a esta hora (de tus últimas 3 semanas) y que hoy no has anotado en esta comida
-function claveHabito(k) { const r = regDe(k); return r ? (r.src === 'receta' || r.src === 'tupper' ? r.src + ':' + r.ref : 'n:' + String(r.n).replace(/ · [\d.,]+ (g|ml)$/, '').toLowerCase()) : 'k:' + k; }
+// v13.2: lo que más comes en cada comida (desayuno, comida o cena), de tus últimos 60 días y sin lo que ya anotaste hoy en ella.
+// Primero lo que más días has comido ahí; si no llega a 3, se completa con lo que más comes en general
+const sinCantidad = n => String(n).replace(/ · [\d.,]+ (g|ml|pzas?)$/, '');
+function claveHabito(k) { const r = regDe(k); return r ? (r.ref && (r.src === 'receta' || r.src === 'tupper') ? r.src + ':' + r.ref : 'n:' + sinCantidad(r.n).toLowerCase()) : 'k:' + k; }
 function sugerenciasHora() {
-  const m = comidaActual(), cuenta = {}, ejemplo = {};
-  for (let d = 1; d <= 21; d++) {
+  const m = comidaActual(), aqui = {}, total = {}, ej = {}, ejAqui = {};
+  for (let d = 1; d <= 60; d++) {
     const dia = sumarDias(hoy(), -d), l = LS.get('gym_prot_' + dia, null);
     if (!l || !l.length) continue;
     const t = etiquetas(dia, l.length), vistas = {};
-    l.forEach((k, i) => { if (t[i] !== m) return; const c = claveHabito(k); if (vistas[c]) return; vistas[c] = 1; cuenta[c] = (cuenta[c] || 0) + 1; if (!ejemplo[c]) ejemplo[c] = { dia: dia, i: i, k: k }; });
+    l.forEach((k, i) => {
+      if (esReg(k) && !regDe(k)) return;   // su registro ya se borró: no hay de dónde copiarlo
+      const c = claveHabito(k), r = regDe(k), x = { dia: dia, i: i, k: k }, en = t[i] || (r && claveDia(new Date(r.ts)) === dia ? comidaPorHora(new Date(r.ts).getHours()) : '');
+      if (!vistas[c]) { vistas[c] = {}; total[c] = (total[c] || 0) + 1; if (!ej[c]) ej[c] = x; }
+      if (en === m && !vistas[c].aqui) { vistas[c].aqui = 1; aqui[c] = (aqui[c] || 0) + 1; if (!ejAqui[c]) ejAqui[c] = x; }
+    });
   }
   const tHoy = etiquetas(diaComida(), prot.length), ya = {};
   prot.forEach((k, i) => { if (tHoy[i] === m) ya[claveHabito(k)] = 1; });
-  return Object.keys(cuenta).filter(c => cuenta[c] >= 2 && !ya[c]).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 3).map(c => ejemplo[c]);
+  // Con el mismo número de días, gana lo más reciente (así quedaron al recorrer de hoy hacia atrás)
+  return Object.keys(total).filter(c => !ya[c]).map((c, i) => ({ c: c, i: i })).sort((x, y) => (aqui[y.c] || 0) - (aqui[x.c] || 0) || total[y.c] - total[x.c] || x.i - y.i).slice(0, 3).map(x => ejAqui[x.c] || ej[x.c]);
 }
-function filaHabitos() {
+function filaHabitos(enHoja) {
   if (COMIDA_DIA) return '';
   const s = sugerenciasHora();
   if (!s.length) return '';
-  return html`<div class="habitos"><span class="muted">Sueles comer en ${nombreDeComida(comidaActual()).toLowerCase()}:</span>${s.map(x => {
+  return html`<div class="${enHoja ? 'tpaso' : 'sug-t'}">Lo que más comes en ${{ d: 'el desayuno', c: 'la comida', n: 'la cena' }[comidaActual()]}</div><div class="siempre3">${s.map(x => {
     const m = macrosDe(x.k);
-    return html`<button class="tch" ${on('agregarHabito', x.dia, x.i)}>＋ ${tDe(x.k).replace(/ · [\d.,]+ (g|ml)$/, '')} <small>${Math.round(m.p || 0)} g</small></button>`;
+    return crudo(html`<button class="siempre" ${on(enHoja ? 'agregarHabitoHoja' : 'agregarHabito', x.dia, x.i)}><span class="tx"><b>${sinCantidad(tDe(x.k))}</b><small><b class="num">${Math.round(m.p || 0)} g</b>${m.k ? ' · ' + Math.round(m.k) + ' kcal' : ''}</small></span></button>`);
   })}</div>`;
 }
 // Copiar algo de otro día: una receta se calcula con tu receta de hoy; lo demás, tal como fue
@@ -122,8 +130,9 @@ function copiaDe(k) {
 function agregarHabito(dia, i) {
   const l = LS.get('gym_prot_' + dia, []) || [], k = l[i];
   if (k === undefined) return;
-  agregarAProt([copiaDe(k)], [comidaActual()]); hap('ok'); cambiarProt(); toast('Agregado ✓');
+  agregarAProt([copiaDe(k)], [comidaActual()]); hap('ok'); cambiarProt(); toast('Agregado a ' + nombreDeComida(comidaActual()).toLowerCase());
 }
+function agregarHabitoHoja(dia, i) { const y = $('sheet').scrollTop; agregarHabito(dia, i); AGREGAR_N++; pintarAgregar(); $('sheet').scrollTop = y; }
 // Repetir una comida de otro día (no solo ayer completo)
 function abrirRepetir() {
   let h = html`<div class="row between"><div class="t2">Repetir una comida</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
@@ -330,14 +339,14 @@ function seguroNut(fn, donde) {
 
 /* ----- Metas del día ----- */
 function metasHoy() {
-  const m = nutCfg().metas;
+  const m = nutCfg().metas || (rumboDe() ? metasDelPlan() : null);
   const kmSem = DATA.trotes && DATA.trotes.semanas && DATA.trotes.semanas.length ? DATA.trotes.semanas[DATA.trotes.semanas.length - 1].km : (DATA.trotes && DATA.trotes.km7) || 0;
   const rp = typeof ritmoPeso === 'function' ? ritmoPeso() : null;
   const cs = ((DATA.cuerpo && DATA.cuerpo.serie) || []).filter(x => x.cint !== null && x.cint !== undefined);
   const auto = NUT.metas({ peso: DATA.ultimoPeso, metaProt: metaProt(), diasGym: (DATA.dias || [1, 2, 3, 4]).length, kmSemana: kmSem,
                            ritmoPct: rp ? rp.pct : null, bajaCintura: cs.length >= 2 && cs[cs.length - 1].cint < cs[cs.length - 2].cint });
   if (!m) return Object.assign(auto, { auto: true });
-  return Object.assign({}, auto, { k: Number(m.k) || auto.k, c: Number(m.c) || auto.c, f: Number(m.f) || auto.f, fib: Number(m.fib) || auto.fib, p: metaProt(), auto: false });
+  return Object.assign({}, auto, { k: Number(m.k) || auto.k, c: Number(m.c) || auto.c, f: Number(m.f) || auto.f, fib: Number(m.fib) || auto.fib, p: metaProt(), auto: false, plan: metasDePlan(m) && !!rumboDe() });
 }
 
 /* ----- Pantalla: la línea de macros bajo el anillo de proteína ----- */
@@ -353,35 +362,25 @@ function tarjetaMacros() {
     (t.sinDatos ? html`<div class="muted sindatos">${t.sinDatos} cosa${t.sinDatos > 1 ? 's' : ''} de hoy solo tiene${t.sinDatos > 1 ? 'n' : ''} proteína (de antes)</div>` : '');
 }
 
-/* ----- Tus de siempre: el licuado, el tupper de mamá y la cena ----- */
-function filaSiempre() {
-  const lic = totReceta('licuado'), h = totReceta('cena-harina'), m = totReceta('cena-maiz');
-  const usosTup = Object.values(nutCfg().tuppers || {}).sort((a, b) => b.n - a.n)[0];
-  const b = (ico, nom, sub, accion, extra) => html`<button class="siempre" ${accion}><span class="tx"><b>${nom}</b><small>${sub}</small></span>${extra || ''}</button>`;
-  return html`<div class="siempre3">` +
-    b('', 'Mi licuado', lic ? html`<b class="num">${Math.round(lic.p)} g</b> · ${lic.k} kcal` : '', on('abrirReceta', 'licuado')) +
-    b('', 'Tupper', usosTup ? html`<b class="num">${usosTup.p} g</b> · ${usosTup.nombre.replace(/^Tupper: /, '').split(/[ ,]/)[0]}` : 'En 3 toques', on('abrirTupper')) +
-    b('', 'Cena', h && m ? 'Harina o maíz: ' + Math.round(h.p) + ' / ' + Math.round(m.p) + ' g' : '', on('abrirCenas')) +
-    html`</div><div class="herr">` +
-    html`<button ${on('abrirBuscador')}>Buscar alimento</button>` +
-    html`<button ${on('abrirCamaraSola')}>Foto o código</button></div>`;
-}
+const filaBuscar = () => html`<div class="herr"><button ${on('abrirBuscador')}>Buscar alimento</button><button ${on('abrirCamaraSola')}>Foto o código</button></div>`;
 
 /* ----- Editor de receta (cantidades editables; tu licuado viene con cantidades estándar hasta que las midas) ----- */
 let REC_ED = null;
 function abrirReceta(id, deCena) {
   const c = nutCfg(), rec = c.recetas.find(r => r.id === id);
   if (!rec) return;
-  if (!REC_ED || REC_ED.id !== id) REC_ED = { id: id, items: JSON.parse(JSON.stringify(rec.items)), n: rec.n, deCena: !!deCena, cambio: false };
+  if (!REC_ED || REC_ED.id !== id || !(REC_ED.cambio || REC_ED.cargando)) REC_ED = Object.assign({ id: id, items: JSON.parse(JSON.stringify(rec.items)), n: rec.n, cambio: false }, borradores()[id]);
+  REC_ED.deCena = !!deCena;
   pintarReceta();
   if (!$('modal').classList.contains('show')) abrirModal();
 }
 function pintarReceta() {
   const e = REC_ED, t = NUT.receta({ items: e.items }, resolver);
+  e.fuera = false; guardarBorrador(e);
   const rolTxt = { leche: 'tu leche', proteina: 'tu proteína' };
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">${e.nueva ? 'Comida compuesta' : e.n}</div><button class="cerrar" ${on('cerrarReceta')} aria-label="Cerrar">✕</button></div>` +
     (recetaPropia(e) ? html`<label class="nv-campo"><span>Nombre</span><input id="recNombre" class="campo" maxlength="50" placeholder="Ej. Licuado de la mañana" value="${e.n}" ${ev('input', 'recNombre', VALOR)}></label>` +
-      html`<label class="nv-campo"><span>Qué lleva</span><textarea id="recTxt" class="campo" rows="2" maxlength="300" placeholder="Ej. 1 plátano, 250 ml de leche y 1 scoop">${e.txt || ''}</textarea></label>${e.error ? html`<p class="nv-error" role="alert">${e.error}</p>` : ''}` +
+      html`<label class="nv-campo"><span>Qué lleva</span><textarea id="recTxt" class="campo" rows="2" maxlength="300" placeholder="Ej. 1 plátano, 250 ml de leche y 1 scoop" ${ev('input', 'recTexto', VALOR)}>${e.txt || ''}</textarea></label>${e.error ? html`<p class="nv-error" role="alert">${e.error}</p>` : ''}` +
       html`<div class="acts"><button class="btn ghost" ${on('recAgregar')}>Buscar</button><button class="btn" ${on('recEscribir')}${e.cargando ? ' disabled' : ''}>${e.cargando ? 'Calculando…' : 'Agregar'}</button></div>` : '') +
     (!e.items.length ? '' : html`<div class="muted" style="margin:10px 0">Toca una cantidad para cambiarla. ${e.id === 'licuado' ? 'Vienen cantidades estándar: cuando midas las tuyas, ponlas aquí.' : ''} Lo «genérico» es de tablas; con ⇄ eliges tu producto (o le tomas foto a la etiqueta).</div>`) +
     html`<div class="rec receta">${t.items.map((it, i) => {
@@ -401,7 +400,7 @@ function pintarReceta() {
     html`<div class="rectot"><b class="num">${Math.round(t.tot.p)} g</b> proteína<span>${fmtM(t.tot, true)}</span></div>` +
     html`<div class="acts">${e.cambio ? html`<button class="btn ghost" ${on('guardarReceta')}>${e.nueva ? 'Guardar' : 'Guardar cambios'}</button>` : ''}` +
     html`<button class="btn" ${on('agregarRecetaHoy')}>${e.nueva ? 'Guardar y agregar' : 'Agregar'} a ${nombreDeComida(comidaActual()).toLowerCase()}</button></div>` +
-    (!e.nueva && recetaPropia(e) ? html`<button class="link" style="margin:16px 2px 0" ${on('recBorrar')}>Borrar esta comida</button>` : '');
+    html`<div class="cm-links">${hayBorrador(e) ? html`<button class="link" ${on('recDescartar')}>${e.nueva ? 'Empezar de cero' : 'Descartar cambios'}</button>` : ''}${!e.nueva && recetaPropia(e) ? html`<button class="link" ${on('recBorrar')}>Borrar esta comida</button>` : ''}</div>`;
 }
 // "12 g carbs · 5 g grasa · 230 kcal" (con proteína si se pide)
 function fmtM(m, sinP) {
@@ -414,7 +413,7 @@ function recSet(i, v) { const n = Number(String(v).replace(',', '.')); if (n >= 
 function recQuitar(i) { REC_ED.items.splice(i, 1); REC_ED.cambio = true; pintarReceta(); }
 // Cambiar o agregar ingrediente: el buscador regresa a la receta (al cambiar, la cantidad se queda)
 function recCambiar(i) { abrirBuscador({ volver: volverReceta, elegir: al => { REC_ED.items[i].ref = al.id; recordarAlimento(al); REC_ED.cambio = true; volverReceta(); } }); }
-function recAgregar() { abrirBuscador({ volver: volverReceta, elegir: (al, q) => { REC_ED.items.push({ ref: al.id, q: q || (al.por[0] ? al.por[0][1] : 100) }); recordarAlimento(al); REC_ED.cambio = true; volverReceta(); } }); }
+function recAgregar() { abrirBuscador({ varios: true, volver: volverReceta, elegir: (al, q) => { REC_ED.items.push({ ref: al.id, q: q || (al.por[0] ? al.por[0][1] : 100) }); recordarAlimento(al); REC_ED.cambio = true; volverReceta(); } }); }
 function guardarReceta() {
   const nueva = REC_ED.nueva;
   if (!ponerReceta()) return;
@@ -422,7 +421,7 @@ function guardarReceta() {
   if (nueva) { REC_ED = null; cerrarModal(); pintarComida(); } else { pintarReceta(); pintarComida(); }
   actualizarWidgets();
 }
-function cerrarReceta() { const v = REC_ED && REC_ED.deCena; REC_ED = null; if (v) abrirCenas(); else cerrarModal(); }
+function cerrarReceta() { if (REC_ED && REC_ED.deCena) { recetaCerrada(); abrirCenas(); } else cerrarModal(); }
 function agregarRecetaHoy() {
   const e = REC_ED;
   if (e.cambio && !ponerReceta()) return;
@@ -512,18 +511,19 @@ function abrirMetas() {
     (m.auto ? html`<div class="tip" style="margin:12px 0 0">Calculadas con tus datos: ${m.kg} kg, ${(DATA.dias || []).length} días de gym y tus km de trote. Mantenimiento ~${m.mant.toLocaleString('es-MX')}` +
       html` kcal; −${m.deficit} kcal para bajar grasa sin perder músculo${m.ajuste ? ' y ' + (m.ajuste > 0 ? '+' : '') + m.ajuste + ' porque ' + m.porque : ''}` +
       html`. Proteína: tu meta. Grasa: 0.8 g por kg. Carbohidratos: lo que queda. Se recalculan solas con tu peso y tu ritmo. Panel muestra estas mismas.</div>`
-      : html`<div class="tip" style="margin:12px 0 0">Son las que pusiste tú. La proteína sigue siendo tu meta de siempre.</div>`) +
+      : m.plan ? html`<div class="tip" style="margin:12px 0 0">Salen de tu objetivo: ${PLAN.metas(Object.assign({}, DATA.perfilPlan, { peso: Number(DATA.ultimoPeso) || Number(DATA.perfilPlan.peso) })).porque.toLowerCase()}. Cada 2 semanas se revisan con tu peso y lo que anotas; si hace falta, cambian de 100 a 150 kcal y te aviso.</div>`
+      : html`<div class="tip" style="margin:12px 0 0">Son las que pusiste tú, así que no se ajustan solas. La proteína sigue siendo tu meta de siempre.</div>`) +
     tipMantReal(m) +
     html`<div class="tpaso">¿Quieres poner las tuyas?</div><div class="pcs">` +
       html`${['k', 'c', 'f'].map(k => html`<label class="pc"><span>${{ k: 'kcal', c: 'Carbos', f: 'Grasa' }[k]}</span><input id="mt_${k}" class="num" inputmode="numeric" value="${m[k]}"></label>`)}</div>` +
-    html`<div class="acts">${m.auto ? '' : html`<button class="btn ghost" ${on('metasAuto')}>Volver a las calculadas</button>`}<button class="btn" ${on('guardarMetas')}>Usar estas</button></div>`;
+    html`<div class="acts">${m.auto || m.plan ? '' : html`<button class="btn ghost" ${on('metasAuto')}>Volver a las calculadas</button>`}<button class="btn" ${on('guardarMetas')}>Usar estas</button></div>`;
   abrirModal();
 }
 // Panel muestra las metas de Gym (opción A: Gym las calcula con tu peso y tu ritmo). Se mandan solo cuando cambian
 // (o una vez al día, para que Panel sepa que siguen vigentes)
 function mandarMetasGym() {
   if (!DATA || !DATA.scriptVersion || versionNum(DATA.scriptVersion) < versionNum('8.1')) return;
-  const m = metasHoy(), mr = mantReal(), env = { k: m.k, p: m.p, c: m.c, f: m.f, fib: m.fib, auto: !!m.auto, mant: m.mant || null, porque: m.auto ? m.porque || '' : 'las pusiste en Gym',
+  const m = metasHoy(), mr = mantReal(), env = { k: m.k, p: m.p, c: m.c, f: m.f, fib: m.fib, auto: !!m.auto, mant: m.mant || null, porque: m.auto ? m.porque || '' : m.plan ? 'salen de tu objetivo en Gym' : 'las pusiste en Gym',
     mantReal: mr && mr.confiable ? mr.mant : null };
   const ya = LS.get('gym_metas_env', null), firma = [env.k, env.p, env.c, env.f, env.fib, env.auto, env.mantReal].join('|');
   if (ya && ya.firma === firma && ya.dia === hoy()) return;
@@ -546,7 +546,7 @@ function guardarMetas() {
   if (v('k') < 1000 || v('k') > 5000) return toast('Revisa las calorías');
   c.metas = { k: v('k'), c: v('c'), f: v('f') }; guardarNut(c); cerrarModal(); hap('ok'); pintarComida(); mandarMetasGym();
 }
-function metasAuto() { const c = nutCfg(); c.metas = null; guardarNut(c); cerrarModal(); pintarComida(); mandarMetasGym(); }
+function metasAuto() { const c = nutCfg(); c.metas = rumboDe() ? metasDelPlan() : null; KCAL_VISTO = ''; guardarNut(c); cerrarModal(); pintarComida(); mandarMetasGym(); }
 
 /* ----- Acciones de botones de Comida (antes eran código dentro del HTML) ----- */
 function editarCena(id) { REC_ED = null; abrirReceta(id, true); }

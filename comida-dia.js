@@ -83,7 +83,7 @@ function pintarAgregar() {
   const m = comidaActual(), op = (ico, tx, accion) => html`<button ${accion}><i>${crudo(ico)}</i><span>${tx}</span></button>`;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Agregar a ${nombreDeComida(m).toLowerCase()}</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     html`<div class="cm-op">${op(ICO_CAM, 'Foto', on('abrirCamaraSola'))}${op(ICO_LAPIZ, 'Escribir', on('escribirComida'))}${op(ICO_LUPA, 'Buscar', on('abrirBuscador'))}${op(ICO_BARRAS, 'Código', on('abrirCamaraSola'))}</div>` +
-    html`<div class="tpaso">Con un toque</div><div class="foods">${comidasOrdenadas().slice(0, 12).map(f => botonComida(f, false, 'addProtHoja'))}</div>` +
+    seguroNut(() => filaHabitos(true), 'hábitos') + html`<div class="tpaso">Con un toque</div><div class="foods">${comidasOrdenadas().slice(0, 12).map(f => botonComida(f, false, 'addProtHoja'))}</div>` +
     (AGREGAR_N ? html`<div class="acts"><button class="btn" ${on('cerrarModal')}>Listo · ${AGREGAR_N} agregada${AGREGAR_N > 1 ? 's' : ''}</button></div>` : '');
 }
 function addProtHoja(k) { const y = $('sheet').scrollTop; addProt(k); AGREGAR_N++; pintarAgregar(); $('sheet').scrollTop = y; }
@@ -138,6 +138,7 @@ function pintarComida() {
   // El catálogo se baja al entrar a Comida, no hasta que buscas: así ya está listo cuando escribes
   if (!CAT_PRONTO && navigator.onLine) { CAT_PRONTO = true; setTimeout(() => cargarCatalogo().catch(() => { CAT_PRONTO = false; }), 1500); }
   asegurarProt();
+  seguroNut(revisarCalorias, 'calorías');
   const meta = metaProt(), tot = protTotal(), pct = Math.min(1, tot / meta), falta = meta - tot, R = 74, C = 2 * Math.PI * R, tipico = diaTipicoLista();
   let h = seguroNut(semanaComida, 'semana');
   if (COMIDA_DIA) h += html`<div class="otro">${crudo(ICO.cal)}<span>Comida del ${diaCorto(COMIDA_DIA)}</span>${HIST.dia === COMIDA_DIA ? html`<button class="btn" ${on('histListo')}>Listo</button>` : html`<button class="btn" ${on('comidaDe', null)}>Volver a hoy</button>`}</div>`;
@@ -151,16 +152,16 @@ function pintarComida() {
     html`<div><div class="cm-et">${verFalta ? 'Te faltan' : 'Proteína'}</div><div class="v num">${verFalta ? falta : tot}</div><div class="cm-de">${verFalta ? 'gramos' : 'de ' + meta + ' g'}</div></div></button>` +
     html`${crudo(seguroNut(tarjetaMacros, 'macros'))}</div>` +
     html`<div class="cm-falta">${falta > 0 ? html`<b>Te faltan ${falta} g de proteína.</b> ${/^Te faltan/.test(textoCompletar(falta)) ? '' : textoCompletar(falta) + '.'}` : html`<b>¡Meta cumplida!</b> Ya cubriste tu proteína.`}</div></div>`;
-  h += tarjetaFT() + tarjetaComidaIA();
+  h += seguroNut(tarjetaKcal, 'ajuste de calorías') + tarjetaFT() + tarjetaComidaIA();
   h += seguroNut(filaHabitos, 'hábitos');
-  h += seguroNut(filaSiempre, 'de siempre');
+  h += seguroNut(filaBuscar, 'buscar');
   h += tarjetaPorComida();
   // Atajos: un día completo o una comida ya hecha
   h += html`<h2>Atajos</h2>` + botonRepetirAyer();
   if (!prot.length && tipico.length) h += html`<button class="tipico" ${on('diaTipico')}><span style="flex:1"><b>Mi día típico</b> <span class="pill ok">+${
     protTotal(tipico)} g</span><small>${tipico.map(k => FOODS.some(f => f.k === k) ? k : tDe(k).split(' · ')[0]).join(' · ')}</small></span><span class="mas">＋</span></button>`;
   if (!COMIDA_DIA) h += html`<div class="cm-links"><button class="link" ${on('abrirRepetir')}>Repetir una comida de otro día</button>` +
-    html`<button class="link" ${on('editarTipico', true)}>${tipico.length ? 'Editar mi día típico' : 'Arma tu día típico'}</button><button class="link" ${on('nuevaReceta')}>Crear comida compuesta</button></div>`;
+    html`<button class="link" ${on('editarTipico', true)}>${tipico.length ? 'Editar mi día típico' : 'Arma tu día típico'}</button><button class="link" ${on('nuevaReceta')}>${textoCrear()}</button></div>`;
   // Con un toque: lo que más usas primero; lo demás, al pedirlo
   const todas = comidasOrdenadas(), ver = VER_FOODS ? todas : todas.slice(0, Math.max(8, todas.filter(f => f.fav).length));
   h += html`<div class="row between"><h2>Con un toque</h2><button class="link" ${on('abrirAccesos')}>Editar</button></div>` +

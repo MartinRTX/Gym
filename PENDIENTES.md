@@ -53,6 +53,14 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v13.2 (27/12)
+
+- **Receta a medias:** cada cambio se guarda en `gym_rec_borrador` (uno para la nueva y uno por receta editada); se borra al guardarla o con «Empezar de cero» (con Deshacer). Atrás desde el buscador o la cantidad regresa un paso.
+- **Buscador de la receta con IA:** calcula lo que escribiste y lo agrega como producto tuyo, uno o todos.
+- **Lo que más comes** en el desayuno, la comida o la cena (`sugerenciasHora`, 60 días, 3 botones) en lugar de Licuado, Tupper y Cena; también en el + de cada comida. Las recetas de fábrica siguen en «Con un toque» › Editar.
+
+- **Tu objetivo manda** (`objetivo.js`, cuentas en `plan.js`; solo con «Mi configuración inicial»): el ritmo de peso se juzga según bajes, subas o te mantengas; las calorías del plan se revisan cada 2 semanas con la tendencia de 21 días (±100–150 kcal, con «Dejar las de antes»); aviso de ejercicios estancados y descarga también sin hoja.
+
 ## v13.1 (27/12)
 
 - **Ejercicios:** `ejercicios.js` trae 250 más (con `mas: true`: salen al buscar y elegir, no se meten solos en la rutina sugerida). Con hoja, la lista sigue saliendo del Catálogo de la hoja.

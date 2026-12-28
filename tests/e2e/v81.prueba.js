@@ -62,8 +62,8 @@ async function pagina(b, hora, extra) {
   r = await p.evaluate(() => { verTab('Progreso'); const t = (id) => $(id) && $(id).querySelector('.bola').getBoundingClientRect().width; return new Promise(res => setTimeout(() => res({ n: document.querySelectorAll('#nav button').length, prog: t('nProgreso'), ent: t('nEntrenar') }), 600)); });
   ok('Barra inferior: la activa mide 56 y las demás 40', r.prog === 56 && r.ent === 40, r);
   // 11. Comida: los botones de Agregar entran en la primera pantalla
-  r = await p.evaluate(() => { verTab('Comida'); window.scrollTo(0, 0); const f = document.querySelector('#vComida .siempre'); return { top: Math.round(f.getBoundingClientRect().top), alto: innerHeight }; });
-  ok('Comida: los de siempre (licuado, tupper, cena) a la vista', r.top < r.alto - 120, r);
+  r = await p.evaluate(() => { verTab('Comida'); window.scrollTo(0, 0); const l = [...document.querySelectorAll('#vComida button')], f = l.find(x => /Buscar alimento/.test(x.textContent)); return { top: Math.round(f.getBoundingClientRect().top), alto: innerHeight, viejos: l.filter(x => x.matches('.siempre') && /^(Mi licuado|Tupper|Cena)/.test(x.textContent.trim())).length }; });
+  ok('Comida: Buscar alimento a la vista, sin los botones fijos de licuado y tupper', r.top < r.alto - 120 && !r.viejos, r);
   // 12. Aviso flotante sólido (sin transparencia)
   r = await p.evaluate(() => { toast('Prueba'); const c = getComputedStyle($('toast')); return { bg: c.backgroundColor, borde: c.borderTopWidth }; });
   ok('Aviso: fondo sólido con borde', !/rgba\(.*,\s*0(\.\d+)?\)/.test(r.bg) && r.borde === '1px', r);

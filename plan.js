@@ -45,6 +45,53 @@
       porSemana: Math.round(Math.abs(porSemana) * 100) / 100, semanas: semanas, mes: { total: total, meta: Math.ceil(total * 0.85) } };
   }
 
+  /* ----- v13.2: ¿vas como pide tu objetivo? (objetivo.js lo muestra). p.peso es el de hoy ----- */
+  const piso = p => Math.max(10 * p.peso + 6.25 * p.talla - 5 * p.edad + (p.sexo === 'h' ? 5 : p.sexo === 'm' ? -161 : -78), p.sexo === 'h' ? 1500 : 1200);
+  // Hacia dónde debe ir tu peso y qué tan rápido (% de tu peso por semana). Las mismas reglas con que metas() elige tus calorías
+  function rumbo(p) {
+    const dif = (Number(p.pesoMeta) || p.peso) - p.peso;
+    if (menor(p) || p.medico) return { id: 'cuidado', ideal: null, meta: false };
+    if (dif <= -1) return { id: 'bajar', ideal: [-0.7, -0.25], meta: false };
+    if (dif >= 1) return { id: 'subir', ideal: [[0.1, 0.35], [0.08, 0.3], [0.05, 0.2]][p.exp || 0], meta: false };
+    return p.objetivo === 'grasa' ? { id: 'bajar', ideal: [-0.5, -0.1], meta: true } : p.objetivo === 'musculo' ? { id: 'subir', ideal: [0, 0.25], meta: true } : { id: 'mantener', ideal: [-0.2, 0.2], meta: true };
+  }
+  // La recta que mejor pasa por tus pesajes: un día de agua o de sal no la mueve. l = [{ k: 'aaaa-mm-dd', v: kg }]
+  function tendencia(l) {
+    const d = l.map(x => ({ t: Date.parse(x.k + 'T12:00:00Z') / 864e5, v: x.v })), n = d.length;
+    if (n < 6 || Math.max.apply(null, d.map(x => x.t)) - Math.min.apply(null, d.map(x => x.t)) < 10) return null;
+    const mt = d.reduce((a, x) => a + x.t, 0) / n, mv = d.reduce((a, x) => a + x.v, 0) / n, den = d.reduce((a, x) => a + (x.t - mt) * (x.t - mt), 0);
+    const kg = d.reduce((a, x) => a + (x.t - mt) * (x.v - mv), 0) / den * 7;
+    return { kg: Math.round(kg * 100) / 100, pct: Math.round(kg / mv * 10000) / 100, n: n };
+  }
+  // o = { perfil, peso, pct, k (tu meta), kcal y dias (lo que de verdad anotaste), bajaCintura } → { k, txt }. Cambia de 100 a 150 kcal, nunca de golpe
+  function ajusteKcal(o) {
+    const p = Object.assign({}, o.perfil, { peso: o.peso }), r = rumbo(p), igual = txt => ({ k: o.k, txt: txt || '' });
+    if (!r.ideal || (o.pct >= r.ideal[0] && o.pct <= r.ideal[1])) return igual();
+    const mas = o.pct < r.ideal[0], num = x => Math.round(x).toLocaleString('es-MX'), va = o.pct > 0.05 ? 'subió ' + o.pct + ' %' : o.pct < -0.05 ? 'bajó ' + -o.pct + ' %' : 'no se movió';
+    const como = 'Tu peso ' + va + (va === 'no se movió' ? '' : ' por semana') + ' y ' + { bajar: 'buscas bajar', subir: 'buscas subir', mantener: 'buscas mantenerte' }[r.id];
+    if (r.id === 'bajar' && !mas && o.bajaCintura) return igual();   // la cintura baja: vas bien
+    if (o.dias < 5) return igual(como + '. Para saber si toca cambiar tus calorías, anota todo lo que comes al menos 5 días.');
+    if (!mas && o.kcal > o.k * 1.07) return igual(como + ', pero comes unas ' + num(o.kcal) + ' kcal al día y tu meta es ' + num(o.k) + '. Primero acércate a ella.');
+    if (mas && o.kcal < o.k * 0.93) return igual(como + ', pero comes unas ' + num(o.kcal) + ' kcal al día y tu meta es ' + num(o.k) + '. Primero llega a ella.');
+    const falta = Math.abs((r.ideal[0] + r.ideal[1]) / 2 - o.pct) / 100 * o.peso * 1100, base = metas(p).k;
+    let k = redondo(o.k + (mas ? 1 : -1) * Math.min(150, Math.max(100, redondo(falta, 50))), 50);
+    k = Math.max(redondo(piso(p) + 24.9, 50), base - 500, Math.min(base + 500, k));   // ni abajo de lo que gasta tu cuerpo en reposo, ni lejos de tu plan
+    if ((mas && k <= o.k) || (!mas && k >= o.k)) return igual(como + ', pero tus calorías ya están en el límite de tu plan. ' + (mas ? 'Revisa que anotes todo.' : 'Mejor camina más y revisa que anotes todo; no conviene comer menos.'));
+    return { k: k, txt: como + ', aunque comes cerca de tu meta. Por eso van ' + num(Math.abs(k - o.k)) + ' kcal ' + (mas ? 'más' : 'menos') + ' al día.' };
+  }
+  // Sin mejorar en sus últimas 3 sesiones (la regla del script de la hoja). Si estás bajando de peso, mantener ya es ganar: solo cuenta si perdió más de 3 %
+  function estancados(l, dia, bajando) {
+    const ms = k => Date.parse(k + 'T12:00:00Z'), vistos = {}, lista = []; let n = 0;
+    l.forEach(e => {
+      const h = (e.hist || []).filter(x => x.e1 > 0);
+      if (vistos[e.ejercicio] || !(e.inc > 0) || h.length < 5 || !h[h.length - 1].k || (ms(dia) - ms(h[h.length - 1].k)) / 864e5 > 14) return;
+      vistos[e.ejercicio] = true; n++;
+      const max = q => Math.max.apply(null, q.map(x => x.e1)), antes = max(h.slice(0, -3)), ahora = max(h.slice(-3));
+      if (bajando ? ahora < antes * 0.97 : ahora <= antes) lista.push({ ejercicio: e.ejercicio, name: e.name });
+    });
+    return { candidatos: n, lista: lista };
+  }
+
   /* ----- Ejercicios. eq: dónde se puede (c gimnasio completo, p pequeño, m mancuernas en casa); niv: 1 = pide técnica;
      ev: con qué molestia se cambia por otro. Pesos en kg; paso = el salto del equipo; barra en lb (45 lb ≈ 20 kg) ----- */
   const E = (ejercicio, tipo, musculo, modalidad, eq, zonas, o) => Object.assign({ ejercicio: ejercicio, tipo: tipo, musculo: musculo, modalidad: modalidad, eq: eq,
@@ -260,7 +307,7 @@
     return [cardio].concat(van.map(k => M[k])).filter(c => !c.ev.some(x => (p.molestias || []).includes(x))).map(c => ({ id: c.id, t: c.t, d: c.d, min: c.min }));
   }
 
-  const PLAN = { MUSCULOS: MUSCULOS, propio: propio, editado: editado, sugerida: sugerida, calentamiento: calentamiento, diaDe: diaDe, GRASA: GRASA, CATALOGO: CATALOGO, GRUPOS: GRUPOS, imc: imc, pesoMinimo: pesoMinimo, pesoSugerido: pesoSugerido, metas: metas, dosis: dosis, rutina: rutina, alternativas: alternativas };
+  const PLAN = { MUSCULOS: MUSCULOS, propio: propio, editado: editado, sugerida: sugerida, calentamiento: calentamiento, diaDe: diaDe, GRASA: GRASA, CATALOGO: CATALOGO, GRUPOS: GRUPOS, imc: imc, pesoMinimo: pesoMinimo, pesoSugerido: pesoSugerido, metas: metas, rumbo: rumbo, tendencia: tendencia, ajusteKcal: ajusteKcal, estancados: estancados, dosis: dosis, rutina: rutina, alternativas: alternativas };
   if (typeof module !== 'undefined' && module.exports) module.exports = PLAN;
   else raiz.PLAN = PLAN;
 })(this);

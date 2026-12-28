@@ -81,7 +81,7 @@ function abrirModal(clase) {
   $('toast').className = 'toast';
   document.documentElement.classList.add('conmodal');
 }
-function cerrarModal() { $('modal').classList.remove('show'); document.documentElement.classList.remove('conmodal'); }
+function cerrarModal() { const abierta = $('modal').classList.contains('show'); $('modal').classList.remove('show'); document.documentElement.classList.remove('conmodal'); if (abierta) recetaCerrada(); }
 
 /* ----- Tour de la primera vez: 4 burbujas sobre la pantalla real (se vuelve a ver en Ajustes) ----- */
 const TOUR = [
@@ -132,7 +132,8 @@ function cerrarLoDeArriba() {
   if (TOUR_I >= 0) { terminarTour(); return true; }
   if (BN && (BN.i || BN.rehacer)) { bnAtras(); return true; }
   if ($('kp').classList.contains('show')) { cerrarTeclado(); return true; }
-  if ($('modal').classList.contains('show')) { cerrarModal(); return true; }
+  // Desde el buscador o la cantidad, atrás regresa un paso (a tu receta), no cierra todo
+  if ($('modal').classList.contains('show')) { if (BUS && $('busNut')) cerrarBuscador(); else if (CANT && $('cantAvisos')) cerrarCantidad(); else cerrarModal(); return true; }
   if (TAB === 'Comida' && COMIDA_DIA && HIST.dia === COMIDA_DIA) { verTab('Progreso'); return true; }
   if (TAB === 'Progreso' && PTAB === 'Historial' && HIST.dia) { histVolver(); return true; }
   if (TAB !== 'Entrenar') { verTab('Entrenar'); return true; }

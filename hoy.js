@@ -266,7 +266,7 @@ function pintarDia() {
     if (r) { const otro = OPEN && OPEN !== r.ver; r = alDiaRutina(r); if (r.empezada && otro && DIA.paso !== 'entrenar') DIA.paso = 'entrenar'; }
     const p = DIA.paso, fin = p === 'entrenar' && sesion().ended && !r.ver, foco = p === 'entrenar' && !fin && !!r.ver, regresa = DIA.foco && !foco;
     document.body.dataset.rut = p === 'cardio' ? 'Trote' : GRUPO || ''; document.body.dataset.dia = foco ? 'foco' : p; DIA.foco = foco;
-    const h = foco ? verFoco(r) : avisoErrores() + (p === 'tipo' ? verTipos() + pendientesHoy(false, false) + pieFecha() : p === 'musculo' ? verMusculos() : p === 'cardio' ? volverDia('Qué entrenar') + vistaTrote() : p === 'elegir' ? verElegir(r) : p === 'rutina' ? verRutina(r) : fin ? verFinDia(r) : verEntrenando(r));
+    const h = foco ? verFoco(r) : avisoErrores() + (p === 'tipo' ? verTipos() + pendientesHoy(false, !DATA.descargaCarrera && !descargaActiva()) + pieFecha() : p === 'musculo' ? verMusculos() : p === 'cardio' ? volverDia('Qué entrenar') + vistaTrote() : p === 'elegir' ? verElegir(r) : p === 'rutina' ? verRutina(r) : fin ? verFinDia(r) : verEntrenando(r));
     ponerEntrenar(h, 0);
     if (regresa) window.scrollTo(0, p === 'entrenar' ? DIA.y : 0);   // la rutina, donde la dejaste
     ANIM_ABRE = ANIM_SET = ANIM_IA = null;

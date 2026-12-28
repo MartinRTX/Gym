@@ -3,9 +3,6 @@
 
 /* ===== Comida (comida.js): etiquetas, hábitos, cantidades, recetas ===== */
 .etqdecl { margin: 2px 0 8px; font-size: 13px; }
-.habitos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
-.habitos .muted { width: 100%; font-size: 13px; }
-.habitos small { color: var(--ok); font-weight: 700; }
 .repcom { display: block; width: 100%; text-align: left; margin: 0 0 8px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: inherit; }
 .repcom small { color: var(--muted); }
 .repcom span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
