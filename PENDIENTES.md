@@ -53,6 +53,13 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v13.1 (27/12)
+
+- **Ejercicios:** `ejercicios.js` trae 250 más (con `mas: true`: salen al buscar y elegir, no se meten solos en la rutina sugerida). Con hoja, la lista sigue saliendo del Catálogo de la hoja.
+- **Ejercicio nuevo:** además de fotos, una descripción (`deDescripcion` la entiende sin IA). «El peso que pones»: es la carga o me ayuda (asistido: progresar es quitarle). Más músculos en `PLAN.MUSCULOS`.
+- **Editar ejercicio** (en la rutina y en el menú del ejercicio): sin hoja se guarda en `editados`/`propios`; con hoja, en `gym_ej_edit` de ese celular (el script no edita ejercicios). Los del catálogo no cambian de nombre.
+- **Comida** (`comida-mia.js`): estrella amarilla (el color lo pidió Martin), «Con un toque» con Editar, comidas compuestas (recetas `r-…`), agregarle más o cambiar lo ya anotado (`COMIDA_IA.para`) y pista para la foto (`nota`).
+
 ## v13.0 (22/12)
 
 - **Comida rediseñada** (`comida.css` nuevo, `comida-dia.js`): semana arriba, anillo con los tres macros a un lado, «¿Qué comiste?» como lo principal, «Tu día» con un + por comida (foto, escribir, buscar, código) y resultados de la IA en dos renglones.

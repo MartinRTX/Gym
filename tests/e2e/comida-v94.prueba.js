@@ -66,7 +66,7 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
 
     // 6. Guardar como receta lo que contestó la IA
     await p.evaluate(() => { COMIDA_IA = { texto: 'molletes', items: [{ nombre: 'Bolillo', gramos: 120, g: 12, c: 60, f: 5, k: 330, on: true }, { nombre: 'Frijoles con soya', gramos: 150, g: 15, c: 23, f: 3, k: 176, on: true }] }; pintarComida(); });
-    await p.locator('.iacard button', { hasText: 'Guardar como receta' }).click(); await p.waitForTimeout(150);
+    await p.locator('.iacard button', { hasText: 'Guardar como comida compuesta' }).click(); await p.waitForTimeout(150);
     await p.fill('#recNom', 'Molletes con soya'); await p.locator('#sheet .btn', { hasText: 'Guardar' }).click(); await p.waitForTimeout(250);
     const rec = await p.evaluate(() => { const r = nutCfg().recetas.find(x => x.n === 'Molletes con soya'); return r && { items: r.items.length, tot: NUT.receta(r, resolver).tot }; });
     ok('Queda como receta con sus 2 cosas y los mismos macros', rec && rec.items === 2 && Math.round(rec.tot.p) === 27 && Math.abs(rec.tot.k - 506) <= 2, rec);

@@ -81,6 +81,7 @@ function menuEjercicio(k) {
   const ex = exDe(k), st = state[k], base = baseVista(k), par = esPar(k) ? null : companero(k);
   const item = (ico, txt, sub, accion) => html`<button ${accion}><span><b>${txt}</b>${sub ? html`<small>${sub}</small>` : ''}</span></button>`;
   let h = html`<div class="row between"><div class="t2">${ex.ejercicio}${esPar(k) ? ' · ' + PAR.nombre : ''}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div><div class="menu">`;
+  if (!esPar(k)) h += item('', 'Editar ejercicio', ex.inc < 0 ? 'Ahora: el peso te ayuda' : 'Músculo, equipo y si el peso te ayuda o lo cargas', on('editarEjercicio', k));
   h += item('', 'Técnica y video', ex.tecnica ? 'Cómo se hace, punto por punto' : 'Agrega un video o GIF', on('verTecnica', k));
   if (!st.sets.some(s => s.t === 'C') && calientaConSeries(ex)) h += item('', 'Agregar calentamiento', 'Series ligeras antes del peso de trabajo', on('cerrarY', 'agregarCalentamiento', k));
   h += fotoMaqDe(baseDe(k)) ? item('', 'Foto de tu máquina', 'Verla, cambiarla o quitarla', on('verFotoMaq', baseDe(k)))

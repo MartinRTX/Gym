@@ -15,6 +15,7 @@ function abrirCamara(tipo, aviso) {
   const op = (ico, t, s, accion) => html`<button ${accion}><i>${crudo(ico)}</i><b>${t}</b><small>${s}</small></button>`;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Foto o código</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     (aviso ? html`<div class="tip acc" role="alert" style="margin:10px 0 0">${aviso}</div>` : '') +
+    (paraReceta() ? '' : html`<label class="nv-campo"><span>¿Qué es? (opcional)</span><input id="fotoDesc" class="campo" maxlength="200" placeholder="Ej. guisado de res con papa, medio plato"><small class="nv-que">Con una pista, la IA busca solo entre eso.</small></label>`) +
     html`<div class="camopts cm-cam">` +
     op(ICO_CAM, 'Tomar foto', paraReceta() ? 'De la tabla nutrimental de tu producto' : 'De tu plato, un tupper o la tabla de un empaque', on('fotoLibre', false)) +
     op(ICO_GAL, 'Elegir de la galería', 'Una foto o captura que ya tienes', on('fotoLibre', true)) +
@@ -24,7 +25,7 @@ function abrirCamara(tipo, aviso) {
     html`<button class="btn" ${on('codigoManual')}>Buscar</button></div>`;
   if (!$('modal').classList.contains('show')) abrirModal();
 }
-function fotoLibre(galeria) { pedirFoto(tipoDeFoto(), galeria); }
+function fotoLibre(galeria) { const t = (($('fotoDesc') || {}).value || '').trim(); pedirFoto(tipoDeFoto(), galeria); if (FOTO && t) FOTO.nota = t; }
 function pedirFoto(tipo, galeria) {
   FOTO = { tipo: tipo };
   if (tipo !== 'codigo') {
@@ -93,7 +94,7 @@ async function codigoDeFoto(file) {
 let FT = null;
 let FOTO_SEQ = 0;
 const FOTO_GUARDADA = '@foto-comida';   // su lugar en IndexedDB (aparte de las fotos de tus máquinas)
-function guardarFT(F) { if (window.indexedDB) IDB.poner(FOTO_GUARDADA, { ts: Date.now(), tipo: F.tipo, fotos: F.fotos, mini: F.mini, nota: F.nota, desdeIA: F.desdeIA }).catch(() => {}); }
+function guardarFT(F) { if (window.indexedDB) IDB.poner(FOTO_GUARDADA, { ts: Date.now(), tipo: F.tipo, fotos: F.fotos, mini: F.mini, nota: F.nota, para: F.para || null, desdeIA: F.desdeIA }).catch(() => {}); }
 function olvidarFT() { FT = null; FOTO_SEQ++; if (window.indexedDB) IDB.quitar(FOTO_GUARDADA).catch(() => {}); }
 // Al abrir la app: una foto que se quedó sin leer, o una que se perdió porque Android cerró la app con la cámara abierta
 function fotoAlAbrir(guardada) {
@@ -115,7 +116,7 @@ function miniatura(cv) {
 async function procesarFotoNut(files) {
   const de = FOTO || { tipo: tipoDeFoto() }, todas = Array.isArray(files) ? files : [files];
   if (de.tipo === 'codigo') return codigoDeFoto(todas[0]);
-  const F = FT = { tipo: de.tipo, fotos: [], mini: '', nota: de.nota || '', desdeIA: de.desdeIA !== false, fase: 'preparando', desde: Date.now(), intento: 1, de: 1, porque: '', error: '', sinFoto: false };
+  const F = FT = { tipo: de.tipo, fotos: [], mini: '', nota: de.nota || '', para: de.para || null, desdeIA: de.desdeIA !== false, fase: 'preparando', desde: Date.now(), intento: 1, de: 1, porque: '', error: '', sinFoto: false };
   pintarFT(true);
   try {
     // Otra foto de la misma etiqueta: se manda junto con las anteriores
@@ -178,7 +179,7 @@ function resultadoFT(F, r) {
   }
   if (r && r.items && r.items.length) {
     const viendo = viendoFT(), ver = () => { cerrarModal(); if (TAB !== 'Comida') verTab('Comida'); else pintarComida(); setTimeout(() => { const c = document.querySelector('.iacard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
-    COMIDA_IA = { texto: F.nota || '', items: r.items.map(x => Object.assign(x, { on: true })), consejo: r.consejo, deFoto: true, fotos: F.fotos, mini: F.mini, seguro: r.seguro || '', duda: r.duda || '' }; COMIDA_SEQ++;
+    COMIDA_IA = { texto: F.nota || '', para: F.para || null, items: r.items.map(x => Object.assign(x, { on: true })), consejo: r.consejo, deFoto: true, fotos: F.fotos, mini: F.mini, seguro: r.seguro || '', duda: r.duda || '' }; COMIDA_SEQ++;
     olvidarFT(); hap('ok');
     if (viendo) return ver();
     if (TAB === 'Comida') pintarComida();
@@ -227,7 +228,7 @@ function verEtiquetaFT() { if (FT && FT.ver) FT.ver(); }
 function verFT() { if (FT) pintarFT(true); }
 function cerrarFT() { cerrarModal(); if (TAB === 'Comida') pintarComida(); }
 function descartarFT() { olvidarFT(); cerrarFT(); }
-function otraFT(galeria) { const F = FT, tipo = F && F.tipo || tipoDeFoto(), nota = F && F.nota; pedirFoto(tipo, galeria); if (nota) FOTO.nota = nota; }
+function otraFT(galeria) { const F = FT, tipo = F && F.tipo || tipoDeFoto(); pedirFoto(tipo, galeria); if (F && FOTO) { FOTO.nota = F.nota; FOTO.para = F.para; } }
 function escribirFT() {
   olvidarFT(); cerrarModal(); if (TAB !== 'Comida') verTab('Comida'); else pintarComida();
   setTimeout(() => { const t = $('iaComida'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }, 80);
@@ -237,8 +238,8 @@ function corregirFoto() {
   const c = COMIDA_IA, n = (($('ftNota') || {}).value || '').trim();
   if (!c || !c.fotos) return;
   if (!n) return toast('Escribe qué hay que corregir');
-  FT = { tipo: scriptEtiqueta() ? 'nota' : 'tupper', fotos: c.fotos, mini: c.mini, nota: [c.texto, n].filter(Boolean).join('. ').slice(0, 300), desdeIA: true, fase: 'leyendo', desde: Date.now(), intento: 1, de: 1 };
-  COMIDA_IA = { texto: FT.nota }; guardarFT(FT); pintarFT(true); leerFT();
+  FT = { tipo: scriptEtiqueta() ? 'nota' : 'tupper', fotos: c.fotos, mini: c.mini, nota: [c.texto, n].filter(Boolean).join('. ').slice(0, 300), para: c.para || null, desdeIA: true, fase: 'leyendo', desde: Date.now(), intento: 1, de: 1 };
+  COMIDA_IA = { texto: FT.nota, para: FT.para }; guardarFT(FT); pintarFT(true); leerFT();
 }
 async function codigoManual() {
   const v = ($('codManual') || {}).value;
@@ -349,6 +350,7 @@ function etqGuardar(agregar) {
   guardarNut(c);
   ETQ = null;
   if (usarEnReceta(prod)) { hap('ok'); pintarComida(); actualizarWidgets(); return; }
+  if (agregar && E.desdeIA && COMIDA_IA && COMIDA_IA.para) { hap('ok'); return usarEnCambio(prod, g); }   // era para cambiar algo ya anotado
   if (agregar) {
     const m = NUT.macros(prod, g), n = prod.n + ' · ' + NUT.r1(g) + ' ' + prod.u;
     agregarAProt([nuevoRegistro(Object.assign({ n: n.slice(0, 60), q: g, u: prod.u, src: 'etiqueta', ref: id }, m))], [comidaActual()]);
@@ -397,7 +399,8 @@ function fotoConNota(galeria) {
   const t = ($('iaComida') || {}).value || (COMIDA_IA && COMIDA_IA.texto) || '';
   (COMIDA_IA = COMIDA_IA || /** @type {any} */ ({})).texto = t;
   PARA_RECETA = null;
-  pedirFoto(tipoDeFoto(), galeria); if (FOTO) FOTO.nota = t;
+  const p = COMIDA_IA.para;
+  pedirFoto(tipoDeFoto(), galeria); if (FOTO) { FOTO.nota = t; FOTO.para = p; }
 }
 
 /* ----- Producto nuevo (de la etiqueta o de Open Food Facts): revisas, lo guardas y puede ser tu leche o tu proteína de siempre ----- */

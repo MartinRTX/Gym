@@ -107,7 +107,7 @@ async function nuevo(b) {
   G.pedidos.length = 0; let k = 0; G.responde = () => k++ ? [200, FICHA] : [503, { error: { message: 'overloaded' } }];
   await S.locator('.btn', { hasText: 'Reconocer' }).click(); await p.waitForTimeout(600); const c = G.pedidos[1] && G.pedidos[1].cuerpo.contents[0].parts;
   ok('Manda las dos fotos con su nombre y tu catálogo; si un modelo está lleno usa otro', G.pedidos.length === 2 && c.filter(x => x.inline_data && x.inline_data.data.length > 100).length === 2 && c.some(x => /etiqueta/.test(x.text || '')) && JSON.parse(c[0].text).catalogo.length > 40, G.pedidos.length);
-  ok('La ficha sale llena y lo raro no pasa como HTML', await p.locator('#nvNombre').inputValue() === FICHA.ejercicio && await S.locator('.nv-chips .on').allInnerTexts().then(x => x.join() === 'Bíceps,Máquina de placas') && !await S.locator('b', { hasText: /^raro$/ }).count(), await S.locator('.nv-chips .on').allInnerTexts());
+  ok('La ficha sale llena y lo raro no pasa como HTML', await p.locator('#nvNombre').inputValue() === FICHA.ejercicio && await S.locator('.nv-chips .on').allInnerTexts().then(x => x.join() === 'Bíceps,Antebrazo,Máquina de placas,Es la carga') && !await S.locator('b', { hasText: /^raro$/ }).count(), await S.locator('.nv-chips .on').allInnerTexts());
   await p.locator('#nvNombre').fill('Jalón al pecho'); await S.locator('.btn', { hasText: 'Guardar en mis' }).click(); ok('No deja repetir uno que ya tienes', /Ya tienes uno/.test(await p.locator('#nvMal').innerText()));
   await p.locator('#nvNombre').fill('Predicador raro'); await foto(p, 'ficha'); await S.locator('.btn', { hasText: 'Guardar en mis' }).click(); await p.waitForTimeout(400);
   const N = 'Pull: Predicador raro';
@@ -126,8 +126,8 @@ async function nuevo(b) {
   // A mano, para hacerlo a la vez
   await p.evaluate(() => { cerrarModal(); irPaso('entrenar'); diaAbrir(rutinaHoy().ej.find(n => !cardDone(n))); diaOtro(); abrirNuevo(); }); await S.locator('.btn', { hasText: 'Escribirlo yo' }).click(); await S.locator('.btn', { hasText: 'Guardar en mis' }).click();
   ok('A mano: pide lo que falta', /nombre/.test(await p.locator('#nvMal').innerText()));
-  await p.locator('#nvNombre').fill('Rueda abdominal'); await S.locator('.nv-chips button', { hasText: /^Abdomen$/ }).click(); await S.locator('.nv-chips button', { hasText: 'Sin peso' }).click(); await S.locator('.btn', { hasText: 'Guardar en mis' }).click(); await p.waitForTimeout(400); const r = await rut();
-  ok('A mano: queda en la segunda pestaña', r.act.length === 2 && /Rueda abdominal$/.test(r.ver) && await p.evaluate(n => exDe(n).sinPeso, r.ver), r.act);
+  await p.locator('#nvNombre').fill('Rueda abdominal de mi gym'); await S.locator('.nv-chips button', { hasText: /^Abdomen$/ }).click(); await S.locator('.nv-chips button', { hasText: 'Sin peso' }).click(); await S.locator('.btn', { hasText: 'Guardar en mis' }).click(); await p.waitForTimeout(400); const r = await rut();
+  ok('A mano: queda en la segunda pestaña', r.act.length === 2 && /Rueda abdominal de mi gym$/.test(r.ver) && await p.evaluate(n => exDe(n).sinPeso, r.ver), r.act);
   await p.evaluate(n => { diaSalir(); quitarPropio(n); }, N); await p.waitForTimeout(200); ok('Uno tuyo se puede quitar sin borrar lo que hiciste', await p.evaluate(n => !exDe(n) && leerLocal().series.some(s => s.name === n), N));
   // La clave no sale en el respaldo
   const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => descargarRespaldo())]); const txt = require('fs').readFileSync(await d.path(), 'utf8');

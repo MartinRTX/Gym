@@ -56,7 +56,7 @@ function pintarItemDia() {
   const campo = (k, nom, v) => html`<label class="pc"><span>${nom}</span><input class="num" inputmode="decimal" value="${v === null || v === undefined ? '' : NUT.r1(v)}" ${ev('change', 'itemDiaCampo', k, VALOR)}></label>`;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2" style="padding-right:8px">${E.n}</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     avisosHtml(av) +
-    html`<div class="tpaso">¿Fue otra cantidad?</div><div class="tchips">${[['½', 0.5], ['×1½', 1.5], ['×2', 2]].map(x => html`<button class="tch" ${on('itemDiaVeces', x[1])}>${x[0]}</button>`)}</div>` +
+    crudo(bloqueCambio(E)) + html`<div class="tpaso">¿Fue otra cantidad?</div><div class="tchips">${[['½', 0.5], ['×1½', 1.5], ['×2', 2]].map(x => html`<button class="tch" ${on('itemDiaVeces', x[1])}>${x[0]}</button>`)}</div>` +
     html`<div class="pcs">${E.q ? campo('q', 'Cantidad (' + E.u + ')', E.q) : ''}${campo('p', 'Proteína', E.p)}${campo('c', 'Carbos', E.c)}${campo('f', 'Grasa', E.f)}${campo('k2', 'kcal', E.k2)}</div>` +
     html`<div class="muted" style="font-size:12.5px;margin-top:6px">Cambiar la cantidad ajusta todo en proporción; si cambias un macro, las kcal se recalculan.</div>` +
     html`<div class="acts"><button class="btn ghost" ${on('itemDiaQuitar')}>Quitar</button><button class="btn" ${on('itemDiaGuardar')}>Guardar</button></div>`;
@@ -156,7 +156,7 @@ function guardarRecetaIA() {
   const c = COMIDA_IA; if (!c || !c.items) return;
   const items = c.items.filter(x => x.on && x.gramos > 0);
   if (!items.length) return toast('Necesito los gramos de cada cosa: tócala y ponlos');
-  $('sheet').innerHTML = html`<div class="row between"><div class="t2">Guardar como receta</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
+  $('sheet').innerHTML = html`<div class="row between"><div class="t2">Guardar como comida compuesta</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     html`<input id="recNom" class="campo" placeholder="Nombre (ej. Molletes con frijoles con soya)" value="${String(c.texto || '').slice(0, 40)}">` +
     html`<div class="muted" style="margin:4px 0 8px">${items.map(x => x.nombre + ' ' + Math.round(x.gramos) + ' g').join(' · ')}</div>` +
     html`<div class="acts"><button class="btn" ${on('confirmarRecetaIA')}>Guardar</button></div>`;
@@ -166,14 +166,10 @@ function confirmarRecetaIA() {
   const c = COMIDA_IA, cfg = nutCfg(), nombre = (($('recNom') || {}).value || '').trim().slice(0, 50);
   if (!nombre) return toast('Ponle nombre');
   if (cfg.recetas.length >= NUT.MAX_RECETAS) return toast('Ya tienes ' + NUT.MAX_RECETAS + ' recetas: borra una para guardar otra');
-  const items = c.items.filter(x => x.on && x.gramos > 0).map(x => {
-    const f = 100 / x.gramos, id = 'p:' + uid();
-    cfg.productos.push({ id: id, n: String(x.nombre).slice(0, 60), marca: '', u: 'g', p: NUT.r1(x.g * f), c: NUT.r1((x.c || 0) * f), f: NUT.r1((x.f || 0) * f), k: Math.round((x.k || 0) * f), fib: NUT.r1((x.fib || 0) * f), por: [], src: 'ia', code: '', ts: Date.now() });
-    return { ref: id, q: NUT.r1(x.gramos) };
-  });
+  const items = c.items.filter(x => x.on && x.gramos > 0).map(x => ({ ref: productoDeItem(x), q: NUT.r1(x.gramos) }));
   cfg.recetas.push({ id: 'r-' + uid(), n: nombre, ico: '', m: comidaActual(), items: items });
   cfg.productos = NUT.recortarProductos(cfg);
-  guardarNut(cfg); cerrarModal(); hap('ok'); toast('Receta guardada: la encuentras en Mis comidas ✓'); pintarComida();
+  guardarNut(cfg); cerrarModal(); hap('ok'); toast('Guardada: la encuentras en «Con un toque»'); pintarComida();
 }
 
 // Recetas registradas antes de la v9.0 (sin ingredientes guardados): si la receta no ha cambiado, se sacan de ahí
@@ -383,8 +379,11 @@ function abrirReceta(id, deCena) {
 function pintarReceta() {
   const e = REC_ED, t = NUT.receta({ items: e.items }, resolver);
   const rolTxt = { leche: 'tu leche', proteina: 'tu proteína' };
-  $('sheet').innerHTML = html`<div class="row between"><div class="t2">${e.n}</div><button class="cerrar" ${on('cerrarReceta')} aria-label="Cerrar">✕</button></div>` +
-    html`<div class="muted" style="margin:2px 0 10px">Toca una cantidad para cambiarla. ${e.id === 'licuado' ? 'Vienen cantidades estándar: cuando midas las tuyas, ponlas aquí.' : ''} Lo «genérico» es de tablas; con ⇄ eliges tu producto (o le tomas foto a la etiqueta).</div>` +
+  $('sheet').innerHTML = html`<div class="row between"><div class="t2">${e.nueva ? 'Comida compuesta' : e.n}</div><button class="cerrar" ${on('cerrarReceta')} aria-label="Cerrar">✕</button></div>` +
+    (recetaPropia(e) ? html`<label class="nv-campo"><span>Nombre</span><input id="recNombre" class="campo" maxlength="50" placeholder="Ej. Licuado de la mañana" value="${e.n}" ${ev('input', 'recNombre', VALOR)}></label>` +
+      html`<label class="nv-campo"><span>Qué lleva</span><textarea id="recTxt" class="campo" rows="2" maxlength="300" placeholder="Ej. 1 plátano, 250 ml de leche y 1 scoop">${e.txt || ''}</textarea></label>${e.error ? html`<p class="nv-error" role="alert">${e.error}</p>` : ''}` +
+      html`<div class="acts"><button class="btn ghost" ${on('recAgregar')}>Buscar</button><button class="btn" ${on('recEscribir')}${e.cargando ? ' disabled' : ''}>${e.cargando ? 'Calculando…' : 'Agregar'}</button></div>` : '') +
+    (!e.items.length ? '' : html`<div class="muted" style="margin:10px 0">Toca una cantidad para cambiarla. ${e.id === 'licuado' ? 'Vienen cantidades estándar: cuando midas las tuyas, ponlas aquí.' : ''} Lo «genérico» es de tablas; con ⇄ eliges tu producto (o le tomas foto a la etiqueta).</div>`) +
     html`<div class="rec receta">${t.items.map((it, i) => {
       const al = it.al, m = it.m || {}, u = al ? al.u : 'g';
       // De dónde salen sus macros: "Básico"/"USDA" es genérico; "Tuyo"/"Tu etiqueta"/"Open Food Facts" es tu producto (⇄ lo cambia)
@@ -398,10 +397,11 @@ function pintarReceta() {
         html`<button class="mini" ${on('recCambiar', i)} aria-label="Cambiar ingrediente">⇄</button>` +
         html`<button class="mini" ${on('recQuitar', i)} aria-label="Quitar">✕</button></div></div>`);
     })}</div>` +
-    html`<button class="link" ${on('recAgregar')}>＋ Agregar ingrediente</button>` +
+    (recetaPropia(e) ? '' : html`<button class="link" ${on('recAgregar')}>＋ Agregar ingrediente</button>`) +
     html`<div class="rectot"><b class="num">${Math.round(t.tot.p)} g</b> proteína<span>${fmtM(t.tot, true)}</span></div>` +
-    html`<div class="acts">${e.cambio ? html`<button class="btn ghost" ${on('guardarReceta')}>Guardar cambios</button>` : ''}` +
-    html`<button class="btn" ${on('agregarRecetaHoy')}>Agregar a ${nombreDeComida(comidaActual()).toLowerCase()}</button></div>`;
+    html`<div class="acts">${e.cambio ? html`<button class="btn ghost" ${on('guardarReceta')}>${e.nueva ? 'Guardar' : 'Guardar cambios'}</button>` : ''}` +
+    html`<button class="btn" ${on('agregarRecetaHoy')}>${e.nueva ? 'Guardar y agregar' : 'Agregar'} a ${nombreDeComida(comidaActual()).toLowerCase()}</button></div>` +
+    (!e.nueva && recetaPropia(e) ? html`<button class="link" style="margin:16px 2px 0" ${on('recBorrar')}>Borrar esta comida</button>` : '');
 }
 // "12 g carbs · 5 g grasa · 230 kcal" (con proteína si se pide)
 function fmtM(m, sinP) {
@@ -413,17 +413,20 @@ function recCant(i, d) { const it = REC_ED.items[i]; it.q = Math.max(0, Math.rou
 function recSet(i, v) { const n = Number(String(v).replace(',', '.')); if (n >= 0) { REC_ED.items[i].q = n; REC_ED.cambio = true; } pintarReceta(); }
 function recQuitar(i) { REC_ED.items.splice(i, 1); REC_ED.cambio = true; pintarReceta(); }
 // Cambiar o agregar ingrediente: el buscador regresa a la receta (al cambiar, la cantidad se queda)
-function recCambiar(i) { abrirBuscador({ volver: () => abrirReceta(REC_ED.id), elegir: al => { REC_ED.items[i].ref = al.id; recordarAlimento(al); REC_ED.cambio = true; abrirReceta(REC_ED.id); } }); }
-function recAgregar() { abrirBuscador({ volver: () => abrirReceta(REC_ED.id), elegir: (al, q) => { REC_ED.items.push({ ref: al.id, q: q || (al.por[0] ? al.por[0][1] : 100) }); recordarAlimento(al); REC_ED.cambio = true; abrirReceta(REC_ED.id); } }); }
+function recCambiar(i) { abrirBuscador({ volver: volverReceta, elegir: al => { REC_ED.items[i].ref = al.id; recordarAlimento(al); REC_ED.cambio = true; volverReceta(); } }); }
+function recAgregar() { abrirBuscador({ volver: volverReceta, elegir: (al, q) => { REC_ED.items.push({ ref: al.id, q: q || (al.por[0] ? al.por[0][1] : 100) }); recordarAlimento(al); REC_ED.cambio = true; volverReceta(); } }); }
 function guardarReceta() {
-  const c = nutCfg(), r = c.recetas.find(x => x.id === REC_ED.id);
-  r.items = REC_ED.items; guardarNut(c); REC_ED.cambio = false; hap('ok'); toast('Receta guardada');
-  pintarReceta(); pintarComida(); actualizarWidgets();
+  const nueva = REC_ED.nueva;
+  if (!ponerReceta()) return;
+  hap('ok'); toast(nueva ? REC_ED.n.trim() + ': en «Con un toque»' : 'Receta guardada');
+  if (nueva) { REC_ED = null; cerrarModal(); pintarComida(); } else { pintarReceta(); pintarComida(); }
+  actualizarWidgets();
 }
 function cerrarReceta() { const v = REC_ED && REC_ED.deCena; REC_ED = null; if (v) abrirCenas(); else cerrarModal(); }
 function agregarRecetaHoy() {
-  const e = REC_ED, t = NUT.receta({ items: e.items }, resolver);
-  if (e.cambio) { const c = nutCfg(); c.recetas.find(x => x.id === e.id).items = e.items; guardarNut(c); }
+  const e = REC_ED;
+  if (e.cambio && !ponerReceta()) return;
+  const t = NUT.receta({ items: e.items }, resolver);
   const k = nuevoRegistro(Object.assign({ n: e.n, src: 'receta', ref: e.id, partes: partesDe(t) }, t.tot));
   contarUso('@' + e.id);
   REC_ED = null; cerrarModal();
