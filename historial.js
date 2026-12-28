@@ -126,7 +126,7 @@ function histElegir() {
 }
 function histBuscar(v) {
   const q = sinAcento(v.trim()), dia = histDatos()[HIST.dia], ya = dia ? dia.gym.map(x => x.name) : [];
-  const l = DATA.exercises.filter(e => !ya.includes(e.name) && (!q || sinAcento(e.ejercicio + ' ' + e.musculo).includes(q))).sort((a, b) => (b.anterior.length ? 1 : 0) - (a.anterior.length ? 1 : 0)).slice(0, 40);
+  const l = DATA.exercises.filter(e => !ya.includes(e.name) && (!q || buscaEj(e, q))).sort((a, b) => (b.anterior.length ? 1 : 0) - (a.anterior.length ? 1 : 0)).slice(0, 40);
   $('histL').innerHTML = html`${l.length ? l.map(e => html`<button class="dia-fila sel" ${on('histNuevo', e.name)}>${musculoSvg([zonaDe(e)])}<div class="txt"><b>${e.ejercicio}</b><span>${e.musculo}</span></div></button>`) : html`<p class="dia-vacio">No encontré ese ejercicio.</p>`}`;
 }
 function histNuevo(name) {

@@ -59,7 +59,7 @@ const revisar = (p, sel) => p.evaluate(sel => {
     ok(n + ': se filtra por equipo', await p.evaluate(() => [...document.querySelectorAll('#diaLista .txt span')].every(x => /^Máquina/.test(x.textContent))));
     await toca('.dia-chips button', 'Todos');
     await p.locator('#diaQ').pressSequentially('martillo', { delay: 15 });
-    ok(n + ': el buscador encuentra en todo el catálogo y no pierde el foco', await V.locator('#diaLista .dia-fila').count() === 1 && await p.evaluate(() => document.activeElement.id === 'diaQ'));
+    ok(n + ': el buscador encuentra en todo el catálogo y no pierde el foco', await V.locator('#diaLista .dia-fila b').allInnerTexts().then(l => l.length >= 1 && l.length < 5 && l.every(x => /martillo/i.test(x))) && await p.evaluate(() => document.activeElement.id === 'diaQ'));
     await p.locator('#diaQ').fill(''); await V.locator('#diaLista .dia-fila').nth(0).click(); await V.locator('#diaLista .dia-fila').nth(2).click(); await foto('elegir');
     await toca('.btn', 'Agregar 2'); r = await rut();
     ok(n + ': se agregan los dos que marcaste', r.ej.length === 2);

@@ -66,3 +66,30 @@ test('rutina sugerida de hoy: respeta tu tiempo, equipo, molestias y los múscul
   const b = P.sugerida(p, 'Pull', [['Bíceps'], ['Trapecio']]).ejercicios;
   assert.ok(b.length >= 3 && b.every(x => P.CATALOGO.find(c => c.ejercicio === x.ejercicio).zonas.some(q => q.w === 1 && ['Bíceps', 'Trapecio'].includes(q.z))));
 });
+
+test('v13.1: 250 ejercicios más, sin repetir y con todo lo que la app necesita', () => {
+  const mas = P.CATALOGO.filter(e => e.mas), norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), zonas = new Set(Object.values(P.MUSCULOS).map(x => x[0]));
+  assert.strictEqual(mas.length, 250);
+  assert.strictEqual(new Set(P.CATALOGO.map(e => norm(e.ejercicio))).size, P.CATALOGO.length);
+  mas.forEach(e => {
+    assert.ok(e.ejercicio.length <= 50 && !/[!+"^|]/.test(e.ejercicio), e.ejercicio);
+    assert.ok(e.zonas.length && e.zonas.every(z => zonas.has(z.z)), e.ejercicio);
+    assert.ok(['Push', 'Pull', 'Legs', 'Core'].includes(P.diaDe(e)) && (e.sinPeso || e.step > 0), e.ejercicio);
+  });
+});
+test('v13.1: los nuevos no se meten solos en la rutina semanal ni en la sugerida', () => {
+  const mas = new Set(P.CATALOGO.filter(e => e.mas).map(e => e.ejercicio));
+  for (const equipo of ['c', 'p', 'm']) for (const exp of [0, 1, 2]) {
+    const p = { objetivo: 'musculo', edad: 30, sexo: 'h', talla: 175, peso: 80, cuerpo: 2, meta: 1, zonas: [], exp, dias: [1, 2, 3, 4], min: 60, equipo, molestias: ['hombro'], actividad: 1 };
+    P.rutina(p).sesiones.forEach(s => s.ejercicios.forEach(x => assert.ok(!mas.has(x.ejercicio), x.ejercicio)));
+    ['Push', 'Pull', 'Legs', 'Core', 'Full'].forEach(d => P.sugerida(p, d, []).ejercicios.forEach(x => assert.ok(!mas.has(x.ejercicio), x.ejercicio)));
+  }
+});
+test('v13.1: ejercicio asistido (el peso ayuda) y uno del catálogo corregido', () => {
+  const a = P.propio({ nombre: 'Fondos del gym', musculo: 'Tríceps', modalidad: 'Placas', ayuda: true });
+  assert.ok(a.asistida && /asistencia/i.test(a.howTo));
+  assert.ok(!P.propio({ nombre: 'X', musculo: 'Pecho', modalidad: 'Corporal', ayuda: true }).asistida);
+  assert.deepStrictEqual(P.propio({ nombre: 'X', musculo: 'Pierna completa', modalidad: 'Discos' }).zonas.map(z => z.z), ['Cuádriceps', 'Glúteo', 'Isquiosurales']);
+  const base = P.CATALOGO.find(e => e.ejercicio === 'Remo en máquina'), e = P.editado(base, { musculo: 'Espalda media', modalidad: 'Placas', ayuda: true, apoyo: [] });
+  assert.ok(e.ejercicio === base.ejercicio && e.asistida && e.tipo === base.tipo && !e.propio);
+});

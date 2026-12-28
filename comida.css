@@ -61,6 +61,16 @@ body[data-tab=Comida] #sync.ok { color: var(--text); background: var(--card); bo
 #vComida .eaten button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 9px 0; border: 0; border-radius: 0; background: none; text-align: left; font-size: 14.5px; line-height: 1.3; }
 #vComida .eaten button + button { border-top: 1px dashed var(--line); } #vComida .eaten .nm { min-width: 0; overflow-wrap: anywhere; }
 #vComida .eaten .mac { flex: none; font-size: 13px; } #vComida .eaten .mac b { color: var(--ok); font-weight: 700; } #vComida .eaten .grande .nm { color: var(--bad); }
+/* La estrella de favoritas: amarilla (así la pidieron) */
+.estrella { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); } .estrella svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.estrella.on { color: #F2B200; } .estrella.on svg { fill: #FFCC1F; }
+.food i.estrella { width: 18px; height: 18px; } .food i.estrella svg { width: 18px; height: 18px; }
+.cm-it { display: flex; align-items: center; } .cm-it > button:first-child { flex: 1; min-width: 0; } .cm-it + .cm-it { border-top: 1px dashed var(--line); }
+#vComida .cm-it .estrella { display: grid; width: 44px; min-height: 44px; margin-right: -10px; padding: 0; color: var(--muted); } #vComida .cm-it .estrella.on { color: #F2B200; }
+#vComida .iitem > .estrella { margin-left: auto; margin-right: -10px; }
+.cant-fav { display: flex; align-items: center; margin: 0 0 4px -10px; font-size: 14.5px; }
+.acc-mas { display: grid; gap: 10px; } .acc-mas .btn, .cam-ops .btn { justify-content: center; text-align: center; } .nv-campo + .pcs, .acts + .pcs { margin-top: 14px; } .tchips + .pcs { margin-top: 12px; } .acc-l:last-child { padding-bottom: 72px; } .acc-l { border-top: 1px solid var(--line); } .acc-f { display: flex; align-items: center; gap: 6px; min-height: 60px; border-bottom: 1px solid var(--line); } .acc-f .nm { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; } .acc-f small { display: block; font-size: 13px; color: var(--muted); }
+.cam-txt { width: 100%; margin: 10px 0 8px; } .cam-ops { display: flex; gap: 8px; } .cam-ops .btn { flex: 1; } .cam-ops .icon { width: 22px; height: 22px; }
 /* Atajos y lo de un toque */
 #vComida .siempre3 { margin: 0 0 8px; } #vComida .herr { margin-bottom: 0; }
 .cm-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 18px; margin: 12px 2px 4px; }

@@ -5,7 +5,7 @@
 const enLocal = () => KEY === 'local';
 /** @returns {any} */
 function leerLocal() {
-  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], cambios: {}, sesiones: {} }, LS.get('gym_local', null) || {});
+  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], editados: {}, cambios: {}, sesiones: {} }, LS.get('gym_local', null) || {});
 }
 function guardarLocal(b) { if (!LS.set('gym_local', b)) throw new Error('Sin espacio en el celular'); }
 
@@ -46,7 +46,9 @@ async function apiLocal(accion, args) {
 }
 
 // El catálogo de la app más los ejercicios que agregaste (los que quitaste siguen para leer lo que ya hiciste con ellos)
-const catalogoLocal = b => PLAN.CATALOGO.concat(b.propios.map(o => Object.assign(PLAN.propio(o), { quitado: !!o.quitado })));
+// Los del catálogo salen con lo que les hayas corregido (Editar ejercicio)
+// (si ya habías agregado a mano uno que ahora viene en el catálogo, manda el tuyo)
+const catalogoLocal = b => PLAN.CATALOGO.filter(e => !e.mas || !b.propios.some(o => !o.quitado && igualNombre(o.nombre, e.ejercicio))).map(e => b.editados[e.ejercicio] ? PLAN.editado(e, b.editados[e.ejercicio]) : e).concat(b.propios.map(o => Object.assign(PLAN.propio(o), { quitado: !!o.quitado })));
 const igualNombre = (a, b) => sinAcento(a).replace(/\s+/g, ' ').trim() === sinAcento(b).replace(/\s+/g, ' ').trim();
 function nuevoLocal(o) {
   const b = leerLocal(), ya = catalogoLocal(b).find(e => !e.quitado && igualNombre(e.ejercicio, o.nombre));
@@ -77,11 +79,11 @@ function ejercicioLocal(b, grupo, e, dosis, enPlan) {
   const ex = { group: grupo, bloque: b.bloques[name] !== undefined ? b.bloques[name] : enPlan ? 'A' : '', name: name, ejercicio: e.ejercicio, howTo: e.howTo, min: dosis.min, max: dosis.max,
     step: paso, paso: paso, pasoFijo: !!fijo, pasoInferido: false, caida: null, zonas: e.zonas, asignado: '', inc: e.sinPeso ? 0 : e.asistida ? -paso : paso, unit: unit,
     sets: Array.from({ length: dosis.series }, () => ({ w: e.sinPeso ? 0 : '', r: dosis.min, t: 'T' })), rirUlt: null, prog: null, up: false,
-    hint: e.seg ? 'Anota los segundos que aguantes con el cuerpo recto.' : e.sinPeso ? 'Llega a donde puedas hacer 2 más con buena técnica.'
+    hint: e.seg ? 'Anota los segundos que aguantes' + (/^Plancha/.test(e.ejercicio) ? ' con el cuerpo recto.' : ' con buena postura.') : e.sinPeso ? 'Llega a donde puedas hacer 2 más con buena técnica.'
       : e.asistida ? 'Primera vez: pon la asistencia que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.'
       : 'Primera vez: empieza ligero y quédate con el peso que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.',
     anterior: ult ? ult.sets.map(s => ({ w: s.w, r: s.r, t: s.t, rpe: s.rpe || null })) : [], lastWhen: ult ? ddmm(ult.day) : '', sinPeso: !!e.sinPeso, musculo: e.musculo, sec: '', barra: e.barra || 0, mult: e.mult || 1,
-    sugerido: null, done: !!deHoy, uid: deHoy ? deHoy.uid : '', hoySets: deHoy ? deHoy.sets : [], ajuste: b.ajustes[name] || '', patron: '', modalidad: e.modalidad, descanso: dosis.descanso, ev: e.ev, sinAnim: !!e.sinAnim, variante: TIPO_NOM[e.tipo], tecnica: e.tecnica || '', propio: !!e.propio, hist: [], repsEn: {} };
+    sugerido: null, done: !!deHoy, uid: deHoy ? deHoy.uid : '', hoySets: deHoy ? deHoy.sets : [], ajuste: b.ajustes[name] || '', patron: '', modalidad: e.modalidad, descanso: dosis.descanso, ev: e.ev, sinAnim: !!e.sinAnim, variante: e.mas ? '' : TIPO_NOM[e.tipo], tecnica: e.tecnica || '', propio: !!e.propio, editado: !!e.editado, hist: [], repsEn: {} };
   const corp = (ultimoPesoLocal(b) || 72) * 2.2046;
   if (!e.sinPeso) antes.forEach(x => {
     let e1 = 0;

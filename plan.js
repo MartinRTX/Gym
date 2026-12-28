@@ -123,16 +123,39 @@
     L('Extensión de espalda en banco', 'lumbar', 'Core', 'Corporal', 'cp', z(['Lumbar'], ['Glúteo']), { sinAnim: true }),
     L('Superman', 'lumbar', 'Core', 'Corporal', 'cpm', z(['Lumbar']), { sinAnim: true })
   ];
+  const ASISTIDA = { asistida: true, howTo: 'Asistencia de la máquina' };   // el peso te ayuda: menos es más difícil
+  // v13.1: 250 más para buscarlos y elegirlos (mas: ni la rutina semanal ni la sugerida los ponen solas)
+  const MAS = typeof module !== 'undefined' && module.exports ? require('./ejercicios.js') : raiz.EJERCICIOS;
+  MAS.forEach(g => g[7].split('|').forEach(x => {
+    const m = /^(.*?)([!+"^]*)$/.exec(x), si = c => m[2].includes(c);
+    CATALOGO.push(L(m[1], g[0], g[1], g[2], g[3], z(g[4], g[5]), Object.assign({ mas: true, niv: si('!') ? 1 : 0, ev: g[6], sinAnim: !si('^') }, si('"') ? { seg: true } : {}, si('+') ? ASISTIDA : {},
+      g[0] === 'biceps' && g[2] === 'Barra' ? { barra: 22 } : {})));
+  }));
   /* ----- Ejercicios que agregas tú (a mano o con la foto de la máquina) ----- */
   // Como se dice en el gym → [zona del cuerpo, tipo, músculo]
   const MUSCULOS = { 'Pecho': ['Pecho medio', 'empuje', 'Pecho'], 'Pecho superior': ['Pecho superior', 'inclinado', 'Pecho'], 'Hombros': ['Deltoide frontal', 'hombro', 'Hombro'], 'Hombro de lado': ['Deltoide lateral', 'lateral', 'Hombro'],
     'Hombro de atrás': ['Deltoide posterior', 'posterior', 'Hombro'], 'Tríceps': ['Tríceps', 'triceps', 'Tríceps'], 'Espalda ancha': ['Dorsal', 'jalon', 'Espalda'], 'Espalda media': ['Espalda media', 'remo', 'Espalda'],
     'Trapecio': ['Trapecio', 'trapecio', 'Espalda'], 'Bíceps': ['Bíceps', 'biceps', 'Bíceps'], 'Antebrazo': ['Antebrazo', 'antebrazo', 'Bíceps'], 'Cuádriceps': ['Cuádriceps', 'cuadriceps', 'Cuádriceps'],
     'Femoral': ['Isquiosurales', 'femoral', 'Femoral y glúteo'], 'Glúteos': ['Glúteo', 'gluteo', 'Femoral y glúteo'], 'Pantorrilla': ['Pantorrilla', 'pantorrilla', 'Pantorrilla'], 'Aductores': ['Aductores', 'aductor', 'Aductores'],
-    'Abductores': ['Glúteo medio', 'abductor', 'Femoral y glúteo'], 'Abdomen': ['Abdomen', 'core', 'Core'], 'Oblicuos': ['Oblicuos', 'oblicuo', 'Core'], 'Espalda baja': ['Lumbar', 'lumbar', 'Core'] };
-  // o = { nombre, musculo: clave de MUSCULOS, modalidad, seg: se mide en segundos, apoyo: [zonas que ayudan], como: técnica }
-  const propio = o => { const m = MUSCULOS[o.musculo] || MUSCULOS.Pecho;
-    return E(o.nombre, m[1], m[2], o.modalidad, 'cpm', z([m[0]], (o.apoyo || []).filter(x => x !== m[0]).slice(0, 4)), { lib: true, propio: true, sinAnim: true, seg: !!o.seg, tecnica: o.como || '' }); };
+    'Abductores': ['Glúteo medio', 'abductor', 'Femoral y glúteo'], 'Abdomen': ['Abdomen', 'core', 'Core'], 'Oblicuos': ['Oblicuos', 'oblicuo', 'Core'], 'Espalda baja': ['Lumbar', 'lumbar', 'Core'],
+    // v13.1: más opciones. Cada una cae en la zona del cuerpo más cercana de las que la app sí mide; el cuarto dato son las que también trabaja
+    'Pecho inferior': ['Pecho medio', 'empuje', 'Pecho'], 'Serrato': ['Oblicuos', 'oblicuo', 'Core'], 'Hombro completo': ['Deltoide frontal', 'hombro', 'Hombro', ['Deltoide lateral', 'Deltoide posterior']],
+    'Manguito rotador': ['Deltoide posterior', 'posterior', 'Hombro'], 'Cuello': ['Trapecio', 'trapecio', 'Espalda'], 'Romboides': ['Espalda media', 'remo', 'Espalda'], 'Redondo mayor': ['Dorsal', 'jalon', 'Espalda'],
+    'Espalda completa': ['Dorsal', 'jalon', 'Espalda', ['Espalda media', 'Lumbar']], 'Braquial': ['Bíceps', 'biceps', 'Bíceps', ['Antebrazo']], 'Tríceps, cabeza larga': ['Tríceps', 'triceps', 'Tríceps'],
+    'Brazo completo': ['Bíceps', 'biceps', 'Bíceps', ['Tríceps', 'Antebrazo']], 'Glúteo medio': ['Glúteo medio', 'abductor', 'Femoral y glúteo'], 'Flexores de cadera': ['Cuádriceps', 'cuadriceps', 'Cuádriceps', ['Abdomen']],
+    'Sóleo': ['Pantorrilla', 'pantorrilla', 'Pantorrilla'], 'Tibial': ['Pantorrilla', 'pantorrilla', 'Pantorrilla'], 'Pierna completa': ['Cuádriceps', 'sentadilla', 'Cuádriceps', ['Glúteo', 'Isquiosurales']],
+    'Abdomen bajo': ['Abdomen', 'core', 'Core'], 'Abdomen profundo': ['Abdomen', 'core', 'Core', ['Lumbar']], 'Core completo': ['Abdomen', 'core', 'Core', ['Oblicuos', 'Lumbar']],
+    'Cuerpo completo': ['Cuádriceps', 'sentadilla', 'Cuádriceps', ['Glúteo', 'Espalda media', 'Deltoide frontal', 'Abdomen']] };
+  // o = { nombre, musculo: clave de MUSCULOS, modalidad, seg: se mide en segundos, ayuda: el peso te ayuda (asistido), apoyo: [zonas que ayudan], como: técnica }
+  const propio = o => { const m = MUSCULOS[o.musculo] || MUSCULOS.Pecho, junto = (o.apoyo || []).concat(m[3] || []);
+    return E(o.nombre, m[1], m[2], o.modalidad, 'cpm', z([m[0]], junto.filter((x, i) => x !== m[0] && junto.indexOf(x) === i).slice(0, 5)),
+      Object.assign({ lib: true, propio: true, sinAnim: true, seg: !!o.seg, tecnica: o.como || '' }, o.ayuda && o.modalidad !== 'Corporal' ? ASISTIDA : {})); };
+  // Un ejercicio del catálogo con lo que tú le corregiste. Lo que no cambiaste (nombre, dónde se hace, molestias) sigue igual;
+  // si cambias el equipo o el músculo, el dibujo animado ya no aplica
+  const editado = (e, o) => {
+    const n = propio(Object.assign({}, o, { nombre: e.ejercicio })), mismo = n.zonas[0].z === e.zonas[0].z, igual = mismo && n.modalidad === e.modalidad;
+    return Object.assign(n, { eq: e.eq, ev: e.ev, niv: e.niv, lib: e.lib, mas: e.mas, propio: false, editado: true, sinAnim: igual ? e.sinAnim : true, barra: igual ? e.barra : n.barra }, mismo ? { tipo: e.tipo, musculo: e.musculo } : {});
+  };
 
   // De qué día es cada ejercicio (los mismos grupos que usa la hoja)
   const DIA = { empuje: 'Push', inclinado: 'Push', aperturas: 'Push', hombro: 'Push', lateral: 'Push', triceps: 'Push', jalon: 'Pull', remo: 'Pull', posterior: 'Pull', biceps: 'Pull', trapecio: 'Pull', antebrazo: 'Pull',
@@ -209,7 +232,7 @@
     Legs: ['sentadilla', 'bisagra', 'cuadriceps', 'femoral', 'gluteo', 'pantorrilla', 'unilateral'], Core: ['core', 'oblicuo', 'lumbar', 'core'], Full: S['Completo A'] };
   // dia: Push | Pull | Legs | Core | Full; zonas: músculos elegidos (vacío = todo el día completo)
   function sugerida(p, dia, zonas) {
-    const puede = CATALOGO.filter(e => e.eq.includes(p.equipo || 'c') && !e.ev.some(x => (p.molestias || []).includes(x)) && (p.exp || !e.niv));
+    const puede = CATALOGO.filter(e => !e.mas && e.eq.includes(p.equipo || 'c') && !e.ev.some(x => (p.molestias || []).includes(x)) && (p.exp || !e.niv));
     const prio = [].concat.apply([], (p.zonas || []).map(g => GRUPOS[g] || [])), lista = [], libre = e => !lista.some(x => x.ejercicio === e.ejercicio);
     const orden = (a, b) => (a.lib ? 1 : 0) - (b.lib ? 1 : 0) || (p.exp ? b.niv - a.niv : 0);
     const tope = dia === 'Core' ? 4 : zonas && zonas.length ? Math.min(7, zonas.length * 3) : 7;
@@ -237,7 +260,7 @@
     return [cardio].concat(van.map(k => M[k])).filter(c => !c.ev.some(x => (p.molestias || []).includes(x))).map(c => ({ id: c.id, t: c.t, d: c.d, min: c.min }));
   }
 
-  const PLAN = { MUSCULOS: MUSCULOS, propio: propio, sugerida: sugerida, calentamiento: calentamiento, diaDe: diaDe, GRASA: GRASA, CATALOGO: CATALOGO, GRUPOS: GRUPOS, imc: imc, pesoMinimo: pesoMinimo, pesoSugerido: pesoSugerido, metas: metas, dosis: dosis, rutina: rutina, alternativas: alternativas };
+  const PLAN = { MUSCULOS: MUSCULOS, propio: propio, editado: editado, sugerida: sugerida, calentamiento: calentamiento, diaDe: diaDe, GRASA: GRASA, CATALOGO: CATALOGO, GRUPOS: GRUPOS, imc: imc, pesoMinimo: pesoMinimo, pesoSugerido: pesoSugerido, metas: metas, dosis: dosis, rutina: rutina, alternativas: alternativas };
   if (typeof module !== 'undefined' && module.exports) module.exports = PLAN;
   else raiz.PLAN = PLAN;
 })(this);
