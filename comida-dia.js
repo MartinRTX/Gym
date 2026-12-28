@@ -83,7 +83,7 @@ function pintarAgregar() {
   const m = comidaActual(), op = (ico, tx, accion) => html`<button ${accion}><i>${crudo(ico)}</i><span>${tx}</span></button>`;
   $('sheet').innerHTML = html`<div class="row between"><div class="t2">Agregar a ${nombreDeComida(m).toLowerCase()}</div><button class="cerrar" ${on('cerrarModal')} aria-label="Cerrar">✕</button></div>` +
     html`<div class="cm-op">${op(ICO_CAM, 'Foto', on('abrirCamaraSola'))}${op(ICO_LAPIZ, 'Escribir', on('escribirComida'))}${op(ICO_LUPA, 'Buscar', on('abrirBuscador'))}${op(ICO_BARRAS, 'Código', on('abrirCamaraSola'))}</div>` +
-    html`<div class="tpaso">Con un toque</div><div class="foods">${comidasOrdenadas().slice(0, 12).map(f => botonComida(f, false, 'addProtHoja'))}</div>` +
+    seguroNut(() => filaHabitos(true), 'hábitos') + html`<div class="tpaso">Con un toque</div><div class="foods">${comidasOrdenadas().slice(0, 12).map(f => botonComida(f, false, 'addProtHoja'))}</div>` +
     (AGREGAR_N ? html`<div class="acts"><button class="btn" ${on('cerrarModal')}>Listo · ${AGREGAR_N} agregada${AGREGAR_N > 1 ? 's' : ''}</button></div>` : '');
 }
 function addProtHoja(k) { const y = $('sheet').scrollTop; addProt(k); AGREGAR_N++; pintarAgregar(); $('sheet').scrollTop = y; }
@@ -138,6 +138,7 @@ function pintarComida() {
   // El catálogo se baja al entrar a Comida, no hasta que buscas: así ya está listo cuando escribes
   if (!CAT_PRONTO && navigator.onLine) { CAT_PRONTO = true; setTimeout(() => cargarCatalogo().catch(() => { CAT_PRONTO = false; }), 1500); }
   asegurarProt();
+  seguroNut(revisarCalorias, 'calorías');
   const meta = metaProt(), tot = protTotal(), pct = Math.min(1, tot / meta), falta = meta - tot, R = 74, C = 2 * Math.PI * R, tipico = diaTipicoLista();
   let h = seguroNut(semanaComida, 'semana');
   if (COMIDA_DIA) h += html`<div class="otro">${crudo(ICO.cal)}<span>Comida del ${diaCorto(COMIDA_DIA)}</span>${HIST.dia === COMIDA_DIA ? html`<button class="btn" ${on('histListo')}>Listo</button>` : html`<button class="btn" ${on('comidaDe', null)}>Volver a hoy</button>`}</div>`;
@@ -151,16 +152,16 @@ function pintarComida() {
     html`<div><div class="cm-et">${verFalta ? 'Te faltan' : 'Proteína'}</div><div class="v num">${verFalta ? falta : tot}</div><div class="cm-de">${verFalta ? 'gramos' : 'de ' + meta + ' g'}</div></div></button>` +
     html`${crudo(seguroNut(tarjetaMacros, 'macros'))}</div>` +
     html`<div class="cm-falta">${falta > 0 ? html`<b>Te faltan ${falta} g de proteína.</b> ${/^Te faltan/.test(textoCompletar(falta)) ? '' : textoCompletar(falta) + '.'}` : html`<b>¡Meta cumplida!</b> Ya cubriste tu proteína.`}</div></div>`;
-  h += tarjetaFT() + tarjetaComidaIA();
+  h += seguroNut(tarjetaKcal, 'ajuste de calorías') + tarjetaFT() + tarjetaComidaIA();
   h += seguroNut(filaHabitos, 'hábitos');
-  h += seguroNut(filaSiempre, 'de siempre');
+  h += seguroNut(filaBuscar, 'buscar');
   h += tarjetaPorComida();
   // Atajos: un día completo o una comida ya hecha
   h += html`<h2>Atajos</h2>` + botonRepetirAyer();
   if (!prot.length && tipico.length) h += html`<button class="tipico" ${on('diaTipico')}><span style="flex:1"><b>Mi día típico</b> <span class="pill ok">+${
     protTotal(tipico)} g</span><small>${tipico.map(k => FOODS.some(f => f.k === k) ? k : tDe(k).split(' · ')[0]).join(' · ')}</small></span><span class="mas">＋</span></button>`;
   if (!COMIDA_DIA) h += html`<div class="cm-links"><button class="link" ${on('abrirRepetir')}>Repetir una comida de otro día</button>` +
-    html`<button class="link" ${on('editarTipico', true)}>${tipico.length ? 'Editar mi día típico' : 'Arma tu día típico'}</button><button class="link" ${on('nuevaReceta')}>Crear comida compuesta</button></div>`;
+    html`<button class="link" ${on('editarTipico', true)}>${tipico.length ? 'Editar mi día típico' : 'Arma tu día típico'}</button><button class="link" ${on('nuevaReceta')}>${textoCrear()}</button></div>`;
   // Con un toque: lo que más usas primero; lo demás, al pedirlo
   const todas = comidasOrdenadas(), ver = VER_FOODS ? todas : todas.slice(0, Math.max(8, todas.filter(f => f.fav).length));
   h += html`<div class="row between"><h2>Con un toque</h2><button class="link" ${on('abrirAccesos')}>Editar</button></div>` +
@@ -288,15 +289,15 @@ function programarAvisoProt() {
   if (!NATIVO || !DATA) return;
   nativo('LocalNotifications', 'cancel', { notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PROT + d })).concat([0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PESO + d })), [{ id: AVISO_CINTURA }, { id: AVISO_KCAL }]) }).then(() => {
     const ahora = new Date(), lista = [];
-    // 7 am: ¿ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
+    // 5 am: ¿ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
     if (ajuste('avisoPeso', true)) for (let d = 0; d < 7; d++) {
-      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(7, 0, 0, 0);
+      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(5, 0, 0, 0);
       if (f <= ahora || (d === 0 && pesoDe(hoy()) !== null)) continue;
       lista.push({ id: AVISO_PESO + f.getDay(), channelId: 'peso', schedule: { at: f, allowWhileIdle: true }, title: '¿Ya te pesaste?',
                    body: 'En ayunas, después del baño. Toca aquí: ya trae tu último peso' + (DATA.ultimoPeso ? ' (' + DATA.ultimoPeso + ' kg)' : '') + ' y solo le subes o bajas.', extra: { accion: 'peso' } });
     }
-    // Domingo 8 am: medir la cintura con el protocolo (si ese domingo aún no la guardas)
-    const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(8, 0, 0, 0);
+    // Domingo 5 am: medir la cintura con el protocolo (si ese domingo aún no la guardas)
+    const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(5, 0, 0, 0);
     if (dom <= ahora || LS.get('gym_cint_' + claveDia(dom), null) !== null) dom.setDate(dom.getDate() + 7);
     lista.push({ id: AVISO_CINTURA, channelId: 'proteina', schedule: { at: dom, allowWhileIdle: true }, title: 'Hoy toca medir tu cintura',
                  body: 'A la altura del ombligo, en ayunas, al soltar el aire y sin apretar la cinta.' });
@@ -324,7 +325,7 @@ function programarAvisoProt() {
   });
 }
 const AVISO_CINTURA = 90, AVISO_PESO = 70, AVISO_KCAL = 96;   // peso: ids 70 (dom) a 76 (sáb)
-const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A las 7 am, si ese día aún no te pesas', importance: 3, visibility: 1 });
+const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A las 5 am, si ese día aún no te pesas', importance: 3, visibility: 1 });
 const canalProt = () => canalPeso().then(() => nativo('LocalNotifications', 'createChannel', { id: 'proteina', name: 'Proteína y cintura', description: 'A las 6 pm: cuánto llevas de proteína. Domingo: medir la cintura', importance: 3, visibility: 1 }));
 
 /* ----- Comida con IA: escribes lo que comiste y calcula la proteína ----- */

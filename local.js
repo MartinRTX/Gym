@@ -150,6 +150,8 @@ function datosLocales() {
     const n = x.sets.filter(s => s.t !== 'C' && s.r > 0).length, e = enCat(ejercicioDe(x.name));
     (e ? e.zonas : []).forEach(q => { zonas[q.z] = (zonas[q.z] || 0) + n * q.w; });
   });
+  // Descarga: la mitad o más de lo que entrenas seguido dejó de mejorar (con el peso de hoy se sabe si estás bajando)
+  const est = PLAN.estancados(lista, h, PLAN.rumbo(Object.assign({}, p, { peso: ultimoPesoLocal(b) || p.peso })).id === 'bajar'), descarga = est.candidatos >= 3 && est.lista.length / est.candidatos >= 0.5 ? { estancados: est.lista.map(x => x.ejercicio) } : null;
   const ayer = sumarDias(h, -1), prot7 = Object.keys(b.prot).filter(k => k < h && difDias(k, h) <= 7).map(k => b.prot[k].g).filter(Boolean), trotes = trotesLocales(b, lunes), finMes = sumarDias(b.inicio || h, 27);
   return {
     local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.2', ia: !!claveIA(),
@@ -167,6 +169,6 @@ function datosLocales() {
       cintura: cintU, cambioCintura: cints.length > 1 ? Math.round((cintU - b.cinturas[cints[0]]) * 10) / 10 : null,
       gymDias7: diasGym.filter(k => difDias(k, h) < 7).length, protProm7: prot7.length ? Math.round(promedioDe(prot7)) : null,
       serie30: diasPeso.filter(k => difDias(k, h) <= 30).map(k => ({ d: ddmm(k), v: b.pesos[k] })), musculos: [], zonas7: zonas, zonasDias: [], records: recordsLocales(lista, series),
-      semana: [0, 1, 2, 3, 4, 5, 6].map(i => diasGym.includes(sumarDias(lunes, i))), diasSemana: enSemana(lunes), racha: racha, km7: trotes.km7, descarga: null, subir: [], sheetUrl: '' }
+      semana: [0, 1, 2, 3, 4, 5, 6].map(i => diasGym.includes(sumarDias(lunes, i))), diasSemana: enSemana(lunes), racha: racha, km7: trotes.km7, descarga: descarga, subir: [], sheetUrl: '' }
   };
 }

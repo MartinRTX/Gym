@@ -103,7 +103,7 @@ function abrirAjustes() {
       ajTog('reloj', NATIVO, 'Fin del descanso', NATIVO ? 'Con vibración, aunque bloquees la pantalla' : 'Solo con la app abierta'),
       ajTog('avisoProt', true, 'Proteína, 6 pm', 'Cuánto llevas y qué te falta'),
       ajTog('avisoKcal', true, 'Calorías, 9 pm', 'Solo si te faltan o te pasaste'),
-      NATIVO ? ajTog('avisoPeso', true, 'Pesarte a las 7 am', 'Solo si ese día no te has pesado') : '',
+      NATIVO ? ajTog('avisoPeso', true, 'Pesarte a las 5 am', 'Solo si ese día no te has pesado') : '',
       garminListo() ? ajTog('avisoPasos', true, 'Pasos, 5 pm', 'Lunes a viernes, con los pasos de tu reloj') : '',
       garminListo() && ajuste('avisoPasos', true) ? ajInfo('Meta de pasos', '', ajPaso('cambiarMetaPasos', 500, META_PASOS().toLocaleString('es-MX'), 'la meta de pasos')) : '',
       NATIVO && garminListo() ? ajTog('avisoDormir', true, 'A dormir, 10 pm', 'Mientras duermas menos de 7 h') : '',

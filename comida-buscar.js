@@ -43,7 +43,7 @@ function listaDelBuscador() {
 function resultadosBuscador() {
   const b = BUS, res = /** @type {any} */ (b.q.trim() ? NUT.buscar(listaDelBuscador(), b.q, 40) : nutCfg().productos.concat(Object.values(LS.get('gym_alim_usados', {}))).slice(-12).reverse());
   // No está tal cual: que lo calcule la IA, sin salirte a escribirlo otra vez
-  const conIA = b.q.trim().length > 2 && !b.elegir && DATA.ia ? html`<button class="btn ${res.exacta ? 'ghost ' : ''}block" style="margin:8px 0" ${on('buscadoConIA')}>Calcular «${b.q.trim().slice(0, 40)}» con la IA</button>` : '';
+  const conIA = b.q.trim().length > 2 && DATA.ia ? html`${b.elegir ? propuestaIA(b) : ''}<button class="btn ${res.exacta || b.ia ? 'ghost ' : ''}block" style="margin:8px 0" ${on(b.elegir ? 'ingredienteConIA' : 'buscadoConIA')}${b.iaVa ? ' disabled' : ''}>${b.iaVa ? 'Calculando con la IA…' : 'Calcular «' + b.q.trim().slice(0, 40) + '» con la IA'}</button>` : '';
   const fila = a => html`<button class="bres" ${on('elegirNut', a.id)}><span class="nm">${a.n}${a.marca ? ' · ' + a.marca : ''}` +
     html`<small>${fuenteTxt(a)} · por 100 ${a.u || 'g'}: <b>${NUT.r1(a.p)} g prot</b> · ${Math.round(a.k)} kcal${a.crudo ? ' · crudo' : ''}${a.seco ? html` · <span class="seco">seco o en polvo</span>` : ''}</small></span></button>`;
   const offRes = b.off ? (b.off.length ? b.off.map(a => crudo(html`<button class="bres" ${on('elegirOFF', a.code)}><span class="nm">${a.n}${a.marca ? ' · ' + a.marca : ''}` +
@@ -51,6 +51,25 @@ function resultadosBuscador() {
   return html`${res.exacta ? '' : conIA}${res.length ? res.map(a => crudo(fila(a))) : b.q.trim() ? html`<div class="muted" style="margin:8px 2px">Nada en el catálogo con «${b.q}».</div>` : html`<div class="muted" style="margin:8px 2px">Escribe qué comiste. Lo que uses queda aquí para la próxima.</div>`}${
     b.q.trim() ? html`<button class="link" style="margin:8px 2px" ${on('buscarOFF')}>${b.cargando ? 'Buscando en Open Food Facts…' : 'Buscar productos de marca (Open Food Facts)'}</button>${offRes}${res.exacta ? conIA : ''}` : ''}`;
 }
+/* ----- La IA dentro del buscador de una receta: calcula lo que escribiste y lo pones sin salirte ----- */
+function propuestaIA(b) {
+  if (b.iaError) return html`<p class="nv-error" role="alert">${b.iaError}</p>`;
+  if (!b.ia) return '';
+  return html`${b.ia.map((x, i) => crudo(html`<button class="bres" ${on('elegirIA', i)}><span class="nm">${x.nombre}<small>Con la IA · ${Math.round(x.gramos || 100)} g: <b>${NUT.r1(x.g)} g prot</b> · ${Math.round(x.k || 0)} kcal${x.nota ? ' · ' + x.nota : ''}</small></span></button>`))}${b.varios && b.ia.length > 1 ? html`<button class="btn block" style="margin:8px 0" ${on('elegirTodoIA')}>Agregar todo (${b.ia.length})</button>` : ''}`;
+}
+async function ingredienteConIA() {
+  const b = BUS, q = b.q.trim();
+  if (!q || b.iaVa) return;
+  b.iaVa = true; b.ia = null; b.iaError = ''; refrescarResultados();
+  let l = null, error = '';
+  try { l = await itemsDeTexto(q, 'Ingrediente para una receta: '); } catch (e) { error = e.message; }
+  b.iaVa = false;
+  if (b.q.trim() === q) { b.ia = l; b.iaError = error; }   // si ya escribiste otra cosa, esa respuesta no va
+  if (BUS === b) refrescarResultados();
+}
+function ponerDeIA(b, l) { BUS = null; hap('ok'); l.forEach(x => { const id = productoDeItem(x); b.elegir(nutCfg().productos.find(p => p.id === id), NUT.r1(x.gramos > 0 ? x.gramos : 100)); }); }
+function elegirIA(i) { ponerDeIA(BUS, [BUS.ia[i]]); }
+function elegirTodoIA() { ponerDeIA(BUS, BUS.ia); }
 // Solo la lista (y el texto del catálogo): la caja de texto no se toca. Si la hoja ya es otra (la cantidad, un producto), nada
 function refrescarResultados() {
   if (!BUS) return;
@@ -73,7 +92,7 @@ function usarEnReceta(prod) {
   toast('Listo: ' + prod.n + ' ya está en la receta ✓');
   return true;
 }
-function fuenteTxt(a) { const s = a.src || String(a.id).split(':')[0]; return { b: 'Básico', usda: 'USDA', mx: 'Tabla mexicana', us: 'USDA', p: 'Tuyo', etiqueta: 'Tu etiqueta', off: 'Open Food Facts', calc: 'Calculado' }[s] || 'Catálogo'; }
+function fuenteTxt(a) { const s = a.src || String(a.id).split(':')[0]; return { b: 'Básico', usda: 'USDA', mx: 'Tabla mexicana', us: 'USDA', p: 'Tuyo', etiqueta: 'Tu etiqueta', off: 'Open Food Facts', calc: 'Calculado', ia: 'Con la IA' }[s] || 'Catálogo'; }
 function buscadoConIA() {
   const q = BUS ? BUS.q.trim() : ''; BUS = null; cerrarModal();
   COMIDA_IA = /** @type {any} */ ({ texto: q }); if (TAB !== 'Comida') verTab('Comida'); else pintarComida();
@@ -83,7 +102,7 @@ function buscadoConIA() {
 let BUS_T = null;
 function buscarNut(q) {
   if (!BUS) return;
-  BUS.q = String(q || ''); BUS.off = null;
+  BUS.q = String(q || ''); BUS.off = null; BUS.ia = null; BUS.iaError = '';
   clearTimeout(BUS_T);
   BUS_T = setTimeout(refrescarResultados, 70);   // cerraste el buscador antes: refrescarResultados no hace nada
 }
