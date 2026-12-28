@@ -8,7 +8,7 @@ const MEDIA_MAX = 150;
 // (la app lo pide con ?v=N: si el catálogo cambia, sube N y se baja el nuevo)
 const DATOS = 'gym-datos';
 const ARCHIVOS = [
-  './', './index.html', './tema.js', './seguridad.js', './motor.js', './ejercicios.js', './plan.js', './nutricion.js', './comida.js', './comida-buscar.js', './comida-foto.js', './comida-mia.js', './objetivo.js', './animaciones.js', './bascula.js', './app.js', './entrenar.js', './series.js', './regla.js', './sesion.js', './trote.js', './comida-dia.js', './progreso.js', './maquina.js', './ruta.js', './garmin.js', './figuras.js', './local.js', './bienvenida.js', './hoy.js', './ia.js', './vendor/anthropic.js', './nuevo.js', './historial.js', './ajustes.js', './charla.js', './inicio.js', './app.css', './bienvenida.css', './hoy.css', './comida.css', './manifest.webmanifest', './fonts/archivo.woff2',
+  './', './index.html', './tema.js', './seguridad.js', './motor.js', './ejercicios.js', './plan.js', './nutricion.js', './comida.js', './comida-buscar.js', './comida-foto.js', './comida-mia.js', './objetivo.js', './animaciones.js', './bascula.js', './app.js', './entrenar.js', './series.js', './regla.js', './sesion.js', './trote.js', './comida-dia.js', './progreso.js', './maquina.js', './ruta.js', './garmin.js', './figuras.js', './local.js', './bienvenida.js', './hoy.js', './ia.js', './vendor/anthropic.js', './nuevo.js', './historial.js', './ajustes.js', './color.js', './charla.js', './inicio.js', './app.css', './bienvenida.css', './hoy.css', './comida.css', './manifest.webmanifest', './fonts/archivo.woff2',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'
 ];
 

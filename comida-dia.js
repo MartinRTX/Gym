@@ -1,4 +1,4 @@
-// Comida (pantalla del día): proteína por comida, aviso de las 6 pm, pasos, comida con IA y dictado por voz
+// Comida (pantalla del día): proteína por comida, avisos y su hora, pasos, comida con IA y dictado por voz
 // (Parte de la app: se carga después de trote.js; ver el orden en index.html)
 
 /* ===================== COMIDA ===================== */
@@ -234,7 +234,12 @@ function guardarTipico() {
   pintarComida(); actualizarWidgets();
 }
 
-/* ----- Proteína a las 6 pm: cuánto llevas, cuánto falta y qué de lo que sí comes la completa ----- */
+/* ----- Hora de cada aviso (v13.3): la eliges en Ajustes; se guarda en gym_cfg_hora_<aviso> como 'HH:MM' ----- */
+const HORAS_AVISO = { avisoPeso: '05:00', avisoCintura: '05:00', avisoProt: '18:00', avisoKcal: '21:00', avisoPasos: '17:00', avisoDormir: '22:00', avisoSemReloj: '19:00' };
+function horaAviso(k) { const v = String(ajuste('hora_' + k, '')); return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : HORAS_AVISO[k]; }
+function aLaHora(d, k) { const [h, m] = horaAviso(k).split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
+const yaEsHora = k => new Date() >= aLaHora(new Date(), k);
+/* ----- Proteína por la tarde (6 pm si no la cambias): cuánto llevas, cuánto falta y qué de lo que sí comes la completa ----- */
 const AVISO_PROT = 80;   // un aviso por día de la semana: ids 80 (dom) a 86 (sáb)
 function completarProt(falta) {
   if (falta <= 0) return [];
@@ -255,7 +260,7 @@ function textoCompletar(falta) {
   return c.length ? 'Con ' + c.map(nombreComida).join(' + ') + (suma >= falta ? ' la cierras' : ' te acercas') : 'Te faltan ' + falta + ' g';
 }
 function tarjetaProt6() {
-  if (new Date().getHours() < 18 || !ajuste('avisoProt', true)) return '';
+  if (!yaEsHora('avisoProt') || !ajuste('avisoProt', true)) return '';
   const tot = protTotal(cargarProt(hoy())), falta = metaProt() - tot;
   if (falta <= 0) return '';
   const c = completarProt(falta);
@@ -263,7 +268,7 @@ function tarjetaProt6() {
     html`<div class="botones">${c.map(f => html`<button class="btn sm" ${on('addProtHoy', f.k)}>+${f.g} g ${f.fav ? f.t : f.k}</button>`)}` +
     html`<button class="btn ghost sm" ${on('verTab', 'Comida')}>Otra…</button></div></div>`);
 }
-/* ----- Pasos contra el trabajo de escritorio (reloj Garmin, lunes a viernes desde las 5 pm) ----- */
+/* ----- Pasos contra el trabajo de escritorio (reloj Garmin, lunes a viernes desde la hora que elijas; 5 pm si no la cambias) ----- */
 // Lo esperado a esta hora si repartes la meta de 7 am a 10 pm (el aviso nativo usa la misma cuenta)
 function pasosEsperados(meta, d) { const h = d.getHours() + d.getMinutes() / 60; return Math.max(0, Math.min(meta, meta * (h - 7) / 15)); }
 const horaTexto = d => (d.getHours() % 12 || 12) + (d.getMinutes() ? ':' + String(d.getMinutes()).padStart(2, '0') : '') + (d.getHours() < 12 ? ' am' : ' pm');
@@ -274,7 +279,7 @@ const minutosCaminar = faltan => Math.max(10, Math.min(30, Math.round(faltan / 1
 function tarjetaPasos() {
   if (!ajuste('avisoPasos', true)) return '';
   const ahora = new Date(), dow = ahora.getDay(), s = saludReloj();
-  if (ahora.getHours() < HORA_PASOS || dow === 0 || dow === 6 || !s || Date.now() - s.ts > 3 * 3600e3) return '';
+  if (!yaEsHora('avisoPasos') || dow === 0 || dow === 6 || !s || Date.now() - s.ts > 3 * 3600e3) return '';
   const x = s.pasos.find(p => p.k === hoy());
   if (!x) return '';   // hoy el reloj aún no manda pasos: no se puede saber
   const meta = META_PASOS(), esperado = pasosEsperados(meta, ahora);
@@ -284,34 +289,34 @@ function tarjetaPasos() {
     html`<div class="muted" style="margin-top:4px">Meta ${meta.toLocaleString('es-MX')} al día; a esta hora irías en ~${(Math.round(esperado / 100) * 100).toLocaleString('es-MX')}` +
     html`. Después de horas sentado, una vuelta de ${min} min te pone al día.</div></div>`);
 }
-// APK: hoy a las 6 pm con tus números; sábado y domingo que vienen, un recordatorio aunque no abras la app
+// APK: a la hora que elegiste para cada uno (horaAviso). Proteína: hoy con tus números; sábado y domingo que vienen, un recordatorio aunque no abras la app
 function programarAvisoProt() {
   if (!NATIVO || !DATA) return;
   nativo('LocalNotifications', 'cancel', { notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PROT + d })).concat([0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PESO + d })), [{ id: AVISO_CINTURA }, { id: AVISO_KCAL }]) }).then(() => {
     const ahora = new Date(), lista = [];
-    // 5 am: ¿ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
+    // ¿Ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
     if (ajuste('avisoPeso', true)) for (let d = 0; d < 7; d++) {
-      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(5, 0, 0, 0);
+      const f = new Date(); f.setDate(f.getDate() + d); aLaHora(f, 'avisoPeso');
       if (f <= ahora || (d === 0 && pesoDe(hoy()) !== null)) continue;
       lista.push({ id: AVISO_PESO + f.getDay(), channelId: 'peso', schedule: { at: f, allowWhileIdle: true }, title: '¿Ya te pesaste?',
                    body: 'En ayunas, después del baño. Toca aquí: ya trae tu último peso' + (DATA.ultimoPeso ? ' (' + DATA.ultimoPeso + ' kg)' : '') + ' y solo le subes o bajas.', extra: { accion: 'peso' } });
     }
-    // Domingo 5 am: medir la cintura con el protocolo (si ese domingo aún no la guardas)
-    const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(5, 0, 0, 0);
+    // Domingo: medir la cintura con el protocolo (si ese domingo aún no la guardas)
+    const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); aLaHora(dom, 'avisoCintura');
     if (dom <= ahora || LS.get('gym_cint_' + claveDia(dom), null) !== null) dom.setDate(dom.getDate() + 7);
     lista.push({ id: AVISO_CINTURA, channelId: 'proteina', schedule: { at: dom, allowWhileIdle: true }, title: 'Hoy toca medir tu cintura',
                  body: 'A la altura del ombligo, en ayunas, al soltar el aire y sin apretar la cinta.' });
-    // 9 pm: si te faltan o te pasaste más de 350 kcal de tu meta del día
-    const nueve = new Date(); nueve.setHours(21, 0, 0, 0);
-    if (ajuste('avisoKcal', true) && nueve > ahora && scriptNut()) seguroNut(() => {
+    // Calorías: si te faltan o te pasaste más de 350 kcal de tu meta del día
+    const noche = aLaHora(new Date(), 'avisoKcal');
+    if (ajuste('avisoKcal', true) && noche > ahora && scriptNut()) seguroNut(() => {
       const t = totalMacros(cargarProt(hoy())), mt = metasHoy(), dif = mt.k - t.k;
-      if (t.k > 0 && Math.abs(dif) > 350) lista.push({ id: AVISO_KCAL, channelId: 'proteina', schedule: { at: nueve, allowWhileIdle: true },
+      if (t.k > 0 && Math.abs(dif) > 350) lista.push({ id: AVISO_KCAL, channelId: 'proteina', schedule: { at: noche, allowWhileIdle: true },
         title: dif > 0 ? 'Llevas ' + t.k.toLocaleString('es-MX') + ' kcal: te faltan ~' + Math.round(dif / 50) * 50 : 'Te pasaste ~' + Math.round(-dif / 50) * 50 + ' kcal hoy',
         body: dif > 0 ? 'Meta ' + mt.k.toLocaleString('es-MX') + '. Si ya no vas a comer, ¿anotaste todo? (aceite, bebidas, botanas)' : 'Meta ' + mt.k.toLocaleString('es-MX') + '. No pasa nada: mañana vuelve a tu plan normal, sin compensar de golpe.' });
     }, 'aviso kcal');
     if (!ajuste('avisoProt', true)) return canalProt().then(() => nativo('LocalNotifications', 'schedule', { notifications: lista }));
     for (let d = 0; d < 7; d++) {
-      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(18, 0, 0, 0);
+      const f = new Date(); f.setDate(f.getDate() + d); aLaHora(f, 'avisoProt');
       if (f <= ahora) continue;
       const dow = f.getDay(), base = { id: AVISO_PROT + dow, channelId: 'proteina', schedule: { at: f, allowWhileIdle: true } };
       if (d === 0) {
@@ -325,8 +330,8 @@ function programarAvisoProt() {
   });
 }
 const AVISO_CINTURA = 90, AVISO_PESO = 70, AVISO_KCAL = 96;   // peso: ids 70 (dom) a 76 (sáb)
-const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A las 5 am, si ese día aún no te pesas', importance: 3, visibility: 1 });
-const canalProt = () => canalPeso().then(() => nativo('LocalNotifications', 'createChannel', { id: 'proteina', name: 'Proteína y cintura', description: 'A las 6 pm: cuánto llevas de proteína. Domingo: medir la cintura', importance: 3, visibility: 1 }));
+const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A la hora que elegiste en Ajustes, si ese día aún no te pesas', importance: 3, visibility: 1 });
+const canalProt = () => canalPeso().then(() => nativo('LocalNotifications', 'createChannel', { id: 'proteina', name: 'Proteína y cintura', description: 'Cuánto llevas de proteína, a la hora que elegiste en Ajustes. Domingo: medir la cintura', importance: 3, visibility: 1 }));
 
 /* ----- Comida con IA: escribes lo que comiste y calcula la proteína ----- */
 /** @type {any} */

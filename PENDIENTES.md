@@ -55,7 +55,9 @@ actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
 ## v13.3 (28/12)
 
-- **Avisos de la mañana a las 5 am:** el de peso (antes 7 am) y el de cintura del domingo (antes 8 am).
+- **Hora de cada aviso** en Ajustes › Avisos (`horaAviso` en `comida-dia.js`, guardada en `gym_cfg_hora_<aviso>`): peso, cintura, proteína, calorías, pasos, dormir y semana del reloj. De fábrica, peso y cintura salen a las 5 am (antes 7 y 8).
+  El correo de «lo que toca» (5 am) lo manda el script: esa hora no se cambia desde la app.
+- **Color de énfasis** en Ajustes › General (`color.js`; se guarda en `gym_color`). `tema.js` saca de ese color los tonos de cada tema y los ajusta para que siempre se lean; `index.html` conserva el azul de siempre. Los colores de los macros en Comida no cambian.
 
 ## v13.2 (27/12)
 

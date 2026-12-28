@@ -86,8 +86,8 @@ function garminFicticio() {
   ok('Los avisos del reloj no chocan con los de proteína (80–86)', av.every(n => n.id >= 100 && n.canal === 'reloj'), av.map(n => n.id));
   await p.evaluate(() => { localStorage.setItem('gym_cfg_avisoDormir', 'false'); localStorage.setItem('gym_cfg_avisoSemReloj', 'false'); window.__llamadas = []; programarAvisosReloj(); }); await p.waitForTimeout(300);
   ok('Con los dos apagados no se programa ninguno (y sí se cancelan)', await p.evaluate(() => !window.__llamadas.some(l => l.m === 'schedule') && window.__llamadas.some(l => l.m === 'cancel')));
-  await p.evaluate(() => abrirAjustes()); await p.waitForTimeout(200);
-  ok('Ajustes tiene los dos avisos del reloj', await p.evaluate(() => /a dormir.*10 pm/i.test(document.getElementById('sheet').innerText) && /semana del reloj/i.test(document.getElementById('sheet').innerText)));
+  await p.evaluate(() => { LS.del('gym_cfg_avisoDormir'); LS.del('gym_cfg_avisoSemReloj'); abrirAjustes(); }); await p.waitForTimeout(200);
+  ok('Ajustes tiene los dos avisos del reloj', await p.evaluate(() => document.querySelector('#sheet input[aria-label="Hora de: A dormir"]').value === '22:00' && /semana del reloj/i.test(document.getElementById('sheet').innerText)));
 
   ok('Sin errores de página', !errs.length, errs);
   await b.close();

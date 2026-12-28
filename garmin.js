@@ -555,7 +555,7 @@ function datosWidgetReloj() {
     estado: L.puntos && L.puntos.length ? L.estado : '', titulo: L.titulo ? (k === hoy() ? '' : 'Ayer: ') + L.titulo : '' };
 }
 const AVISO_DORMIR = 100, AVISO_SEM_RELOJ = 107;   // dormir: ids 100 (dom) a 106 (sáb); los de proteína usan 80 a 86
-// APK: 10 pm «a dormir» las noches que vas corto de sueño (promedio de 7 noches < 7 h) y el domingo 7 pm tu semana del reloj
+// APK, a la hora que elegiste en Ajustes (horaAviso): «a dormir» las noches que vas corto de sueño (promedio de 7 noches < 7 h) y el domingo tu semana del reloj
 function programarAvisosReloj() {
   if (!NATIVO) return;
   const ids = [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_DORMIR + d })).concat([{ id: AVISO_SEM_RELOJ }]);
@@ -563,13 +563,13 @@ function programarAvisosReloj() {
     if (!garminListo() || !GARMIN) return;
     const ahora = new Date(), lista = [], p7 = garminProm('sueno', 7, false), u = garminUltimo('sueno');
     if (ajuste('avisoDormir', true) && p7 !== null && p7 < 7) for (let d = 0; d < 7; d++) {
-      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(22, 0, 0, 0);
+      const f = new Date(); f.setDate(f.getDate() + d); aLaHora(f, 'avisoDormir');
       if (f <= ahora) continue;
       lista.push({ id: AVISO_DORMIR + f.getDay(), channelId: 'reloj', schedule: { at: f, allowWhileIdle: true }, title: 'Hora de ir apagando',
         body: 'Tu promedio de 7 noches es ' + horasTxt(p7) + (u ? ' (la última, ' + horasTxt(u.v) + ')' : '') + '. Acostarte ya te acerca a las 7 h que necesita tu músculo para recuperarse.', extra: { accion: 'reloj' } });
     }
     if (ajuste('avisoSemReloj', true)) {
-      const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(19, 0, 0, 0);
+      const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); aLaHora(dom, 'avisoSemReloj');
       if (dom <= ahora) dom.setDate(dom.getDate() + 7);
       const filas = semanaReloj().filter(r => ['sueno', 'hrv', 'pasos', 'fcr'].includes(r.c));
       if (filas.length) lista.push({ id: AVISO_SEM_RELOJ, channelId: 'reloj', schedule: { at: dom, allowWhileIdle: true }, title: 'Tu semana en el reloj',

@@ -33,10 +33,10 @@ const ALMACEN = {
   gym_metas_env: 'últimas metas de comida mandadas a Panel', gym_salud: 'pesos de la báscula leídos de Health Connect', gym_salud_firma: 'para no reenviar los mismos pesos', gym_salud_aviso: 'día en que se avisó que no hay pesos de la báscula', gym_salud_reloj: 'para no reenviar los mismos pasos y sueño del reloj',
   gym_errores: 'datos que la hoja no aceptó (el aviso de Entrenar)', gym_jserr: 'errores de la app (Ajustes › Diagnóstico)',
   // Ajustes de esta app (gym_cfg_animaciones, gym_cfg_salud…: ver ajuste())
-  gym_cfg_: 'cada ajuste de la app', gym_bienvenida: 'ya viste la bienvenida', gym_tour: 'ya viste el recorrido', gym_tipcount: 'cuántas veces viste el consejo',
+  gym_cfg_: 'cada ajuste de la app', gym_cfg_hora_: 'la hora que elegiste para cada aviso (HH:MM)', gym_bienvenida: 'ya viste la bienvenida', gym_tour: 'ya viste el recorrido', gym_tipcount: 'cuántas veces viste el consejo',
   gym_medallas: 'medallas que ya viste', gym_fondo_no: 'no volver a pedir el permiso de pasos en segundo plano',
   // Bienvenida, tema y la app sin hoja de Google (v12)
-  gym_tema: 'apariencia: auto, claro u oscuro (la lee tema.js)', gym_inicio: 'tus respuestas de la bienvenida (para seguir donde ibas o rehacer el plan)',
+  gym_tema: 'apariencia: auto, claro u oscuro (la lee tema.js)', gym_color: 'color de énfasis #RRGGBB (la lee tema.js; sin ella, el azul de siempre)', gym_inicio: 'tus respuestas de la bienvenida (para seguir donde ibas o rehacer el plan)',
   gym_rut_: 'la rutina de ese día: calentamiento, ejercicios y pestañas abiertas',
   gym_ia_key: 'tu clave de Gemini (solo en este celular; no sale en el respaldo)', gym_ia_claude: 'tu clave de Claude (solo en este celular; no sale en el respaldo)',
   gym_perfil: 'con hoja: tus respuestas de «Mi configuración inicial» (la hoja también las guarda desde el script 9.3)',
@@ -314,7 +314,7 @@ async function leerSalud(forzar) {
   }
   // A la hoja solo los días que tu hoja aún no tiene (si ya te pesaste a mano, se queda el tuyo)
   const faltan = dias.filter(x => pesoDe(x.k) === null).map(x => ({ k: x.k, kg: x.kg }));
-  // El de hoy también en el celular (encabezado, mosaico "Peso" y el aviso de las 5 am ya lo ven), si la hoja no tenía uno
+  // El de hoy también en el celular (encabezado, mosaico "Peso" y el aviso de pesarte ya lo ven), si la hoja no tenía uno
   const deHoy = faltan.find(x => x.k === hoy());
   if (deHoy && fresco()) { LS.set('gym_peso_' + hoy(), deHoy.kg); pintarFecha(); }
   const firma = JSON.stringify(faltan);
@@ -360,7 +360,7 @@ function iniciarNativo() {
   if (!NATIVO || NATIVO_LISTO) return;
   NATIVO_LISTO = true;
   try { window.Capacitor.addListener('GymNativo', 'accion', () => consumirAccion()); } catch (e) { /* APK anterior: sin widgets */ }
-  // Tocar un aviso (ej. el de las 5 am) abre lo suyo
+  // Tocar un aviso (ej. el de pesarte) abre lo suyo
   try { window.Capacitor.addListener('LocalNotifications', 'localNotificationActionPerformed', e => {
     const a = e && e.notification && e.notification.extra && e.notification.extra.accion;
     if (a) setTimeout(() => abrirAccion('gymmb://accion/' + a), 300);
@@ -681,7 +681,7 @@ function refrescar() { if (Date.now() - ULT_LECTURA > 60000) actualizar(); }
 // Otra persona en este celular: se borra todo lo de la cuenta anterior menos la cola (sus pendientes se suben con su clave)
 function cambiarDeCuenta() {
   olvidarFT();
-  LS.claves().filter(k => /^gym_/.test(k) && !['gym_queue', 'gym_api', 'gym_key', 'gym_disp', 'gym_tema', 'gym_local', 'gym_inicio'].includes(k)).forEach(k => LS.del(k));
+  LS.claves().filter(k => /^gym_/.test(k) && !['gym_queue', 'gym_api', 'gym_key', 'gym_disp', 'gym_tema', 'gym_color', 'gym_local', 'gym_inicio'].includes(k)).forEach(k => LS.del(k));
   if (NATIVO) nativo('GymNativo', 'tomarCola').then(r => {   // las comidas del widget eran de la otra cuenta
     const ids = ((r && r.items) || []).map(x => x.id).filter(Boolean);
     if (ids.length) nativo('GymNativo', 'confirmarCola', { ids: ids });
