@@ -140,10 +140,13 @@ function recuperacionBaja() {
 const lunesDe = k => sumarDias(k, -((new Date(k + 'T12:00:00').getDay() + 6) % 7));
 function tarjetaDescarga() {
   if (DATA.descargaCarrera || LS.get('gym_descarga_no_' + lunesDe(hoy()), false)) return '';
-  const bajan = fuerzaBajando();
-  if (bajan.length < 2 || !recuperacionBaja()) return '';
-  return crudo(html`<div class="card descarga"><div class="t1">Te propongo adelantar la descarga</div><div class="muted" style="margin:4px 0 10px">` +
-    html`${bajan.slice(0, 3).join(', ')}${bajan.length > 3 ? ' y ' + (bajan.length - 3) + ' más' : ''} bajaron 2 sesiones seguidas y vienes con poco sueño o energía. ` +
+  const ya = LS.get('gym_descarga', null), bajan = fuerzaBajando(), est = DATA.resumen && DATA.resumen.descarga;
+  if (ya && difDias(ya.hasta, hoy()) < 28) return '';   // acabas de hacer una
+  const cansado = bajan.length >= 2 && recuperacionBaja();
+  if (!cansado && !est) return '';
+  const l = cansado ? bajan : est.estancados;
+  return crudo(html`<div class="card descarga"><div class="t1">Te propongo una semana de descarga</div><div class="muted" style="margin:4px 0 10px">` +
+    html`${l.slice(0, 3).join(', ')}${l.length > 3 ? ' y ' + (l.length - 3) + ' más' : ''} ${cansado ? 'bajaron 2 sesiones seguidas y vienes con poco sueño o energía' : 'no mejoran desde hace 3 sesiones'}. ` +
     html`Esta semana: mitad de series y ~10 % menos carga que la vez pasada, sin llegar al fallo. La fuerza suele volver más alta la siguiente.</div>` +
     html`<div class="acts"><button class="btn ghost" ${on('noDescarga')}>Ahora no</button>` +
     html`<button class="btn" ${on('empezarDescarga')}>Hacer descarga esta semana</button></div></div>`);

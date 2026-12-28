@@ -398,6 +398,7 @@ function pendientesHoy(activa, conDescarga) {
   if (!activa) add({ et: 'Comida de ayer', val: 'Anotar', html: tarjetaAyer() });
   add({ et: 'Aviso de pasos', val: 'Permiso', ojo: true, html: tarjetaPermisoFondo() });
   if (conDescarga && !activa) add({ et: 'Recuperación', val: 'Descarga', ojo: true, html: tarjetaDescarga() });
+  if (conDescarga && !activa && !PEND.some(o => o.val === 'Descarga')) { const n = estancadosHoy().lista.length; add({ et: 'Estancado', val: n + (n === 1 ? ' ejercicio' : ' ejercicios'), ojo: true, html: tarjetaEstancados(true) }); }
   if (sencillo() && !activa && !flujoDia()) return hoyTeToca(p, tot, meta);
   return html`<div class="mosaicos">${PEND.map((t, i) => html`<button class="${t.ojo ? 'ojo' : ''}" ${t.html ? on('abrirPendiente', i) : t.fn}>` +
     html`<span class="et">${t.et}</span><span class="v num">${t.val}</span>` +

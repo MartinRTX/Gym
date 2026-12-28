@@ -43,7 +43,8 @@ function progresoSemana() {
       html`<div class="muted">${van >= DATA.mes.meta ? 'Meta cumplida: ya es un hábito.' : 'Entrenamientos hasta el ' + diaCorto(DATA.mes.fin) + '.'}</div></div>`; }
   if (r.descarga) h += html`<div class="card" style="background:var(--acc-weak);border-color:transparent"><div class="t1" style="color:var(--acc)">Considera una semana de descarga</div>` +
     html`<div class="muted" style="margin-top:4px">Estos ejercicios no mejoraron en sus últimas 3 sesiones: ${r.descarga.estancados.join(', ')}` +
-    html`. Una semana con la mitad de series y el mismo peso suele destrabarlos.</div></div>`;
+    html`. Una semana con la mitad de series y un poco menos de peso suele destrabarlos.</div>${descargaActiva() || DATA.descargaCarrera ? '' : html`<button class="btn block" style="margin-top:12px" ${on('descargaDeProgreso')}>Hacerla esta semana</button>`}</div>`;
+  h += seguroNut(() => tarjetaEstancados(false), 'estancados');
   if (subir.length) h += html`<h2>Te toca subir peso</h2><div class="card">${subir.map(s => html`<div class="rec"><div class="medal">${crudo(ICO.up)}</div><div style="flex:1">` +
     html`<div class="t1" style="font-size:15px">${s.ej}</div><div class="muted">Próxima vez</div></div><b class="num" style="color:var(--acc)">${s.peso} ${s.unit}</b></div>`).map(crudo)}</div>`;
   if (r.records && r.records.length) h += html`<h2>Récords recientes</h2><div class="card">${r.records.map(x =>
@@ -71,7 +72,7 @@ function textoReporte() {
   const rp = ritmoPeso(), falla = comidaQueFalla();
   return ['Reporte semanal · ' + ddmm(sumarDias(hoy(), -6)) + ' al ' + ddmm(hoy()),
     'Peso promedio (7 días): ' + v(r.promedio7, ' kg') + (r.cambioSemana !== null && r.cambioSemana !== undefined ? ' (' + signo(r.cambioSemana) + ' kg vs semana anterior)' : ''),
-    'Ritmo de peso: ' + (rp ? signo(rp.pct) + ' %/semana (ideal −0.25 a −0.5 %)' : ''),
+    'Ritmo de peso: ' + (rp ? signo(rp.pct) + ' %/semana' + (rp.rango ? ' (' + rangoTxt(rp) + ')' : '') : ''),
     'Cintura: ' + v(cint, ' cm'),
     'Días de gym: ' + gym,
     'Km corridos: ' + v(r.km7, ' km'),
@@ -96,7 +97,7 @@ function kpisSalud() {
   const p = pasos.length ? pasos.reduce((x, y) => x + y, 0) / pasos.length : null;
   return p !== null ? kpi(Math.round(p).toLocaleString('es-MX'), 'Pasos promedio', 'Reloj · 7 días', p >= 8000) : '';
 }
-/* ----- Ritmo de peso: bajar 0.25–0.5 % por semana, medido con el promedio de 7 días ----- */
+/* ----- Ritmo de peso, medido con el promedio de 7 días ----- */
 const signo = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 function ritmoPeso() {
   const r = DATA.resumen || {};
@@ -104,6 +105,10 @@ function ritmoPeso() {
   const antes = r.promedio7 - r.cambioSemana, pct = antes > 0 ? r.cambioSemana / antes * 100 : 0;
   const cs = ((DATA.cuerpo && DATA.cuerpo.serie) || []).filter(x => x.cint !== null && x.cint !== undefined);
   const cint = cs.length >= 2 ? Math.round((cs[cs.length - 1].cint - cs[cs.length - 2].cint) * 10) / 10 : null, bajaCint = cint !== null && cint < 0;
+  const kg = f => Math.round(antes * f) / 100, rb = rumboDe(r.promedio7), n7 = DATA.n7 === undefined ? null : DATA.n7;
+  // Con tu objetivo (objetivo.js); sin él, lo de antes: bajar panza sin perder músculo
+  // La tendencia de 3 semanas, cuando hay pesajes suficientes: una semana sola la mueve un día de agua
+  if (rb) { const td = PLAN.tendencia(pesosRecientes().filter(x => difDias(x.k, hoy()) <= 21)), pc = td ? td.pct : pct, t = textoRitmo(pc, rb, bajaCint); return { pct: Math.round(pc * 100) / 100, kg: td ? td.kg : r.cambioSemana, larga: !!td, rango: rb.ideal, ideal: rb.ideal && rb.ideal.map(kg), estado: t[0], txt: t[1], n7: n7 }; }
   let estado, txt;
   if (pct < -1) { estado = 'red'; txt = 'Demasiado rápido: así también se va músculo. Come ~300 kcal más al día (una porción extra de arroz, avena o pan) sin bajar la proteína.'; }
   else if (pct < -0.5) { estado = 'acc'; txt = 'Un poco rápido: agrega ~150–200 kcal al día (una fruta y un puño de nueces) para no perder músculo.'; }
@@ -112,18 +117,19 @@ function ritmoPeso() {
                                                                  : 'Lento. Si en 2 semanas sigue así y la cintura no baja, quita ~150 kcal al día (una tortilla o un refresco menos).'; }
   else { estado = bajaCint ? 'acc' : 'red'; txt = bajaCint ? 'Subiste, pero tu cintura bajó: puede ser músculo o agua. Revisa la semana que viene antes de cambiar algo.'
                                                            : 'Estás subiendo: ajusta. Quita ~200 kcal al día (bebidas con azúcar, pan dulce o una porción de tortillas) sin bajar la proteína.'; }
-  const kg = f => Math.round(antes * f) / 100;
-  return { pct: Math.round(pct * 100) / 100, kg: r.cambioSemana, ideal: [kg(0.25), kg(0.5)], estado: estado, txt: txt, n7: DATA.n7 === undefined ? null : DATA.n7 };
+  return { pct: Math.round(pct * 100) / 100, kg: r.cambioSemana, rango: [-0.5, -0.25], ideal: [kg(-0.5), kg(-0.25)], estado: estado, txt: txt, n7: n7 };
 }
+const rangoTxt = x => x.rango ? 'ideal ' + (signo(x.rango[0]) || 0) + ' a ' + (signo(x.rango[1]) || 0) + ' %' : '';
+const idealTxt = x => { const [a, b] = x.ideal, u = v => Math.abs(v); return b <= 0 ? 'bajar ' + u(b) + '–' + u(a) + ' kg' : a >= 0 ? 'subir ' + a + '–' + b + ' kg' : 'no moverte más de ' + u(b) + ' kg'; };
 function tarjetaRitmoPeso() {
   const x = ritmoPeso();
-  if (!x) return html`<div class="card"><div class="t1">Ritmo de peso semanal</div><div class="muted" style="margin-top:4px">Aparece con 2 semanas de pesajes. La meta: bajar 0.25–0.5 % de tu peso por semana.</div></div>`;
+  if (!x) return html`<div class="card"><div class="t1">Ritmo de peso semanal</div><div class="muted" style="margin-top:4px">Aparece con 2 semanas de pesajes y te dice si vas como pide tu objetivo.</div></div>`;
   // Escala de −1.5 % a +1 %: la zona verde es el ritmo ideal
   const pos = v => Math.max(0, Math.min(100, (v + 1.5) / 2.5 * 100));
   return crudo(html`<div class="card ritmo"><div class="row between"><div class="t1">Ritmo de peso semanal</div><span class="pill ${x.estado} num">${signo(x.pct)} %/sem</span></div>` +
-    html`<div class="escala"><div class="zona" style="left:${pos(-0.5)}%;width:${pos(-0.25) - pos(-0.5)}%"></div><i style="left:${pos(x.pct)}%"></i></div>` +
-    html`<div class="escala-l"><span>−1.5 %</span><span>ideal −0.25 a −0.5 %</span><span>+1 %</span></div>` +
-    html`<div class="muted" style="margin:8px 0 6px">Promedio de 7 días: <b class="num" style="color:var(--text)">${signo(x.kg)} kg</b> vs la semana anterior. Para ti, ideal: bajar ${x.ideal[0]}–${x.ideal[1]} kg por semana.</div>` +
+    html`<div class="escala">${x.rango ? html`<div class="zona" style="left:${pos(x.rango[0])}%;width:${pos(x.rango[1]) - pos(x.rango[0])}%"></div>` : ''}<i style="left:${pos(x.pct)}%"></i></div>` +
+    html`<div class="escala-l"><span>−1.5 %</span><span>${rangoTxt(x)}</span><span>+1 %</span></div>` +
+    html`<div class="muted" style="margin:8px 0 6px">${x.larga ? 'Tendencia de 3 semanas' : 'Promedio de 7 días'}: <b class="num" style="color:var(--text)">${signo(x.kg)} kg</b> ${x.larga ? 'por semana' : 'vs la semana anterior'}. ${x.ideal ? 'Para ti, ideal: ' + idealTxt(x) + ' por semana.' : ''}</div>` +
     html`<div style="font-size:14.5px">${x.txt}</div>` +
     (x.n7 !== null && x.n7 < 3 ? html`<div class="muted" style="font-size:12.5px;margin-top:6px">Esta semana llevas ${x.n7} pesaje${x.n7 === 1 ? '' : 's'}: con 3 o más mañanas el promedio es confiable.</div>` : '') + '</div>');
 }

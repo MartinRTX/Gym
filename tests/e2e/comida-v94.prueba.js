@@ -46,9 +46,9 @@ const res = []; const ok = (n, c, x) => res.push((c ? '✓ ' : '✗ ') + n + (x 
       pintarComida();
     });
     await p.waitForTimeout(200);
-    ok('Sugiere lo que sueles comer a esta hora', await p.locator('.habitos .tch', { hasText: 'Avena con leche' }).count() === 1);
-    await p.locator('.habitos .tch', { hasText: 'Avena con leche' }).click(); await p.waitForTimeout(200);
-    ok('Un toque y queda anotado (y deja de sugerirse)', await p.evaluate(() => prot.some(k => /Avena con leche/.test(tDe(k)))) && await p.locator('.habitos .tch', { hasText: 'Avena con leche' }).count() === 0);
+    ok('Sugiere lo que sueles comer a esta hora', await p.locator('.siempre3 .siempre', { hasText: 'Avena con leche' }).count() === 1);
+    await p.locator('.siempre3 .siempre', { hasText: 'Avena con leche' }).click(); await p.waitForTimeout(200);
+    ok('Un toque y queda anotado (y deja de sugerirse)', await p.evaluate(() => prot.some(k => /Avena con leche/.test(tDe(k)))) && await p.locator('.siempre3 .siempre', { hasText: 'Avena con leche' }).count() === 0);
 
     // 3. Repetir una comida de otro día
     await p.locator('button', { hasText: 'Repetir una comida de otro día' }).click(); await p.waitForTimeout(200);

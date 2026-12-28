@@ -93,3 +93,41 @@ test('v13.1: ejercicio asistido (el peso ayuda) y uno del catálogo corregido', 
   const base = P.CATALOGO.find(e => e.ejercicio === 'Remo en máquina'), e = P.editado(base, { musculo: 'Espalda media', modalidad: 'Placas', ayuda: true, apoyo: [] });
   assert.ok(e.ejercicio === base.ejercicio && e.asistida && e.tipo === base.tipo && !e.propio);
 });
+
+/* ----- v13.2: tu objetivo manda ----- */
+const HOY = '2026-12-27', haceDias = n => new Date(Date.parse(HOY + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+test('hacia dónde va tu peso sale del peso meta y del objetivo, igual que las calorías', () => {
+  for (const objetivo of ['musculo', 'grasa', 'fuerza', 'condicion']) for (const dif of [-10, -1, 0, 1, 8]) for (const exp of [0, 1, 2]) {
+    const p = con({ sexo: 'h', peso: 80, talla: 176, objetivo, pesoMeta: 80 + dif, exp }), m = P.metas(p), r = P.rumbo(p), id = objetivo + dif;
+    if (r.id === 'bajar') assert.ok(m.k < m.gasto + 25, id); else if (r.id === 'subir') assert.ok(m.k > m.gasto - 25, id);
+    assert.ok(r.ideal[0] < r.ideal[1], id);
+  }
+  assert.equal(P.rumbo(con({ edad: 16 })).id, 'cuidado'); assert.equal(P.rumbo(con({ medico: true })).ideal, null);
+});
+test('la tendencia ignora un día raro y pide suficientes pesajes', () => {
+  const l = Array.from({ length: 21 }, (_, i) => ({ k: haceDias(20 - i), v: 80 - 0.4 * i / 7 }));
+  assert.ok(Math.abs(P.tendencia(l).kg + 0.4) < 0.02);
+  l[10] = { k: l[10].k, v: 82 }; assert.ok(Math.abs(P.tendencia(l).kg + 0.4) < 0.1);
+  assert.equal(P.tendencia(l.slice(0, 5)), null); assert.equal(P.tendencia(l.slice(-8)), null);
+});
+test('las calorías cambian hacia donde pide tu objetivo, poco a poco y nunca abajo del piso', () => {
+  const baja = con({ sexo: 'h', edad: 26, peso: 84, talla: 176, pesoMeta: 78 }), sube = con({ sexo: 'h', edad: 26, peso: 65, talla: 176, pesoMeta: 72 }), a = (perfil, o) => P.ajusteKcal(Object.assign({ perfil, peso: perfil.peso, k: P.metas(perfil).k, kcal: P.metas(perfil).k, dias: 10 }, o));
+  const kb = P.metas(baja).k, ks = P.metas(sube).k;
+  assert.ok(a(baja, { pct: 0 }).k < kb); assert.ok(a(baja, { pct: -1.4 }).k > kb); assert.equal(a(baja, { pct: -0.4 }).k, kb);
+  assert.ok(a(sube, { pct: 0 }).k > ks, 'quieres subir y no subes: más'); assert.ok(a(sube, { pct: 0.8 }).k < ks); assert.equal(a(sube, { pct: 0.2 }).k, ks);
+  assert.equal(a(baja, { pct: 0, bajaCintura: true }).k, kb, 'la cintura baja: igual');
+  assert.ok(/anota/.test(a(baja, { pct: 0, dias: 2 }).txt) && a(baja, { pct: 0, dias: 2 }).k === kb);
+  assert.ok(/acércate/.test(a(baja, { pct: 0, kcal: kb + 400 }).txt)); assert.ok(/llega a ella/.test(a(sube, { pct: 0, kcal: ks - 500 }).txt));
+  assert.equal(a(con({ sexo: 'h', edad: 26, peso: 84, talla: 176, pesoMeta: 78, medico: true }), { pct: 1 }).txt, '');
+  for (const pct of [-3, -1, -0.1, 0, 0.1, 0.5, 3]) for (const p of [baja, sube, con({ peso: 48, talla: 155, pesoMeta: 46, objetivo: 'grasa' })]) {
+    let k = P.metas(p).k; for (let i = 0; i < 12; i++) { const n = a(p, { pct, k, kcal: k }).k; assert.ok(Math.abs(n - k) <= 150 || i === 0, pct + ' ' + (n - k)); k = n; }
+    assert.ok(k >= (p.sexo === 'h' ? 1500 : 1200) && Math.abs(k - P.metas(p).k) <= 500, pct + ' ' + k);
+  }
+});
+test('estancado: 3 sesiones sin pasar lo de antes; si bajas de peso, solo si pierdes fuerza', () => {
+  const e = (n, l, inc) => ({ ejercicio: n, name: n, inc: inc === undefined ? 5 : inc, hist: l.map((e1, i) => ({ e1, k: haceDias((l.length - i) * 3) })) });
+  const l = [e('Igual', [100, 104, 104, 103, 104]), e('Sube', [100, 101, 102, 104, 106]), e('Cae', [100, 110, 104, 103, 102]), e('Poco', [100, 100]), e('Sin peso', [9, 9, 9, 9, 9], 0)];
+  assert.deepEqual(P.estancados(l, HOY).lista.map(x => x.ejercicio), ['Igual', 'Cae']); assert.equal(P.estancados(l, HOY).candidatos, 3);
+  assert.deepEqual(P.estancados(l, HOY, true).lista.map(x => x.ejercicio), ['Cae']);
+  assert.equal(P.estancados(l, '2027-02-10').candidatos, 0);
+});
