@@ -12,10 +12,10 @@ async function abrir(b, o) {
   await p.evaluate(r => { Object.assign(BN.r, r); bnTerminar(); }, PERFIL); await p.waitForTimeout(1500);
   return { ctx, p, errs, S: p.locator('#sheet') };
 }
-// Lo que se ve de color (no gris, blanco, negro ni los neutros azulados del tema) dentro de un elemento
+// (v13.3: menos la muestra de tu color de énfasis) Lo que se ve de color (no gris, blanco, negro ni los neutros azulados del tema) dentro de un elemento
 const colores = (p, sel) => p.evaluate(sel => {
   const sat = c => { const m = c.match(/[\d.]+/g); if (!m || (m[3] !== undefined && Number(m[3]) === 0)) return 0; const [r, g, b] = m.slice(0, 3).map(x => x / 255); return Math.max(r, g, b) - Math.min(r, g, b); };
-  return [...document.querySelectorAll(sel + ' *')].filter(e => e.getBoundingClientRect().width && (sat(getComputedStyle(e).color) > 0.2 || sat(getComputedStyle(e).backgroundColor) > 0.2 || sat(getComputedStyle(e).stroke || '') > 0.2)).map(e => e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 20));
+  return [...document.querySelectorAll(sel + ' *')].filter(e => !e.matches('.cl-mini') && e.getBoundingClientRect().width && (sat(getComputedStyle(e).color) > 0.2 || sat(getComputedStyle(e).backgroundColor) > 0.2 || sat(getComputedStyle(e).stroke || '') > 0.2)).map(e => e.tagName + '.' + e.className + ':' + (e.textContent || '').slice(0, 20));
 }, sel);
 async function ajustes(b, o, n) {
   const { ctx, p, errs, S } = await abrir(b, o);

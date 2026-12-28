@@ -54,6 +54,9 @@ const ajTxt = (txt, sub) => html`<span class="txt"><b>${txt}</b>${sub ? html`<sm
 // Renglón que abre otra pantalla (o hace algo): todo el renglón es el botón; "valor" va a la derecha
 const ajIr = (txt, sub, valor, accion, clase) => html`<button class="opt aj-fila${clase ? ' ' + clase : ''}" ${accion}>${ajTxt(txt, sub)}${valor ? html`<em>${valor}</em>` : ''}${ICO_IR}</button>`;
 const ajTog = (k, d, txt, sub) => html`<div class="opt aj-fila">${ajTxt(txt, sub)}<button class="tog${ajuste(k, d) ? ' on' : ''}" role="switch" aria-checked="${ajuste(k, d) ? 'true' : 'false'}" ${on('toggleAjuste', String(k), d)} aria-label="${txt}"></button></div>`;
+// Un aviso con su hora (v13.3): la hora se ve solo si está prendido
+const campoHora = (k, txt) => html`<input type="time" class="aj-hora" value="${horaAviso(k)}" aria-label="Hora de: ${txt}" ${ev('change', 'cambiarHora', k, VALOR)}>`;
+const ajAviso = (k, txt, sub) => html`<div class="opt aj-fila">${ajTxt(txt, sub)}${ajuste(k, true) ? campoHora(k, txt) : ''}<button class="tog${ajuste(k, true) ? ' on' : ''}" role="switch" aria-checked="${ajuste(k, true) ? 'true' : 'false'}" ${on('toggleAjuste', k, true)} aria-label="${txt}"></button></div>`;
 const ajInfo = (txt, sub, fin) => html`<div class="opt aj-fila">${ajTxt(txt, sub)}${fin || ''}</div>`;
 // Opciones lado a lado (unidad, apariencia, descanso…): la elegida se marca sin color
 const ajSeg = (txt, sub, ops, actual, accion, n) => html`<div class="opt aj-fila aj-col">${ajTxt(txt, sub)}<div class="aj-seg" role="group" aria-label="${txt}" style="grid-template-columns:repeat(${n || ops.length},1fr)">${
@@ -86,7 +89,8 @@ function abrirAjustes() {
     ]) +
     ajGrupo('General', [
       ajSeg('Unidad de peso', 'La otra se ve chica al lado', [['kg', 'kg'], ['lb', 'lb']], U, 'cambiarUnidad'),
-      ajSeg('Apariencia', '', [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']], temaElegido(), 'elegirTema')
+      ajSeg('Apariencia', '', [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']], temaElegido(), 'elegirTema'),
+      ajIr('Color de énfasis', 'Botones, gráficas y lo elegido', html`<i class="cl-mini"></i>`, on('abrirColor'))
     ]) +
     ajGrupo('Entrenamiento', [
       ajTog('flujoDia', enLocal(), 'Elegir qué entreno cada día', 'Te pregunta al abrir y arma la rutina'),
@@ -101,13 +105,14 @@ function abrirAjustes() {
     ]) +
     ajGrupo('Avisos', [
       ajTog('reloj', NATIVO, 'Fin del descanso', NATIVO ? 'Con vibración, aunque bloquees la pantalla' : 'Solo con la app abierta'),
-      ajTog('avisoProt', true, 'Proteína, 6 pm', 'Cuánto llevas y qué te falta'),
-      ajTog('avisoKcal', true, 'Calorías, 9 pm', 'Solo si te faltan o te pasaste'),
-      NATIVO ? ajTog('avisoPeso', true, 'Pesarte a las 5 am', 'Solo si ese día no te has pesado') : '',
-      garminListo() ? ajTog('avisoPasos', true, 'Pasos, 5 pm', 'Lunes a viernes, con los pasos de tu reloj') : '',
+      ajAviso('avisoProt', 'Proteína', 'Cuánto llevas y qué te falta'),
+      ajAviso('avisoKcal', 'Calorías', 'Solo si te faltan o te pasaste'),
+      NATIVO ? ajAviso('avisoPeso', 'Pesarte', 'Solo si ese día no te has pesado') : '',
+      NATIVO ? ajInfo('Medir tu cintura', 'Los domingos', campoHora('avisoCintura', 'Medir tu cintura')) : '',
+      garminListo() ? ajAviso('avisoPasos', 'Pasos', 'Lunes a viernes, con los pasos de tu reloj') : '',
       garminListo() && ajuste('avisoPasos', true) ? ajInfo('Meta de pasos', '', ajPaso('cambiarMetaPasos', 500, META_PASOS().toLocaleString('es-MX'), 'la meta de pasos')) : '',
-      NATIVO && garminListo() ? ajTog('avisoDormir', true, 'A dormir, 10 pm', 'Mientras duermas menos de 7 h') : '',
-      NATIVO && garminListo() ? ajTog('avisoSemReloj', true, 'Tu semana del reloj, domingo 7 pm', '') : ''
+      NATIVO && garminListo() ? ajAviso('avisoDormir', 'A dormir', 'Mientras duermas menos de 7 h') : '',
+      NATIVO && garminListo() ? ajAviso('avisoSemReloj', 'Tu semana del reloj', 'Los domingos') : ''
     ]) +
     ajGrupo('Inteligencia artificial', [
       enLocal() ? ajIr('Conexión', 'Gemini o Claude, con tu clave', claveIA() ? PROVEEDORES_IA[provIA()].nombre : 'Conectar', on('abrirIA', false)) : '',
@@ -178,6 +183,12 @@ async function toggleAjuste(k, d) {
   if (k === 'salud' || k === 'avisoPasos') configurarPasos();
   if (k === 'pantalla') { if (nuevo && sesionActiva()) pedirPantalla(); if (!nuevo) soltarPantalla(); }
   abrirAjustes();
+}
+// Hora de un aviso: se vuelve a programar al momento. Vacía (la borraste) = la de siempre
+function cambiarHora(k, v) {
+  if (!HORAS_AVISO[k]) return;
+  if (v) setAjuste('hora_' + k, v); else { LS.del('gym_cfg_hora_' + k); abrirAjustes(); }
+  if (k === 'avisoDormir' || k === 'avisoSemReloj') programarAvisosReloj(); else programarAvisoProt();
 }
 function cambiarMetaPasos(d) {
   setAjuste('metaPasos', Math.max(3000, Math.min(20000, META_PASOS() + d)));
