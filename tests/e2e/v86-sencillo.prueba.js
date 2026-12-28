@@ -1,4 +1,4 @@
-// Pruebas de v8.6: tour, modo sencillo, foto de la máquina, repetir ayer, lo que falló, aviso 7 am, cintura
+// Pruebas de v8.6: tour, modo sencillo, foto de la máquina, repetir ayer, lo que falló, aviso 5 am, cintura
 const BASE = process.env.E2E_URL || 'http://localhost:8770/';
 const TMP = require('os').tmpdir();
 const IMAGEN = require('path').join(__dirname, '..', '..', 'icon-512.png');
@@ -64,7 +64,7 @@ const ayer = '2026-10-26';
   ok('Sin errores (sencillo)', !p.errs.length, p.errs);
   await p.context().close();
 
-  // 3) Repetir lo de ayer, lo que falló y aviso de 7 am (APK)
+  // 3) Repetir lo de ayer, lo que falló y aviso de 5 am (APK)
   p = await pagina(b, { nativo: true, ls: { gym_tour: true, ['gym_prot_' + ayer]: ['Scoop', 'Huevo'], ['gym_protmeal_' + ayer]: ['d', 'd'],
     gym_jserr: [{ dia: '2026-10-27', ts: '2026-10-27T13:00:00Z', msg: 'IA comida: La IA tardó demasiado · «tacos»', donde: 'calcularComida' }] } });
   await p.evaluate(() => verTab('Comida')); await p.waitForTimeout(300);
@@ -73,13 +73,18 @@ const ayer = '2026-10-26';
   await p.click('text=Repetir lo de ayer'); await p.waitForTimeout(300);
   ok('Se agregó lo de ayer y el botón se va', await p.evaluate(() => prot.length === 2 && protTotal() > 0 && tDe(prot[1]) === tDe('Huevo')) && await p.locator('text=Repetir lo de ayer').count() === 0, await p.evaluate(() => prot));
   await p.evaluate(() => abrirAjustes()); await p.waitForTimeout(200);
-  ok('Ajustes: modo sencillo, tour, aviso 7 am y lo que falló', ['Modo sencillo', 'Tour de la app', 'pesarte a las 7 am', 'Lo que falló'].every(async t => true) && /pesarte a las 7 am/i.test(await p.locator('#sheet').innerText()));
+  ok('Ajustes: modo sencillo, tour, aviso 5 am y lo que falló', ['Modo sencillo', 'Tour de la app', 'pesarte a las 5 am', 'Lo que falló'].every(async t => true) && /pesarte a las 5 am/i.test(await p.locator('#sheet').innerText()));
   await p.evaluate(() => abrirFallas()); await p.waitForTimeout(200);
   ok('Lo que falló lista el error', (await p.locator('#sheet').innerText()).includes('La IA tardó'));
   await p.screenshot({ path: TMP + '/fallas.png' });
   const llam = await p.evaluate(() => window.__llamadas.filter(x => /schedule/.test(x)).pop() || '');
-  ok('Aviso de peso 7 am programado (con acción peso, canal propio)', /"channelId":"peso"/.test(llam) && /"id":7\d/.test(llam) && /"accion":"peso"/.test(llam) && /Ya te pesaste/.test(llam));
-  ok('Hoy no, si son las 8:10', !/"at":"2026-10-27T13:00/.test(llam));
+  ok('Aviso de peso 5 am programado (con acción peso, canal propio)', /"channelId":"peso"/.test(llam) && /"id":7\d/.test(llam) && /"accion":"peso"/.test(llam) && /Ya te pesaste/.test(llam));
+  // Hora y día de cada aviso, en la zona de la página: [id, día, hora, minuto]
+  const horas = await p.evaluate(t => [...t.matchAll(/"id":(\d+),"channelId":"\w+","schedule":\{"at":"([^"]+)"/g)].map(m => { const d = new Date(m[2]); return [+m[1], claveDia(d), d.getHours(), d.getMinutes()]; }), llam);
+  const deP = horas.filter(h => h[0] >= 70 && h[0] <= 76), deC = horas.filter(h => h[0] === 90);
+  ok('Todos los avisos de peso son a las 5:00 am', deP.length === 6 && deP.every(h => h[2] === 5 && h[3] === 0), deP);
+  ok('Hoy no, si son las 8:10', !deP.some(h => h[1] === '2026-10-27'));
+  ok('Aviso de cintura: el domingo a las 5:00 am', deC.length === 1 && deC[0][1] === '2026-11-01' && deC[0][2] === 5 && deC[0][3] === 0, deC);
   ok('Escucha el toque del aviso', await p.evaluate(() => window.__llamadas.some(x => /localNotificationActionPerformed/.test(x))));
   ok('Sin errores (comida/ajustes)', !p.errs.length, p.errs);
   await p.context().close();

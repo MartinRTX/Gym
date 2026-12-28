@@ -289,15 +289,15 @@ function programarAvisoProt() {
   if (!NATIVO || !DATA) return;
   nativo('LocalNotifications', 'cancel', { notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PROT + d })).concat([0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PESO + d })), [{ id: AVISO_CINTURA }, { id: AVISO_KCAL }]) }).then(() => {
     const ahora = new Date(), lista = [];
-    // 7 am: ¿ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
+    // 5 am: ¿ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
     if (ajuste('avisoPeso', true)) for (let d = 0; d < 7; d++) {
-      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(7, 0, 0, 0);
+      const f = new Date(); f.setDate(f.getDate() + d); f.setHours(5, 0, 0, 0);
       if (f <= ahora || (d === 0 && pesoDe(hoy()) !== null)) continue;
       lista.push({ id: AVISO_PESO + f.getDay(), channelId: 'peso', schedule: { at: f, allowWhileIdle: true }, title: '¿Ya te pesaste?',
                    body: 'En ayunas, después del baño. Toca aquí: ya trae tu último peso' + (DATA.ultimoPeso ? ' (' + DATA.ultimoPeso + ' kg)' : '') + ' y solo le subes o bajas.', extra: { accion: 'peso' } });
     }
-    // Domingo 8 am: medir la cintura con el protocolo (si ese domingo aún no la guardas)
-    const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(8, 0, 0, 0);
+    // Domingo 5 am: medir la cintura con el protocolo (si ese domingo aún no la guardas)
+    const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); dom.setHours(5, 0, 0, 0);
     if (dom <= ahora || LS.get('gym_cint_' + claveDia(dom), null) !== null) dom.setDate(dom.getDate() + 7);
     lista.push({ id: AVISO_CINTURA, channelId: 'proteina', schedule: { at: dom, allowWhileIdle: true }, title: 'Hoy toca medir tu cintura',
                  body: 'A la altura del ombligo, en ayunas, al soltar el aire y sin apretar la cinta.' });
@@ -325,7 +325,7 @@ function programarAvisoProt() {
   });
 }
 const AVISO_CINTURA = 90, AVISO_PESO = 70, AVISO_KCAL = 96;   // peso: ids 70 (dom) a 76 (sáb)
-const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A las 7 am, si ese día aún no te pesas', importance: 3, visibility: 1 });
+const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A las 5 am, si ese día aún no te pesas', importance: 3, visibility: 1 });
 const canalProt = () => canalPeso().then(() => nativo('LocalNotifications', 'createChannel', { id: 'proteina', name: 'Proteína y cintura', description: 'A las 6 pm: cuánto llevas de proteína. Domingo: medir la cintura', importance: 3, visibility: 1 }));
 
 /* ----- Comida con IA: escribes lo que comiste y calcula la proteína ----- */

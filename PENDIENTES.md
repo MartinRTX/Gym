@@ -53,6 +53,10 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v13.3 (28/12)
+
+- **Avisos de la mañana a las 5 am:** el de peso (antes 7 am) y el de cintura del domingo (antes 8 am).
+
 ## v13.2 (27/12)
 
 - **Receta a medias:** cada cambio se guarda en `gym_rec_borrador` (uno para la nueva y uno por receta editada); se borra al guardarla o con «Empezar de cero» (con Deshacer). Atrás desde el buscador o la cantidad regresa un paso.
