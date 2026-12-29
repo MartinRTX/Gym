@@ -711,7 +711,7 @@ function instruccionFacil(ex, st) {
   const s = st.sets[k], trabajo = st.sets.filter(x => x.t !== 'C'), num = st.sets.slice(0, k + 1).filter(x => x.t !== 'C').length;
   const paso1 = String(ex.tecnica || '').split(' · ')[0].replace(/[.\s]+$/, '');
   const veces = !vacio(s.r) ? s.r : ex.min + ' a ' + ex.max;
-  const peso = !vacio(s.w) && Number(s.w) > 0 ? ' con ' + s.w + ' ' + st.unit : ex.anterior.length || ex.sinPeso ? '' : ' con un peso que puedas mover bien';
+  const peso = !vacio(s.w) && Number(s.w) > 0 ? ' con ' + s.w + ' ' + st.unit : ex.anterior.length || ex.sinPeso ? '' : pesoInicio(ex) ? ' con el peso de abajo' : ' con un peso que puedas mover bien';
   const quien = s.t === 'C' ? 'Calentamiento: hazlo ' : 'Serie ' + num + ' de ' + trabajo.length + ': hazlo ';
   return (paso1 ? paso1.charAt(0).toUpperCase() + paso1.slice(1) + '. ' : '') + quien + veces + ' veces' + peso + ' y toca ✓. Luego descansa ' + mmss(ajuste('descanso', 90)) + '.';
 }

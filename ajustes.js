@@ -97,6 +97,7 @@ function abrirAjustes() {
       ajSeg('Descanso entre series', '', DESCANSOS.map(s => [s, mmss(s)]), ajuste('descanso', 90), 'elegirDescanso'),
       ajTog('autoDescanso', false, 'Empezar el descanso solo', 'Al marcar una serie'),
       ajTog('calentamiento', true, 'Calentamiento automático', 'En los ejercicios básicos'),
+      ajTog('pesoInicio', true, 'Peso para empezar', 'En ejercicios nuevos, según los que ya haces'),
       ajTog('animaciones', true, 'Animación de cada ejercicio', ''),
       ajTog('sencillo', false, 'Modo sencillo', 'Menos pantallas, para quien empieza'),
       ajTog('pantalla', true, 'Pantalla encendida al entrenar', ''),

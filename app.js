@@ -50,6 +50,7 @@ const ALMACEN = {
   gym_plan_: 'el plan del día por grupo (…_AAAA-MM-DD_Push)', gym_ruta_: 'la ruta sugerida del día por grupo (…_no: la ocultaste)',
   gym_descarga: 'semana de descarga adelantada', gym_descarga_no_: 'no proponer descarga esta semana (por lunes)',
   gym_debrief_: 'resumen de la IA al terminar (por fecha)', gym_ready_: 'cómo llegaste al gym (por fecha)', gym_fotomaq: 'fotos de máquinas de antes (pasaron a IndexedDB)',
+  gym_teorico: 'de cuál ejercicio elegiste calcular el peso para empezar en uno nuevo',
   gym_maq_sel: 'en cuál máquina haces cada ejercicio que tiene varias (la última que elegiste)',
   // Entrenar en pareja
   gym_pareja: 'con quién entrenas hoy', gym_par_: 'lo último de tu compañero', gym_parmap_: 'qué ejercicio de él va con cuál tuyo (por fecha)',
@@ -671,7 +672,7 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v13.5';
+const VERSION_APP = 'v13.6';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.4';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

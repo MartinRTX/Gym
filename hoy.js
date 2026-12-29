@@ -106,8 +106,8 @@ function filaCal(c, i, marcar) {
       : html`<button class="dia-x" ${on('diaQuitarCal', i)} aria-label="Quitar ${c.t}">✕</button>`}</div>`;
 }
 function detalleFila(ex) {
-  const t = trabajoDe(state[ex.name]), u = ex.anterior.length ? 'última ' + resumenSets(ex.anterior) : 'primera vez';
-  return t.length + ' × ' + ex.min + '–' + ex.max + (ex.sinPeso && ex.min >= 20 ? ' s' : '') + ', ' + u;
+  const t = trabajoDe(state[ex.name]), u = ex.anterior.length ? 'última ' + resumenSets(ex.anterior) : 'primera vez', ini = pesoInicio(ex);
+  return t.length + ' × ' + ex.min + '–' + ex.max + (ex.sinPeso && ex.min >= 20 ? ' s' : '') + ', ' + u + (ini ? ': ' + txtRango(ini) : '');
 }
 // Para acomodar la rutina: ninguno es fijo, todos se mueven, se cambian por otro o se quitan
 function filaEjercicio(n, i, r) {

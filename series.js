@@ -178,9 +178,11 @@ function cuerpoEjercicio(ex, st) {
   else if (ex.hint && /al fallo/.test(ex.hint)) h += html`<div class="tip">${ex.hint}</div>`;
   else if (ex.sugerido && (pesoAnt === null || ex.sugerido.w > pesoAnt)) h += html`<div class="sug">Sugerido hoy: ${ex.sugerido.w} ${ex.unit} × ${ex.sugerido.r} (RPE 8)` +
     html`<button class="btn" ${on('usarSugerido', ex.name)}>Usar</button></div>`;
+  else if (!trabAnt.length && cajaInicio(ex, st)) h += cajaInicio(ex, st);
   else if (!trabAnt.length) h += ex.sinPeso ? html`<div class="tip">Llega a ${ex.min}–${ex.max} ${ex.min >= 20 ? 'segundos' : 'reps'} con buena técnica</div>` : ex.maq ? html`<div class="tip">${ex.hint}</div>` : html`<div class="tip">Elige un peso que te deje ${ex.min}–${ex.max} reps y que te queden 1 o 2 por hacer</div>`;
   else if (!/Semana de carrera/.test(ex.hint || '')) h += html`<div class="tip">Meta de hoy: mismo peso y 1 rep más en alguna serie (la última vez: ${trabAnt.map(a => a.r).join(', ')})</div>`;
   else h += html`<div class="tip">${ex.hint}</div>`;
+  if (facil) h += cajaInicio(ex, st);
   if (st.editAjuste) h += html`<div class="ajuste-ed"><input id="aj-${ex.name}" maxlength="120" placeholder="Ej. banco a 30°, asiento en 4, agarre neutro" value="${BORR['aj-' + ex.name] !== undefined ? BORR['aj-' + ex.name] : (ex.ajuste || '')}" ${ev('input', 'borrador', 'aj-' + ex.name, VALOR)}>` +
     html`<button class="btn sm" ${on('guardarAjuste', ex.name)}>Guardar</button></div>`;
   else if (ex.ajuste) h += html`<button class="nota" ${on('editarAjuste', ex.name)}>${ex.ajuste}<span class="ed">Editar</span></button>`;
