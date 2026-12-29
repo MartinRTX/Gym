@@ -16,6 +16,14 @@ Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
 `SCRIPT_ESPERADO` (en `app.js`, junto a `VERSION_APP`) ≤ `SCRIPT_VERSION` en `AppGym.js`. El `versionName` del APK sale de `VERSION_APP`.
 
+## v13.5 / script 9.4 (29/12): varias máquinas para el mismo ejercicio
+
+- Menú ⋮ del ejercicio › «Varias máquinas» (`varias-maquinas.js`): la persona decide en qué ejercicios, les pone nombre y foto. Con dos o más sale el selector arriba de la tarjeta. Nada fijo en el código.
+- Cada máquina lleva su historial, sugerencia, récords, paso y ajuste. La misma puede servir para varios ejercicios (aductores y abductores): el peso se sigue aparte en cada uno. En Progreso, la gráfica se puede ver por máquina.
+- Datos: `DATA.maquinas` y, solo en esos ejercicios, `ex.sesiones`. `conMaquinas(d)` pone el ejercicio como se ve desde la máquina elegida (lo general queda en `ex.gral`) y usa el mismo motor (`progresar`).
+- Hoja: Series M «Máquina» y N «ID máquina»; la lista, en la Propiedad `MAQ_<clave>`. Con un script anterior al 9.4 la app no lo ofrece. Las fotos se quedan en el celular, como las de siempre.
+- El 9.3 estaba apartado para guardar `perfilPlan` en la hoja y no se ha hecho; por eso este es el 9.4. En pareja, el selector es solo para lo tuyo.
+
 ## Fuentes de datos (v11.2 / script 9.2, 03/12)
 
 - **Ya no se usa Samsung Health.** La actividad sale solo del reloj Garmin (hoja "Garmin 2026", pestaña Diario).

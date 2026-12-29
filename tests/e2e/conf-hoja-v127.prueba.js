@@ -28,7 +28,7 @@ async function abrir(b, datos, previo) {
 
 (async () => {
   const b = await chromium.launch();
-  const DATOS = Object.assign({}, require('./datos.js'), { scriptVersion: '9.2' });
+  const DATOS = Object.assign({}, require('./datos.js'), { scriptVersion: '9.4' });
   delete DATOS.perfilPlan;
   try {
     // 1. Con hoja y sin haber contestado: la fila sale en Ajustes y abre las preguntas

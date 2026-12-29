@@ -202,14 +202,20 @@ function revisarMedallas() {
     html`<div class="acts"><button class="btn ghost" ${on('cerrarModal')}>Seguir</button><button class="btn" ${on('verLogros')}>Ver mis logros</button></div>`;
   abrirModal();
 }
+let MAQ_GRAF = '';   // en la gráfica: '' = todas las máquinas juntas
 function tarjetaFuerza() {
   const conHist = DATA.exercises.filter(e => e.hist && e.hist.length >= 2 && e.inc > 0);
   let h = '<div class="card chart">';
   if (!conHist.length) return h + html`<div class="t1">Fuerza por ejercicio</div><div class="muted" style="margin-top:6px">Aparece cuando registres un ejercicio con peso al menos 2 días.</div></div>`;
   if (!EJ_GRAF || !conHist.some(e => e.name === EJ_GRAF)) EJ_GRAF = conHist.slice().sort((a, b) => b.hist.length - a.hist.length)[0].name;
-  const ex = exDe(EJ_GRAF);
-  const pts = ex.hist, mejor = Math.max.apply(null, pts.map(p => p.e1)), cambio = (pts[pts.length - 1].e1 / pts[0].e1 - 1) * 100;
-  h += html`<select aria-label="Ejercicio de la gráfica" ${ev('change', 'elegirGrafica', VALOR)}>${conHist.map(e => html`<option value="${e.name}"${e.name === EJ_GRAF ? ' selected' : ''}>${e.ejercicio}</option>`)}</select>` +
+  const ex = exDe(EJ_GRAF), maqs = maquinasDe(EJ_GRAF).filter(m => (ex.sesiones || []).some(s => s.m === m.id));
+  if (!maqs.some(m => m.id === MAQ_GRAF)) MAQ_GRAF = '';
+  const elige = html`<select aria-label="Ejercicio de la gráfica" ${ev('change', 'elegirGrafica', VALOR)}>${conHist.map(e => html`<option value="${e.name}"${e.name === EJ_GRAF ? ' selected' : ''}>${e.ejercicio}</option>`)}</select>` +
+    (maqs.length ? html`<div class="quien maqs" style="margin:8px 0 0" role="group" aria-label="De cuál máquina">${[{ id: '', n: 'Todas' }].concat(maqs).map(m => html`<button class="${m.id === MAQ_GRAF ? 'on' : ''}" ${on('elegirMaqGrafica', m.id)}><span>${m.n}</span></button>`)}</div>` : '');
+  const pts = MAQ_GRAF ? puntosMaq(ex, MAQ_GRAF) : ex.hist;
+  if (pts.length < 2) return h + elige + html`<div class="muted" style="margin-top:8px">En esta máquina llevas ${pts.length} ${pts.length === 1 ? 'sesión' : 'sesiones'}: con 2 ya sale la gráfica.</div></div>`;
+  const mejor = Math.max.apply(null, pts.map(p => p.e1)), cambio = (pts[pts.length - 1].e1 / pts[0].e1 - 1) * 100;
+  h += elige +
     html`<div class="row between" style="margin:6px 0"><div class="muted">Fuerza estimada (1RM, lb de carga real)</div><b class="num ${cambio >= 0 ? 'up' : 'down'}">${cambio > 0 ? '+' : ''}${cambio.toFixed(1)}%</b></div>` +
     html`${linea(pts.map(p => ({ d: p.d, v: p.e1 })), false, 'var(--cyan)', 'var(--pri)', { f: v => v.toFixed(1) + ' lb', fy: v => String(Math.round(v)) })}` +
     html`<div class="muted" style="margin-top:4px">Mejor: <b class="num" style="color:var(--text)">${mejor.toFixed(1)} lb</b> · ${pts.length} sesiones</div></div>`;

@@ -84,8 +84,9 @@ function menuEjercicio(k) {
   if (!esPar(k)) h += item('', 'Editar ejercicio', ex.inc < 0 ? 'Ahora: el peso te ayuda' : 'Músculo, equipo y si el peso te ayuda o lo cargas', on('editarEjercicio', k));
   h += item('', 'Técnica y video', ex.tecnica ? 'Cómo se hace, punto por punto' : 'Agrega un video o GIF', on('verTecnica', k));
   if (!st.sets.some(s => s.t === 'C') && calientaConSeries(ex)) h += item('', 'Agregar calentamiento', 'Series ligeras antes del peso de trabajo', on('cerrarY', 'agregarCalentamiento', k));
-  h += fotoMaqDe(baseDe(k)) ? item('', 'Foto de tu máquina', 'Verla, cambiarla o quitarla', on('verFotoMaq', baseDe(k)))
-    : item('', 'Tómale foto a la máquina', 'Te aparece en el ejercicio para reconocerla en el gym', on('cerrarY', 'fotoParaEjercicio', baseDe(k)));
+  if (!esPar(k) && puedeMaquinas()) { const l = maquinasDe(k); h += item('', 'Varias máquinas', l.length ? l.map(m => m.n).join(' · ') : 'Si tu gym tiene más de una, cada una lleva su propio peso', on('abrirMaquinas', k)); }
+  h += fotoMaqDe(fotoDeEj(ex)) ? item('', 'Foto de tu máquina', 'Verla, cambiarla o quitarla', on('verFotoMaq', fotoDeEj(ex)))
+    : item('', 'Tómale foto a la máquina', 'Te aparece en el ejercicio para reconocerla en el gym', on('cerrarY', 'fotoParaEjercicio', fotoDeEj(ex)));
   h += item('', ex.ajuste ? 'Editar ajuste de máquina' : 'Ajuste de máquina', ex.ajuste || 'Asiento, banco o agarre: te aparece siempre', on('cerrarY', 'editarAjuste', k));
   h += item('', 'Paso del equipo: ' + pasoEj(ex, st) + ' ' + st.unit + (ex.pasoFijo ? '' : ' (supuesto)'), 'El cambio de peso más chico que permite; toca para cambiarlo', on('menuPaso', k));
   h += item('', st.notas ? 'Editar nota de hoy' : 'Nota de hoy', st.notas || 'Solo de esta sesión: «hombro cargado», «dormí mal»', on('notaDeHoy', k));
@@ -155,13 +156,14 @@ function tarjetaPareja(ex) {
   return h + '</div></div>';
 }
 function cuerpoEjercicio(ex, st) {
-  const n = jsq(ex.name), facil = sencillo() && !esPar(ex.name), foto = fotoMaqDe(baseDe(ex.name));
+  const n = jsq(ex.name), facil = sencillo() && !esPar(ex.name), foto = fotoMaqDe(fotoDeEj(ex));
   const vars = esPar(ex.name) ? [] : variantesDe(ex.name);
   // Arriba: la foto de tu máquina (si la tomaste) y la animación del movimiento, lado a lado
-  const fotoH = foto ? html`<img class="exfoto${facil ? ' grande' : ''}" src="${foto}" alt="Tu máquina" ${on('verFotoMaq', baseDe(ex.name))}>` : '';
+  const fotoH = foto ? html`<img class="exfoto${facil ? ' grande' : ''}" src="${foto}" alt="Tu máquina" ${on('verFotoMaq', fotoDeEj(ex))}>` : '';
   const animH = placaAnimacion(ex, st, facil);
-  let h = fotoH || animH ? html`<div class="exvis${fotoH && animH ? ' dos' : ''}">${fotoH}${animH}</div>` : '';
-  if (!foto && facil) h += html`<button class="exfoto-vacia" ${on('fotoParaEjercicio', baseDe(ex.name))}>Tómale foto a tu máquina<small>Para reconocerla la próxima vez</small></button>`;
+  let h = selectorMaquina(ex);
+  h += fotoH || animH ? html`<div class="exvis${fotoH && animH ? ' dos' : ''}">${fotoH}${animH}</div>` : '';
+  if (!foto && facil) h += html`<button class="exfoto-vacia" ${on('fotoParaEjercicio', fotoDeEj(ex))}>Tómale foto a tu máquina<small>Para reconocerla la próxima vez</small></button>`;
   h += html`<div class="row between" style="margin-bottom:10px"><div class="muted">${ex.min}–${ex.max} reps · ${ex.howTo}${
     vars.length ? html` <button class="equipo" ${on('elegirCambio', ex.name)}>${ex.modalidad || 'Equipo'} ⇄</button>` : ''}</div>` +
     html`<div class="unit" role="group" aria-label="Unidad de peso de toda la app">${['kg', 'lb'].map(u => html`<button class="${st.unit === u ? 'on' : ''}" aria-pressed="${st.unit === u ? 'true' : 'false'}" ${on('setUnit', ex.name, String(u))}>${u}</button>`)}</div></div>`;
@@ -176,7 +178,7 @@ function cuerpoEjercicio(ex, st) {
   else if (ex.hint && /al fallo/.test(ex.hint)) h += html`<div class="tip">${ex.hint}</div>`;
   else if (ex.sugerido && (pesoAnt === null || ex.sugerido.w > pesoAnt)) h += html`<div class="sug">Sugerido hoy: ${ex.sugerido.w} ${ex.unit} × ${ex.sugerido.r} (RPE 8)` +
     html`<button class="btn" ${on('usarSugerido', ex.name)}>Usar</button></div>`;
-  else if (!trabAnt.length) h += ex.sinPeso ? html`<div class="tip">Llega a ${ex.min}–${ex.max} ${ex.min >= 20 ? 'segundos' : 'reps'} con buena técnica</div>` : html`<div class="tip">Elige un peso que te deje ${ex.min}–${ex.max} reps y que te queden 1 o 2 por hacer</div>`;
+  else if (!trabAnt.length) h += ex.sinPeso ? html`<div class="tip">Llega a ${ex.min}–${ex.max} ${ex.min >= 20 ? 'segundos' : 'reps'} con buena técnica</div>` : ex.maq ? html`<div class="tip">${ex.hint}</div>` : html`<div class="tip">Elige un peso que te deje ${ex.min}–${ex.max} reps y que te queden 1 o 2 por hacer</div>`;
   else if (!/Semana de carrera/.test(ex.hint || '')) h += html`<div class="tip">Meta de hoy: mismo peso y 1 rep más en alguna serie (la última vez: ${trabAnt.map(a => a.r).join(', ')})</div>`;
   else h += html`<div class="tip">${ex.hint}</div>`;
   if (st.editAjuste) h += html`<div class="ajuste-ed"><input id="aj-${ex.name}" maxlength="120" placeholder="Ej. banco a 30°, asiento en 4, agarre neutro" value="${BORR['aj-' + ex.name] !== undefined ? BORR['aj-' + ex.name] : (ex.ajuste || '')}" ${ev('input', 'borrador', 'aj-' + ex.name, VALOR)}>` +
@@ -429,9 +431,13 @@ function editarAjuste(name) {
 }
 function guardarAjuste(name) {
   const el = $('aj-' + name), v = el ? el.value.trim() : '';
-  exDe(name).ajuste = v; state[name].editAjuste = false; delete BORR['aj-' + name];
-  LS.set('gym_data', DATA);
-  encolar('saveAjuste', [baseDe(name), v], 'aj-' + name, claveDe(name));
+  state[name].editAjuste = false; delete BORR['aj-' + name];
+  if (!esPar(name) && exDe(name).maq) guardarAjusteMaq(name, v);
+  else {
+    exDe(name).ajuste = v;
+    LS.set('gym_data', DATA);
+    encolar('saveAjuste', [baseDe(name), v], 'aj-' + name, claveDe(name));
+  }
   toast(v ? 'Ajuste guardado: te aparece cada vez ✓' : 'Ajuste borrado');
   pintarEntrenar();
 }
@@ -849,6 +855,7 @@ function usarIA(name) {
 // Paso de la máquina: se confirma una vez y queda en el Catálogo (columna P)
 function fijarPaso(name, p) {
   const ex = exDe(name), base = baseDe(name);
+  if (!esPar(name) && ex.maq) return fijarPasoMaq(name, p);
   [base, 'P|' + base].forEach(k => { const e = exDe(k); if (e) { e.paso = p; e.step = p; e.pasoFijo = true; } });
   LS.set('gym_data', DATA);
   encolar('savePaso', [base, p], 'paso-' + base);
@@ -891,8 +898,8 @@ function guardar(name, auto, silencioso) {
   if (!sets.length) return toast('Pon al menos las repeticiones de una serie');
   iniciarSesion();
   st.uid = uid(); st.done = true; st.edited = false; guardarWip(name);
-  encolar('saveExercise', [{ name: baseDe(name), unit: st.unit, sets: sets, rpe: RPE[st.rir] || '', notas: st.notas,
-                              ts: tsReg(), uid: st.uid, day: diaReg() }], null, claveDe(name));
+  encolar('saveExercise', [Object.assign({ name: baseDe(name), unit: st.unit, sets: sets, rpe: RPE[st.rir] || '', notas: st.notas,
+                              ts: tsReg(), uid: st.uid, day: diaReg() }, maqDeRegistro(ex))], null, claveDe(name));
   // Récords: fuerza estimada, peso y repeticiones con el mismo peso; y cómo vas contra la última vez
   const prs = [];
   let cambioPct = null;

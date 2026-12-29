@@ -34,6 +34,7 @@
     "app.js",
     "entrenar.js",
     "series.js",
+    "varias-maquinas.js",
     "regla.js",
     "sesion.js",
     "trote.js",
