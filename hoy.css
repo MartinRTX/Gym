@@ -214,3 +214,5 @@ body[data-dia=foco] .ex.open .ex-name { font-size: 22px; line-height: 1.15; lett
 #clNota { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); } #clNota:not(:empty) { margin-top: 10px; }
 /* Regresarse de una rutina que no era (v13.7) */
 .dia-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 -6px; } .dia-cab .dia-volver { margin: 0 0 0 -6px; } .dia-cab .link { min-height: 44px; margin: 0; padding: 0 2px; color: var(--muted); }
+/* Respaldo (v13.8) */
+.copia > div { padding: 13px 16px; } .copia > div + div { border-top: 1.5px solid var(--line); } .copia small, .copia b, .copia span { display: block; } .copia small, .copia span { color: var(--muted); font-size: 14px; } .copia b { line-height: 1.35; } .aj2 > .btn.block + .btn.block { margin-top: 10px; } .aj-val { font-style: normal; color: var(--muted); font-weight: 600; white-space: nowrap; }

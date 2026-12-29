@@ -401,6 +401,7 @@ function pendientesHoy(activa, conDescarga) {
   if (x) { const pa = tarjetaPasos(); add({ et: 'Pasos', val: html`<b>${x.v.toLocaleString('es-MX')}</b>`, pct: x.v / META_PASOS(), ojo: !!pa, html: pa, fn: pa ? '' : on('verTab', 'Progreso') }); }
   if (new Date().getDay() === 0 && !activa) add({ et: 'Cintura', val: 'Medir', ojo: true, html: tarjetaCintura() });
   if (!activa) add({ et: 'Comida de ayer', val: 'Anotar', html: tarjetaAyer() });
+  const copia = tocaCopia(); if (!activa && copia && copia <= hoy()) add({ et: 'Respaldo', val: 'Guardar copia', ojo: true, fn: on('abrirRespaldo') });
   add({ et: 'Aviso de pasos', val: 'Permiso', ojo: true, html: tarjetaPermisoFondo() });
   if (conDescarga && !activa) add({ et: 'Recuperación', val: 'Descarga', ojo: true, html: tarjetaDescarga() });
   if (conDescarga && !activa && !PEND.some(o => o.val === 'Descarga')) { const n = estancadosHoy().lista.length; add({ et: 'Estancado', val: n + (n === 1 ? ' ejercicio' : ' ejercicios'), ojo: true, html: tarjetaEstancados(true) }); }
@@ -744,6 +745,7 @@ function cargarFotosMaq() {
   if (!window.indexedDB) return fotoAlAbrir(null);
   IDB.todas().then(m => {
     FOTOS_IDB = true;
+    delete m[COPIA_ANTES];
     const comida = m[FOTO_GUARDADA]; delete m[FOTO_GUARDADA]; fotoAlAbrir(comida);   // la foto de comida que se quedó a medias
     FOTOS_MAQ = Object.assign(m, FOTOS_MAQ);
     if (!viejas) return Object.keys(m).length && DATA && pintarTab();

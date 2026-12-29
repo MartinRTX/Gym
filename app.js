@@ -43,6 +43,7 @@ const ALMACEN = {
   gym_rec_borrador: 'comidas compuestas a medias (se borra al guardarlas)',
   gym_ej_edit: 'con hoja: lo que corregiste de tus ejercicios en este celular (músculo, equipo, si el peso ayuda)',
   gym_ia_prov: 'qué IA contesta sin hoja: gemini o claude', gym_ia_mem: 'lo que la IA aprendió de ti sin hoja (máx. 12 líneas)',
+  gym_respaldo: 'cuándo guardaste la última copia y si hay una restauración que se pueda deshacer',
   gym_local: 'sin hoja de Google: tu plan y todo lo que has anotado (no está en ningún otro lado)',
   // Entrenar: lo de hoy
   gym_ses_: 'la sesión del día (por fecha)', gym_wip_: 'series a medio anotar (por fecha)', gym_rest: 'el descanso que va corriendo',
@@ -242,6 +243,7 @@ function abrirAccion(url) {
   else if (a === 'comida') verTab('Comida');
   else if (a === 'progreso') verTab('Progreso');
   else if (a === 'pasos') verTab('Entrenar');
+  else if (a === 'respaldo') { verTab('Entrenar'); abrirRespaldo(); }
   else if (a === 'reloj') verTab(garminListo() ? 'Reloj' : 'Entrenar');
   else if (a === 'trote') { verTab('Entrenar'); elegirGrupo('Trote'); }
   else if (a === 'entrenar') {
@@ -671,8 +673,9 @@ function arrancar() {
   setTimeout(subirErrores, 8000);
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
+  if (DATA) avisarRestaurada();
 }
-const VERSION_APP = 'v13.7';
+const VERSION_APP = 'v13.8';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.4';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

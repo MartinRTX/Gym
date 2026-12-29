@@ -1,5 +1,6 @@
 package com.martinrtx.gym.nativo;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
@@ -14,6 +15,13 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONException;
@@ -26,6 +34,7 @@ import org.json.JSONObject;
  *  - consumirAccion: si la app se abrió desde un widget o un acceso directo (gymmb://accion/…), qué sección abrir.
  *  - Accesos directos del ícono (mantener presionado): Registrar peso, Añadir comida, Empezar entrenamiento.
  *  - Health Connect (solo lectura): permisos, lectura de pasos/sueño/carreras y el estado para el diagnóstico.
+ *  - prepararArchivo y guardarArchivo: guardar la copia de tus datos donde tú elijas (el WebView no descarga archivos).
  *  - configurarPasos: el aviso de las 5 pm si vas atrasado en pasos.
  */
 @CapacitorPlugin(name = "GymNativo")
@@ -161,6 +170,72 @@ public class GymNativoPlugin extends Plugin {
             Boolean.TRUE.equals(call.getBoolean("laborales", true))
         );
         SaludNativa.estado(getContext(), r -> responder(call, r));
+    }
+
+    /** Paso 1 de guardar un archivo: el texto se queda en la caché (puede pesar varios MB y no cabe en el Intent). */
+    @PluginMethod
+    public void prepararArchivo(PluginCall call) {
+        String texto = call.getString("texto");
+        if (texto == null) {
+            call.reject("Falta el texto");
+            return;
+        }
+        try (OutputStream o = new FileOutputStream(archivoListo())) {
+            o.write(texto.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            call.reject("Sin espacio en el celular");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
+        call.resolve(ret);
+    }
+
+    /** Paso 2: Android pregunta dónde (Descargas, Drive…) y ahí se copia. No pide permisos. */
+    @PluginMethod
+    public void guardarArchivo(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(call.getString("tipo", "application/json"))
+            .putExtra(Intent.EXTRA_TITLE, call.getString("nombre", "gym-respaldo.json"));
+        try {
+            startActivityForResult(call, i, "archivoElegido");
+        } catch (Exception e) {
+            call.reject("Este celular no deja elegir dónde guardar");
+        }
+    }
+
+    @ActivityCallback
+    private void archivoElegido(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Uri destino = result.getData() == null ? null : result.getData().getData();
+        JSObject ret = new JSObject();
+        if (result.getResultCode() != Activity.RESULT_OK || destino == null) {
+            archivoListo().delete();
+            ret.put("ok", false);
+            call.resolve(ret);
+            return;
+        }
+        // Fuera del hilo de la pantalla: Drive puede tardar en recibirlo
+        new Thread(() -> {
+            try (InputStream de = new FileInputStream(archivoListo());
+                 OutputStream a = getContext().getContentResolver().openOutputStream(destino)) {
+                if (a == null) throw new IOException("sin destino");
+                byte[] b = new byte[8192];
+                for (int n; (n = de.read(b)) > 0; ) a.write(b, 0, n);
+                a.flush();
+                ret.put("ok", true);
+                call.resolve(ret);
+            } catch (Exception e) {
+                call.reject("No se pudo escribir el archivo");
+            } finally {
+                archivoListo().delete();
+            }
+        }).start();
+    }
+
+    private File archivoListo() {
+        return new File(getContext().getCacheDir(), "por-guardar.tmp");
     }
 
     private static void responder(PluginCall call, JSONObject r) {

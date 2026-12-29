@@ -235,7 +235,7 @@ function guardarTipico() {
 }
 
 /* ----- Hora de cada aviso (v13.3): la eliges en Ajustes; se guarda en gym_cfg_hora_<aviso> como 'HH:MM' ----- */
-const HORAS_AVISO = { avisoPeso: '05:00', avisoCintura: '05:00', avisoProt: '18:00', avisoKcal: '21:00', avisoPasos: '17:00', avisoDormir: '22:00', avisoSemReloj: '19:00' };
+const HORAS_AVISO = { avisoPeso: '05:00', avisoCintura: '05:00', avisoProt: '18:00', avisoKcal: '21:00', avisoPasos: '17:00', avisoDormir: '22:00', avisoSemReloj: '19:00', avisoRespaldo: '19:00' };
 function horaAviso(k) { const v = String(ajuste('hora_' + k, '')); return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : HORAS_AVISO[k]; }
 function aLaHora(d, k) { const [h, m] = horaAviso(k).split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
 const yaEsHora = k => new Date() >= aLaHora(new Date(), k);
@@ -292,7 +292,7 @@ function tarjetaPasos() {
 // APK: a la hora que elegiste para cada uno (horaAviso). Proteína: hoy con tus números; sábado y domingo que vienen, un recordatorio aunque no abras la app
 function programarAvisoProt() {
   if (!NATIVO || !DATA) return;
-  nativo('LocalNotifications', 'cancel', { notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PROT + d })).concat([0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PESO + d })), [{ id: AVISO_CINTURA }, { id: AVISO_KCAL }]) }).then(() => {
+  nativo('LocalNotifications', 'cancel', { notifications: [0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PROT + d })).concat([0, 1, 2, 3, 4, 5, 6].map(d => ({ id: AVISO_PESO + d })), [{ id: AVISO_CINTURA }, { id: AVISO_KCAL }, { id: AVISO_COPIA }]) }).then(() => {
     const ahora = new Date(), lista = [];
     // ¿Ya te pesaste? (al tocarla abre el teclado con tu último peso); hoy solo si aún no te pesas
     if (ajuste('avisoPeso', true)) for (let d = 0; d < 7; d++) {
@@ -301,6 +301,7 @@ function programarAvisoProt() {
       lista.push({ id: AVISO_PESO + f.getDay(), channelId: 'peso', schedule: { at: f, allowWhileIdle: true }, title: '¿Ya te pesaste?',
                    body: 'En ayunas, después del baño. Toca aquí: ya trae tu último peso' + (DATA.ultimoPeso ? ' (' + DATA.ultimoPeso + ' kg)' : '') + ' y solo le subes o bajas.', extra: { accion: 'peso' } });
     }
+    const copia = avisoCopia(ahora); if (copia) lista.push(copia);   // sin hoja: guardar una copia (respaldo.js)
     // Domingo: medir la cintura con el protocolo (si ese domingo aún no la guardas)
     const dom = new Date(); dom.setDate(dom.getDate() + (7 - dom.getDay()) % 7); aLaHora(dom, 'avisoCintura');
     if (dom <= ahora || LS.get('gym_cint_' + claveDia(dom), null) !== null) dom.setDate(dom.getDate() + 7);
@@ -331,7 +332,8 @@ function programarAvisoProt() {
 }
 const AVISO_CINTURA = 90, AVISO_PESO = 70, AVISO_KCAL = 96;   // peso: ids 70 (dom) a 76 (sáb)
 const canalPeso = () => nativo('LocalNotifications', 'createChannel', { id: 'peso', name: 'Pesarte en la mañana', description: 'A la hora que elegiste en Ajustes, si ese día aún no te pesas', importance: 3, visibility: 1 });
-const canalProt = () => canalPeso().then(() => nativo('LocalNotifications', 'createChannel', { id: 'proteina', name: 'Proteína y cintura', description: 'Cuánto llevas de proteína, a la hora que elegiste en Ajustes. Domingo: medir la cintura', importance: 3, visibility: 1 }));
+const canalCopia = () => nativo('LocalNotifications', 'createChannel', { id: 'respaldo', name: 'Guardar una copia', description: 'Cada cuándo lo eliges en Ajustes › Respaldo', importance: 3, visibility: 1 });
+const canalProt = () => canalPeso().then(canalCopia).then(() => nativo('LocalNotifications', 'createChannel', { id: 'proteina', name: 'Proteína y cintura', description: 'Cuánto llevas de proteína, a la hora que elegiste en Ajustes. Domingo: medir la cintura', importance: 3, visibility: 1 }));
 
 /* ----- Comida con IA: escribes lo que comiste y calcula la proteína ----- */
 /** @type {any} */

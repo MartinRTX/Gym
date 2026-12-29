@@ -132,7 +132,7 @@ function abrirAjustes() {
       ajIr('Tour de la app', '4 pasos', '', on('iniciarTour')),
       NATIVO ? ajInfo('Widgets', 'Mantén presionada la pantalla de inicio › Widgets › Gym') : '',
       NATIVO ? ajIr('Diagnóstico', 'Si no llega tu peso o un widget no responde', '', on('abrirDiagnostico')) : '',
-      ajIr('Respaldo', 'Descarga lo que hay en este celular', '', on('descargarRespaldo')),
+      ajIr('Respaldo', enLocal() ? 'Guarda una copia o restáurala' : 'Lo que solo vive en este celular', enLocal() && estadoCopia().ult ? hace(estadoCopia().ult) : '', on('abrirRespaldo')),
       fallas ? ajIr('Lo que falló', '', String(fallas), on('abrirFallas')) : ajInfo('Lo que falló', 'Nada últimamente')
     ]) +
     html`<p class="aj-ver">Gym ${VERSION_APP}${NATIVO ? ' (app)' : ''}${DATA.nombre ? ' · ' + DATA.nombre : ''}</p></div>`;
@@ -316,13 +316,6 @@ function guardarCarrera(km) {
   toast(km ? 'Carrera guardada ✓' : 'Sin carrera');
   abrirAjustes();
   setTimeout(() => enviar().then(actualizar), 1500);
-}
-function descargarRespaldo() {
-  const datos = { exportado: new Date().toISOString(), pendientes: cola().map(op => op.action === 'saveFoto' ? Object.assign({}, op, { args: ['(foto)'] }) : op), datos: DATA, sesion: sesion(), local: LS.get('gym_local', null) };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
-  const a = document.createElement('a'); a.href = url; a.download = 'gym-respaldo-' + hoy() + '.json';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 // Lo que tu coach aprendió de ti (lo anota al terminar cada sesión): se puede borrar una por una
 function abrirMemoria() {
