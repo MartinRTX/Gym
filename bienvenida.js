@@ -123,7 +123,7 @@ function pintarInicio(entra) {
     html`<div class="bn-av" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${paso}"><i style="width:${paso / total * 100}%"></i></div>` +
     html`<button class="bn-ico" ${on('bnTema')} aria-label="${osc ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}">${osc ? ICO_SOL : ICO_LUNA}</button></header>` +
     html`<main class="bn-cuerpo${entra ? ' entra' : ''}" id="bnCuerpo">${fin ? crudo(planListo(bnNum(r))) : html`<h1 tabindex="-1" id="bnTit">${q.t}</h1><p class="bn-sub">${q.s}</p>${crudo(q.c(r))}${
-      BN.i === 0 && !BN.rehacer ? html`<button class="bn-plano" ${on('bnConHoja')}>Ya uso Gym con una hoja de Google</button>` : ''}`}</main>` +
+      BN.i === 0 && !BN.rehacer ? html`<button class="bn-plano" ${on('bnConHoja')}>Ya uso Gym con una hoja de Google</button><button class="bn-plano" ${on('bnRestaurar')}>Tengo una copia de mis datos</button>` : ''}`}</main>` +
     html`<footer class="bn-pie"><button class="bn-sig" id="bnSig" ${fin ? on('bnTerminar') : on('bnSiguiente')}${fin || q.ok(r) ? '' : ' disabled'}>${fin ? BN.rehacer ? 'Usar este plan' : 'Empezar a entrenar' : BN.solo && BN.i === BN.solo[BN.solo.length - 1] ? 'Ver mi plan nuevo' : q.boton ? q.boton(r) : 'Siguiente'}</button></footer>`;
   if (entra) $('bnTit').focus({ preventScroll: true }); else $('bnCuerpo').scrollTop = y;
   activarReglas();

@@ -16,6 +16,14 @@ Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
 `SCRIPT_ESPERADO` (en `app.js`, junto a `VERSION_APP`) ≤ `SCRIPT_VERSION` en `AppGym.js`. El `versionName` del APK sale de `VERSION_APP`.
 
+## v13.8 (29/12): respaldo que sí se puede restaurar
+
+- `respaldo.js`, Ajustes › Respaldo: guardar una copia, restaurarla (dice antes qué trae y qué se perdería), deshacer, y recordatorio sin hoja (nunca, semana o mes, y la hora). En un celular nuevo: «Tengo una copia de mis datos» en la primera pregunta.
+- Sin hoja la copia trae todo; con hoja, solo lo que vive en el celular. Nunca claves (`SIN_COPIA`). Solo entran claves anotadas en ALMACEN.
+- En el APK la descarga no hacía nada: `prepararArchivo` y `guardarArchivo` (GymNativoPlugin) usan la ventana de Android. **Hay que reinstalar el APK**; con el anterior la app lo dice y da el link.
+- Script 9.5: la copia semanal de cada hoja en Drive se hace sola en `recordatorioDiario` (el activador de antes nunca se instaló: solo había una copia, del 21/10). `DATA.respaldo` = día de la última.
+- Aaron tiene hoja, con series hasta el 18/12.
+
 ## v13.7 (29/12): regresarse de una rutina que no era
 
 - «Quitar esta rutina» en la rutina, entrenando y en «¿Qué vamos a entrenar hoy?», siempre con Deshacer. Lo registrado no se toca; si no habías hecho nada, también para el reloj de la sesión.
