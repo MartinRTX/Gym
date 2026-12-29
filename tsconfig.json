@@ -35,6 +35,8 @@
     "entrenar.js",
     "series.js",
     "varias-maquinas.js",
+    "peso-teorico.js",
+    "peso-inicio.js",
     "regla.js",
     "sesion.js",
     "trote.js",

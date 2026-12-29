@@ -16,6 +16,13 @@ Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
 `SCRIPT_ESPERADO` (en `app.js`, junto a `VERSION_APP`) ≤ `SCRIPT_VERSION` en `AppGym.js`. El `versionName` del APK sale de `VERSION_APP`.
 
+## v13.6 (29/12): peso para empezar en ejercicios nuevos
+
+- Un ejercicio con peso y sin historial muestra «Para empezar: 40 a 50 lb», de cuál sale y «Usar». Nunca se llena solo. Se apaga en Ajustes › Entrenamiento (`pesoInicio`). «De dónde sale» deja elegir otro de referencia (`gym_teorico`).
+- La cuenta está en `peso-teorico.js` (pura, con pruebas): tu fuerza estimada en uno que ya haces ÷ lo típico de ese × lo típico del nuevo. Lo típico sale de los estándares de strengthlevel.com (hombres, intermedio); los marcados con ~ no los publica y van a la baja.
+- Lo que no tiene con qué compararse (asistidos, sin peso, aductores, abdomen, encogimientos…) sigue con el consejo de siempre: mejor nada que un número inventado.
+- «Press militar (máquina o mancuernas)»: decide cuál es por cuánto cargas frente a tus demás ejercicios. Máquina nueva en «Varias máquinas»: orienta lo que haces en la otra, con margen amplio.
+
 ## v13.5 / script 9.4 (29/12): varias máquinas para el mismo ejercicio
 
 - Menú ⋮ del ejercicio › «Varias máquinas» (`varias-maquinas.js`): la persona decide en qué ejercicios, les pone nombre y foto. Con dos o más sale el selector arriba de la tarjeta. Nada fijo en el código.

@@ -3,6 +3,7 @@
 // motor.js, nutricion.js y animaciones.js también se cargan en las pruebas de Node (module.exports): para el revisor son
 // módulos aparte. En el navegador quedan como globales con estos nombres.
 declare const MOTOR: typeof import('../motor.js');
+declare const PESO_TEORICO: typeof import('../peso-teorico.js');
 declare const NUT: typeof import('../nutricion.js');
 declare const ANIM: typeof import('../animaciones.js');
 declare const PLAN: typeof import('../plan.js');
