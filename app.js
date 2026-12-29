@@ -39,7 +39,7 @@ const ALMACEN = {
   gym_tema: 'apariencia: auto, claro u oscuro (la lee tema.js)', gym_color: 'color de énfasis #RRGGBB (la lee tema.js; sin ella, el azul de siempre)', gym_inicio: 'tus respuestas de la bienvenida (para seguir donde ibas o rehacer el plan)',
   gym_rut_: 'la rutina de ese día: calentamiento, ejercicios y pestañas abiertas',
   gym_ia_key: 'tu clave de Gemini (solo en este celular; no sale en el respaldo)', gym_ia_claude: 'tu clave de Claude (solo en este celular; no sale en el respaldo)',
-  gym_perfil: 'con hoja: tus respuestas de «Mi configuración inicial» (la hoja también las guarda desde el script 9.3)',
+  gym_perfil: 'con hoja: tus respuestas de «Mi configuración inicial» (solo en este celular)',
   gym_rec_borrador: 'comidas compuestas a medias (se borra al guardarlas)',
   gym_ej_edit: 'con hoja: lo que corregiste de tus ejercicios en este celular (músculo, equipo, si el peso ayuda)',
   gym_ia_prov: 'qué IA contesta sin hoja: gemini o claude', gym_ia_mem: 'lo que la IA aprendió de ti sin hoja (máx. 12 líneas)',
@@ -50,6 +50,7 @@ const ALMACEN = {
   gym_plan_: 'el plan del día por grupo (…_AAAA-MM-DD_Push)', gym_ruta_: 'la ruta sugerida del día por grupo (…_no: la ocultaste)',
   gym_descarga: 'semana de descarga adelantada', gym_descarga_no_: 'no proponer descarga esta semana (por lunes)',
   gym_debrief_: 'resumen de la IA al terminar (por fecha)', gym_ready_: 'cómo llegaste al gym (por fecha)', gym_fotomaq: 'fotos de máquinas de antes (pasaron a IndexedDB)',
+  gym_maq_sel: 'en cuál máquina haces cada ejercicio que tiene varias (la última que elegiste)',
   // Entrenar en pareja
   gym_pareja: 'con quién entrenas hoy', gym_par_: 'lo último de tu compañero', gym_parmap_: 'qué ejercicio de él va con cuál tuyo (por fecha)',
   gym_parskip_: 'lo que él se salta hoy (por fecha)',
@@ -473,7 +474,7 @@ const setAjuste = (k, v) => LS.set('gym_cfg_' + k, v);
 const diaReg = () => FECHA || hoy();
 const tsReg = () => FECHA ? new Date(FECHA + 'T07:00:00').getTime() : Date.now();
 // Nombres para avisar qué dato rechazó la hoja
-const NOMBRE_OP = { saveExercise: 'Ejercicio', savePeso: 'Peso', saveProteina: 'Proteína', saveCintura: 'Cintura', saveTrote: 'Trote', saveMedia: 'Video', saveAjuste: 'Ajuste de máquina',
+const NOMBRE_OP = { saveExercise: 'Ejercicio', savePeso: 'Peso', saveProteina: 'Proteína', saveCintura: 'Cintura', saveTrote: 'Trote', saveMedia: 'Video', saveAjuste: 'Ajuste de máquina', saveMaquinas: 'Tus máquinas', saveMaquinaDe: 'En cuál máquina fue',
                     saveFoto: 'Foto', saveConfig: 'Ajuste', undoById: 'Borrado', undoTrote: 'Borrado de trote', borrarFoto: 'Borrado de foto',
                     cambiarVariante: 'Cambio de equipo (actualiza el script)', saveSalud: 'Peso de la báscula y pasos del reloj (actualiza el script)' };
 
@@ -670,9 +671,9 @@ function arrancar() {
   if (LS.get('gym_rest', null)) arrancarRest();
   if (sesionActiva()) pedirPantalla();
 }
-const VERSION_APP = 'v13.4';
+const VERSION_APP = 'v13.5';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
-const SCRIPT_ESPERADO = '9.2';
+const SCRIPT_ESPERADO = '9.4';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);
 const scriptAlDia = () => !!(DATA && DATA.scriptVersion && versionNum(DATA.scriptVersion) >= versionNum(SCRIPT_ESPERADO));
 let ULT_LECTURA = 0;
@@ -714,7 +715,7 @@ async function actualizar(intento) {
     if (!d || typeof d !== 'object' || !Array.isArray(d.exercises)) throw new Error('La hoja mandó datos incompletos');
     if (ENVIOS !== n0 && (intento || 0) < 2) return actualizar((intento || 0) + 1);
     ULT_LECTURA = Date.now();
-    conPerfilHoja(d); conEdiciones(d);
+    conPerfilHoja(d); conEdiciones(d); conMaquinas(d);
     const igual = DATA && JSON.stringify(d) === JSON.stringify(DATA);
     DATA = d; LS.set('gym_data', d);
     if (!igual || DIA_PINTADO !== hoy()) pintarTodo();   // si no cambió nada, no se borra lo que estés escribiendo

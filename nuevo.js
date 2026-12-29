@@ -387,12 +387,13 @@ function renombrarEjercicio(b, de, a) {
   const viejo = ejercicioDe(de), nuevo = ejercicioDe(a);
   b.series.forEach(x => { if (ejercicioDe(x.name) === viejo) x.name = a; });
   ['pasos', 'ajustes', 'bloques'].forEach(k => { if (b[k][de] !== undefined) { b[k][a] = b[k][de]; delete b[k][de]; } });
+  b.maquinas = JSON.parse(JSON.stringify(b.maquinas || []).split(JSON.stringify(de)).join(JSON.stringify(a)));
   if (viejo !== nuevo) {
     Object.keys(b.cambios).forEach(k => { if (b.cambios[k] === viejo) b.cambios[k] = nuevo; });
     if (b.cambios[viejo] !== undefined) { b.cambios[nuevo] = b.cambios[viejo]; delete b.cambios[viejo]; }
   }
   // La rutina, la sesión y los borradores guardan el nombre completo entre comillas
-  LS.claves().filter(k => /^gym_(rut_|ses_|wip_|super_|extra_|cambio_|plan_|ruta_|mis$|queue$)/.test(k)).forEach(k => {
+  LS.claves().filter(k => /^gym_(rut_|ses_|wip_|super_|extra_|cambio_|plan_|ruta_|mis$|maq_sel$|queue$)/.test(k)).forEach(k => {
     const t = JSON.stringify(LS.get(k, null)), n = t.split(JSON.stringify(de)).join(JSON.stringify(a));
     if (n !== t) LS.set(k, JSON.parse(n));
   });

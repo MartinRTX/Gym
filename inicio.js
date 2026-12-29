@@ -38,7 +38,8 @@ function alternarItemIA(i) { const x = COMIDA_IA && COMIDA_IA.items[i]; if (x) {
 function descartarComidaIA() { COMIDA_IA = null; pintarComida(); }
 function verPTab(t) { PTAB = t; HIST.dia = ''; HIST.mes = ''; pintarProgreso(); window.scrollTo(0, 0); }
 function verLogros() { cerrarModal(); verTab('Progreso'); PTAB = 'Logros'; pintarProgreso(); }
-function elegirGrafica(v) { EJ_GRAF = v; pintarProgreso(); }
+function elegirGrafica(v) { EJ_GRAF = v; MAQ_GRAF = ''; pintarProgreso(); }
+function elegirMaqGrafica(id) { MAQ_GRAF = id; pintarProgreso(); }
 function verMusculo(m) { MUS_SEL = m; pintarProgreso(); }
 function guardarFotoDeMaquina(name) { if (guardarFotoMaq(name, MAQ.chica)) { toast('Foto guardada en el ejercicio ✓'); pintarMaquina(); } }
 function ocultarRuta(k) { if (/^gym_ruta_/.test(k)) { LS.set(k + '_no', true); pintarEntrenar(); } }

@@ -2,7 +2,7 @@
 // con salida; récords en fila (la clase .rec chocaba con la de las recetas) y la etiqueta del esfuerzo cabe en el botón ✓.
 const BASE = process.env.E2E_URL || 'http://localhost:8770/';
 const { chromium } = require('playwright');
-const DATA = Object.assign({}, require('./datos.js'), { scriptVersion: '9.2' });
+const DATA = Object.assign({}, require('./datos.js'), { scriptVersion: '9.4' });
 const casos = []; const ok = (n, c, info) => casos.push((c ? '✓ ' : '✗ ') + n + (info !== undefined ? ' · ' + JSON.stringify(info).slice(0, 300) : ''));
 // conDatos: ya había entrado antes; modo: 'bien' | 'clave' (la hoja rechaza la clave) | 'red' (no contesta)
 async function abrir(b, conDatos, modo) {

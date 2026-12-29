@@ -5,7 +5,7 @@
 const enLocal = () => KEY === 'local';
 /** @returns {any} */
 function leerLocal() {
-  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], editados: {}, cambios: {}, sesiones: {} }, LS.get('gym_local', null) || {});
+  return Object.assign({ perfil: null, inicio: '', series: [], pesos: {}, cinturas: {}, prot: {}, trotes: [], cfg: {}, pasos: {}, ajustes: {}, bloques: {}, propios: [], editados: {}, cambios: {}, sesiones: {}, maquinas: [] }, LS.get('gym_local', null) || {});
 }
 function guardarLocal(b) { if (!LS.set('gym_local', b)) throw new Error('Sin espacio en el celular'); }
 
@@ -16,7 +16,7 @@ const TIPO_NOM = { empuje: 'Press de pecho', inclinado: 'Press inclinado', apert
 
 // Lo que cambia con cada acción de la cola (las mismas que entiende el script)
 const ACCION_LOCAL = {
-  saveExercise: (b, a) => { b.series = b.series.filter(x => x.uid !== a.uid).concat([{ uid: a.uid, name: a.name, day: a.day, ts: a.ts, unit: a.unit, sets: a.sets, rpe: a.rpe, notas: a.notas }]); },
+  saveExercise: (b, a) => { b.series = b.series.filter(x => x.uid !== a.uid).concat([{ uid: a.uid, name: a.name, day: a.day, ts: a.ts, unit: a.unit, sets: a.sets, rpe: a.rpe, notas: a.notas, maq: a.maq || '' }]); },
   undoById: (b, id) => { b.series = b.series.filter(x => x.uid !== id); },
   savePeso: (b, v, dia) => { b.pesos[dia] = Number(v); },
   saveCintura: (b, v, dia) => { b.cinturas[dia] = Number(v); },
@@ -29,6 +29,8 @@ const ACCION_LOCAL = {
   undoTrote: (b, id) => { b.trotes = b.trotes.filter(x => x.uid !== id); },
   saveConfig: (b, c) => { Object.assign(b.cfg, c); },
   savePaso: (b, name, p) => { b.pasos[name] = p; },
+  saveMaquinas: (b, l) => { b.maquinas = l; },
+  saveMaquinaDe: (b, id, m) => { b.series.forEach(x => { if (x.uid === id) x.maq = m; }); },
   saveAjuste: (b, name, v) => { b.ajustes[name] = v; },
   // Cambio para siempre en tu plan: ese ejercicio ya no sale (a = '') o sale otro en su lugar
   cambioPlan: (b, de, a) => { const antes = Object.keys(b.cambios).filter(k => b.cambios[k] === de); (antes.length ? antes : [de]).forEach(k => { if (k === a) delete b.cambios[k]; else b.cambios[k] = a; }); },
@@ -84,6 +86,8 @@ function ejercicioLocal(b, grupo, e, dosis, enPlan) {
       : 'Primera vez: empieza ligero y quédate con el peso que te deje ' + rango + ' reps sintiendo que podías 2 o 3 más.',
     anterior: ult ? ult.sets.map(s => ({ w: s.w, r: s.r, t: s.t, rpe: s.rpe || null })) : [], lastWhen: ult ? ddmm(ult.day) : '', sinPeso: !!e.sinPeso, musculo: e.musculo, sec: '', barra: e.barra || 0, mult: e.mult || 1,
     sugerido: null, done: !!deHoy, uid: deHoy ? deHoy.uid : '', hoySets: deHoy ? deHoy.sets : [], ajuste: b.ajustes[name] || '', patron: '', modalidad: e.modalidad, descanso: dosis.descanso, ev: e.ev, sinAnim: !!e.sinAnim, variante: e.mas ? '' : TIPO_NOM[e.tipo], tecnica: e.tecnica || '', propio: !!e.propio, editado: !!e.editado, hist: [], repsEn: {} };
+  // Con varias máquinas (varias-maquinas.js): en cuál fue cada sesión
+  if (b.maquinas.some(m => m.ej.includes(name))) ex.sesiones = mias.slice(-40).map(x => ({ u: x.uid, k: x.day, unit: x.unit, m: x.maq || '', notas: x.notas || '', s: x.sets.map(s => [s.w, s.r, s.t, s.rpe || null]) }));
   const corp = (ultimoPesoLocal(b) || 72) * 2.2046;
   if (!e.sinPeso) antes.forEach(x => {
     let e1 = 0;
@@ -154,8 +158,8 @@ function datosLocales() {
   const est = PLAN.estancados(lista, h, PLAN.rumbo(Object.assign({}, p, { peso: ultimoPesoLocal(b) || p.peso })).id === 'bajar'), descarga = est.candidatos >= 3 && est.lista.length / est.candidatos >= 0.5 ? { estancados: est.lista.map(x => x.ejercicio) } : null;
   const ayer = sumarDias(h, -1), prot7 = Object.keys(b.prot).filter(k => k < h && difDias(k, h) <= 7).map(k => b.prot[k].g).filter(Boolean), trotes = trotesLocales(b, lunes), finMes = sumarDias(b.inicio || h, 27);
   return {
-    local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.2', ia: !!claveIA(),
-    planHoy: { nombre: laDeHoy.nombre, ej: laDeHoy.ej, hoy: !!toca, dia: sigue.dia }, pasadas: pasadas, perfilPlan: p, cambios: b.cambios,
+    local: true, today: diaCorto(h), todayKey: h, nombre: p.nombre, dueno: false, perfil: true, scriptVersion: '9.4', ia: !!claveIA(),
+    planHoy: { nombre: laDeHoy.nombre, ej: laDeHoy.ej, hoy: !!toca, dia: sigue.dia }, pasadas: pasadas, perfilPlan: p, cambios: b.cambios, maquinas: b.maquinas,
     chips: grupos, grupos: grupos, sugGrupo: sug, ultimoGrupo: ultG ? grupoDe(ultG) : '', ultimoGrupoFecha: ultG ? ultG.day : '', bloquePara: grupos.reduce((a, g) => { a[g] = 'A'; return a; }, {}),
     exercises: lista, metaDias: metaD, dias: b.cfg.dias || p.dias, descargaCarrera: false, carrera: b.cfg.carrera || null, plan: null, logros: null, fotos: null, pareja: [], memoria: memoriaIA(),
     mes: b.inicio && h <= finMes ? { van: diasGym.filter(k => k >= b.inicio).length, meta: m.mes.meta, fin: finMes } : null,

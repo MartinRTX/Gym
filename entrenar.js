@@ -121,22 +121,26 @@ function verLado(base, lado) { QUIEN[base] = lado; ANIM_ABRE = base; hap('tecla'
 // con la misma función (motor.js → progresionInicio); con un script anterior, la calcula la app con tu última sesión.
 // Un solo motor: si la hoja trae el mismo motor (misma huella que motor.js) se usa lo que calculó; si no, lo calcula la app
 const motorAlDia = () => !!DATA.motorFirma && DATA.motorFirma === MOTOR.firmaProgresion();
+const rirDeRpe = rpe => vacio(rpe) ? null : Number(rpe) >= 9.5 ? 0 : Number(rpe) <= 7 ? 3 : 1.5;
 function aplicarProgresion(lista, corpKg) {
   if (DATA.descargaCarrera) return;
   const alDia = scriptAlDia() && motorAlDia();
-  const rirDe = rpe => vacio(rpe) ? null : Number(rpe) >= 9.5 ? 0 : Number(rpe) <= 7 ? 3 : 1.5;
   (lista || []).forEach(ex => {
     if (alDia && !ex.girado) return;   // girado: tú dijiste que el peso ayuda (o que no) y la hoja lo calculó al revés
-    const t = (ex.anterior || []).filter(a => a.t !== 'C' && a.t !== 'D' && Number(a.r) > 0);
-    if (!t.length || ex.done) return;
-    const series = t.map((a, i) => ({ w: Number(a.w) || 0, r: Number(a.r),
-      rir: a.rpe !== undefined ? rirDe(a.rpe) : (i === t.length - 1 && ex.rirUlt !== undefined ? ex.rirUlt : null) }));
-    const pr = MOTOR.progresionInicio({ series: series, min: ex.min, max: ex.max, paso: ex.paso || ex.step, unidad: ex.unit, mult: ex.mult,
-      barra: ex.barra, inc: ex.inc, modalidad: ex.modalidad, sinPeso: ex.sinPeso, corpKg: corpKg, nSeries: (ex.sets || []).filter(s => s.t !== 'C').length });
-    ex.prog = { accion: pr.accion, peso: pr.peso, reps: pr.reps };
-    ex.up = pr.accion === 'subir'; ex.hint = pr.mensaje;
-    ex.sets = (ex.sets || []).filter(s => s.t === 'C').concat(pr.objetivo.map(o => ({ w: o.w, r: o.r, t: 'T' })));
+    if (!ex.done) progresar(ex, corpKg);
   });
+}
+// La sugerencia de un ejercicio a partir de su última vez (ex.anterior)
+function progresar(ex, corpKg) {
+  const t = (ex.anterior || []).filter(a => a.t !== 'C' && a.t !== 'D' && Number(a.r) > 0);
+  if (!t.length) return;
+  const series = t.map((a, i) => ({ w: Number(a.w) || 0, r: Number(a.r),
+    rir: a.rpe !== undefined ? rirDeRpe(a.rpe) : (i === t.length - 1 && ex.rirUlt !== undefined ? ex.rirUlt : null) }));
+  const pr = MOTOR.progresionInicio({ series: series, min: ex.min, max: ex.max, paso: ex.paso || ex.step, unidad: ex.unit, mult: ex.mult,
+    barra: ex.barra, inc: ex.inc, modalidad: ex.modalidad, sinPeso: ex.sinPeso, corpKg: corpKg, nSeries: (ex.sets || []).filter(s => s.t !== 'C').length });
+  ex.prog = { accion: pr.accion, peso: pr.peso, reps: pr.reps };
+  ex.up = pr.accion === 'subir'; ex.hint = pr.mensaje;
+  ex.sets = (ex.sets || []).filter(s => s.t === 'C').concat(pr.objetivo.map(o => ({ w: o.w, r: o.r, t: 'T' })));
 }
 function nuevoEstado(ex, done, id) {
   const st = estadoEn(ex, { unit: ex.unit, sets: ex.sets.map(s => ({ w: s.w, r: s.r, t: s.t || 'T', ok: false })), rir: '', notas: '',
@@ -153,6 +157,7 @@ function pintarTodo() {
   DIA_PINTADO = hoy();
   GRUPOS3 = DATA.grupos && DATA.grupos.length ? DATA.grupos : PPL;
   const pend = cola(), w = wip(), viejo = state, dia = diaReg();
+  conMaquinas(DATA);   // antes que nada: los que tienen varias máquinas se ven desde la que toca
   aplicarProgresion(DATA.exercises, DATA.ultimoPeso);
   state = {};
   DATA.exercises.forEach(ex => { state[ex.name] = estadoDe(ex, KEY, fresco(), pend, w, viejo, dia); });
@@ -678,6 +683,7 @@ function tarjetaEjercicio(ex) {
         : log && log.cambio >= 1 ? html` · <b style="color:var(--ok)">↑ ${log.cambio}%</b>` : ''}`;
   } else if (enCurso) meta = html`<b style="color:var(--acc)">${hechas} de ${trabajo.length} series</b>`;
   else meta = ex.anterior.length ? 'Última (' + ex.lastWhen + '): ' + resumenSets(ex.anterior) : ex.min + '–' + ex.max + ' reps · primera vez';
+  if (ex.maq) meta = html`${nombreMaq(ex)} · ${meta}`;
   if (!st.done && esExtra(ex.name)) meta = html`<b style="color:var(--pri-t)">+ Añadido hoy</b> · ${meta}`;
   else if (!st.done && esDeOtro(ex)) meta = html`Normalmente lo hace ${ex.asignado} · ${meta}`;
   let ico;
@@ -772,7 +778,8 @@ function fotoParaEjercicio(name) {
       if (!f || !FOTO_EJ) return;
       try { const r = await achicarFoto(f, 1280); if (guardarFotoMaq(FOTO_EJ, fotoChica(r.cv))) { hap('ok'); toast('Foto guardada ✓'); } }
       catch (e) { toast(e.message); }
-      cerrarModal(); pintarEntrenar();
+      if (/^@maq-/.test(FOTO_EJ) && $('sheet').querySelector('.mq-l')) pintarMaquinas(); else cerrarModal();   // desde «Varias máquinas» se queda ahí
+      pintarEntrenar();
     });
     document.body.appendChild(inp);
   }
@@ -780,7 +787,7 @@ function fotoParaEjercicio(name) {
 }
 function verFotoMaq(name, borrar) {
   const ex = exDe(name);
-  $('sheet').innerHTML = html`<div class="row between"><div class="t2">${ex ? ex.ejercicio : 'Tu máquina'}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
+  $('sheet').innerHTML = html`<div class="row between"><div class="t2">${ex ? ex.ejercicio : (maquinaPorId(name.slice(5)) || {}).n || 'Tu máquina'}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
     html`<img class="maqfoto" style="max-height:60vh;object-fit:contain" src="${fotoMaqDe(name)}" alt="">` +
     (borrar ? html`<div class="muted" style="margin:4px 0 8px">¿Quitar esta foto? Solo se borra de este celular.</div><div class="acts"><button class="btn ghost" ${on('verFotoMaq', name)}>No</button>` +
       html`<button class="btn" ${on('quitarFotoMaq', name)}>Sí, quitarla</button></div>`
