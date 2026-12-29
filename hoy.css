@@ -212,3 +212,5 @@ body[data-dia=foco] .ex.open .ex-name { font-size: 22px; line-height: 1.15; lett
 .cl-et { padding: 4px 10px; border-radius: 99px; background: var(--pri-weak); color: var(--pri-t); font-size: 13px; font-weight: 700; }
 .cl-barra { height: 8px; border-radius: 99px; background: var(--card2); overflow: hidden; } .cl-barra i { display: block; width: 62%; height: 100%; border-radius: inherit; background: var(--pri); }
 #clNota { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); } #clNota:not(:empty) { margin-top: 10px; }
+/* Regresarse de una rutina que no era (v13.7) */
+.dia-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 -6px; } .dia-cab .dia-volver { margin: 0 0 0 -6px; } .dia-cab .link { min-height: 44px; margin: 0; padding: 0 2px; color: var(--muted); }

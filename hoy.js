@@ -61,11 +61,18 @@ function rutinasPasadas(tipo) {
   return dias.map(d => ({ k: d.k, ej: d.ej.filter(n => exDe(n) && delDia(exDe(n), tipo)) }))
     .filter(d => tipo === 'Full' ? new Set(d.ej.map(n => exDe(n).group)).size >= 2 : d.ej.length >= (tipo === 'Core' ? 1 : 2)).slice(0, 8);
 }
+const sinPrevia = r => { const x = Object.assign({}, r); delete x.previa; return x; };
+const nombreRutina = r => r.nombre || TIPOS_DIA[r.tipo][0];
 function nuevaRutina(tipo, ej, origen, zonas) {
   const antes = rutinaHoy(), cal = PLAN.calentamiento(perfilDia(), tipo).map(c => Object.assign({ ok: false }, c));
   // Si ya calentaste hoy (cambiaste de rutina a la mitad), no se repite
   if (antes) cal.forEach(c => { const v = antes.cal.find(x => x.id === c.id); if (v) c.ok = v.ok; });
+  /** @type {any} */
   const r = { tipo: tipo, zonas: zonas || [], origen: origen, cal: cal, ej: ej, act: [], ver: '', empezada: false, meta: Math.max(1, sugeridaDia(tipo, zonas || []).length) };
+  // La que tenías no se pierde: «Volver a la que tenías» la regresa. Pasear por los días de una pasada no cuenta como tener otra
+  const paseo = antes && antes.origen === 'pasada' && origen === 'pasada' && antes.tipo === tipo && !antes.empezada;
+  const previa = antes && antes.ej.length && !paseo ? sinPrevia(antes) : antes ? antes.previa : null;
+  if (previa) r.previa = previa;
   guardarRutina(r); OPEN = ''; DIA.edita = ''; DIA.editar = false;
   if (GRUPOS3.concat(['Core']).includes(tipo)) { GRUPO = tipo; GRUPO_MANUAL = true; GRUPO_DIA = hoy(); }
   return r;
@@ -151,7 +158,7 @@ function verTipos() {
   const r = rutinaHoy(), sigue = r && (r.ej.length || r.empezada) ? r : null, av = sigue ? avanceRutina(r) : null;
   const min = pl ? Math.round(pl.ej.reduce((a, n) => a + minEjercicio(n, true), 0) + 8) : 0;
   return html`<h1 class="dia-t">¿Qué vamos a entrenar hoy?</h1><div class="dia-cuad">${Object.keys(TIPOS_DIA).map(t => html`<button class="dia-op" ${on('diaTipo', t)}>${DIB(dib[t])}<b>${TIPOS_DIA[t][0]}</b><small>${TIPOS_DIA[t][1]}</small></button>`)}</div>` +
-    html`${sigue ? html`<button class="dia-plan" ${on('diaVolver')}><span><b>Seguir con tu rutina de ${(r.nombre || TIPOS_DIA[r.tipo][0]).toLowerCase()}</b><small>${r.empezada ? av.pct + ' % hecho' : plural(r.ej.length, 'ejercicio', 'ejercicios') + ', sin empezar'}</small></span>${ICO_FLECHA}</button>` : pl ? html`<button class="dia-plan" ${on('diaPlan')}><span><b>${pl.hoy ? 'Tu plan de hoy' : 'Hoy descansas. Lo que sigue'}: ${pl.nombre}</b><small>${pl.ej.length} ejercicios, ${min} min</small></span>${ICO_FLECHA}</button>` : ''}`;
+    html`${sigue ? html`<button class="dia-plan" ${on('diaVolver')}><span><b>Seguir con tu rutina de ${(r.nombre || TIPOS_DIA[r.tipo][0]).toLowerCase()}</b><small>${r.empezada ? av.pct + ' % hecho' : plural(r.ej.length, 'ejercicio', 'ejercicios') + ', sin empezar'}</small></span>${ICO_FLECHA}</button>` : pl ? html`<button class="dia-plan" ${on('diaPlan')}><span><b>${pl.hoy ? 'Tu plan de hoy' : 'Hoy descansas. Lo que sigue'}: ${pl.nombre}</b><small>${pl.ej.length} ejercicios, ${min} min</small></span>${ICO_FLECHA}</button>` : ''}${sigue ? html`<button class="link dia-saltar" ${on('diaQuitarRutina')}>Quitar esta rutina</button>` : ''}`;
 }
 /* ----- 2. Qué músculos, la sugerida o una pasada ----- */
 function verMusculos() {
@@ -165,7 +172,7 @@ function verMusculos() {
 function verRutina(r) {
   const pas = r.origen === 'pasada' ? rutinasPasadas(r.tipo) : [], obj = OBJETIVO_TXT[perfilDia().objetivo];
   const de = { sugerida: 'Sugerida para ' + obj, pasada: 'Lo que hiciste ese día', plan: 'De tu plan', nueva: 'Agrega los ejercicios que quieras' }[r.origen] || '';
-  return html`${volverDia('Cambiar')}<h1 class="dia-t">${r.nombre || TIPOS_DIA[r.tipo][0]}</h1><p class="dia-s">${de}</p>${
+  return html`<div class="dia-cab">${volverDia('Cambiar')}<button class="link" ${on('diaQuitarRutina')}>Quitar esta rutina</button></div><h1 class="dia-t">${r.nombre || TIPOS_DIA[r.tipo][0]}</h1><p class="dia-s">${de}</p>${r.previa ? html`<button class="dia-plan" ${on('diaPrevia')}><span><b>Volver a la que tenías: ${nombreRutina(r.previa)}</b><small>${plural(r.previa.ej.length, 'ejercicio', 'ejercicios')}${r.previa.empezada ? ', ya empezada' : ''}</small></span>${ICO_FLECHA}</button>` : ''}${
     pas.length ? html`<div class="dia-chips" role="group" aria-label="Rutinas pasadas">${pas.map(d => html`<button class="${d.k === r.k ? 'on' : ''}" aria-pressed="${d.k === r.k ? 'true' : 'false'}" ${on('diaPasada', d.k)}>${diaCorto(d.k)}</button>`)}</div>` : ''}` +
     html`${r.cal.length ? html`<h2 class="dia-h2">Calentamiento<span class="num">${r.cal.reduce((a, c) => a + c.min, 0)} min</span></h2><div class="dia-lista">${r.ej.length ? r.cal.map((c, i) => filaCal(c, i, false))
       : html`<div class="dia-fila">${DIB('cal_' + r.cal[0].id)}<div class="txt"><b>${plural(r.cal.length, 'movimiento', 'movimientos')} para entrar en calor</b><span>Van antes de tus ejercicios</span></div></div>`}</div>` : ''}` +
@@ -206,7 +213,7 @@ function verEntrenando(r) {
     html`<h2 class="dia-h2">${r.nombre || TIPOS_DIA[r.tipo][0]}${r.ej.length ? html`<button class="link" ${on('diaModoEditar')}>${DIA.editar ? 'Listo' : 'Editar'}</button>` : ''}</h2><div class="dia-lista">${
       r.cal.length && !DIA.editar ? html`<div class="dia-fila viva cal${calOk === r.cal.length ? ' ok' : ''}${!calOk && !r.ej.some(n => state[n].sets.some(s => s.ok) || cardDone(n)) ? ' sigue' : ''}"><button class="cuerpo" ${on('diaVer', 'cal')}>${DIB('cal_' + r.cal[0].id)}<div class="txt"><b>Calentamiento</b><span>${calOk ? calOk + ' de ' + r.cal.length + ' listos' : plural(r.cal.length, 'movimiento', 'movimientos')}</span></div></button><span class="min num">${r.cal.reduce((a, c) => a + c.min, 0)} min</span><button class="dia-chk" role="checkbox" aria-checked="${calOk === r.cal.length ? 'true' : 'false'}" aria-label="Calentamiento hecho" ${on('diaCalTodo')}>${crudo(ICO.check)}</button></div>` : ''}${
       r.ej.map((n, i) => DIA.editar && !cardDone(n) ? filaEjercicio(n, i, r) : filaViva(n, r, n === sig && (calOk || !r.cal.length || state[n].sets.some(s => s.ok) || pend.length < r.ej.length)))}${filaMas('Agregar otro ejercicio')}</div>` +
-    html`${pend.length && !DIA.editar ? html`<button class="dia-plan" ${on('diaTodo')}><span><b>Registrar todo de una vez</b><small>Entrena sin el teléfono y al final solo confirmas</small></span>${ICO_FLECHA}</button>` : ''}<button class="link dia-saltar" ${on('diaOtraRutina')}>Entrenar otra cosa</button><div class="dia-pie fina" id="diaPie">${crudo(pieDia(r))}</div>`;
+    html`${pend.length && !DIA.editar ? html`<button class="dia-plan" ${on('diaTodo')}><span><b>Registrar todo de una vez</b><small>Entrena sin el teléfono y al final solo confirmas</small></span>${ICO_FLECHA}</button>` : ''}<button class="link dia-saltar" ${on('diaOtraRutina')}>Entrenar otra cosa</button><button class="link dia-saltar quitar" ${on('diaQuitarRutina')}>Quitar esta rutina</button><div class="dia-pie fina" id="diaPie">${crudo(pieDia(r))}</div>`;
 }
 /* ----- 5. Un ejercicio en foco: solo él (o los que haces a la vez, en pestañas) ----- */
 function verFoco(r) {
@@ -400,7 +407,27 @@ function diaTodoGuardar() {
 }
 function diaVolver() { DIA.paso = ''; hap('tecla'); pintarEntrenar(); window.scrollTo(0, 0); }
 function diaSeguir() { iniciarSesion(); DIA.paso = 'entrenar'; pintarEntrenar(); }
-// La rutina de hoy no se borra hasta que armas otra: si te arrepientes, «Seguir con tu rutina» te regresa
+// v13.7: te equivocaste de rutina. Quitarla te deja como al abrir la app; lo que ya registraste no se toca
+function diaQuitarRutina() {
+  const r = rutinaHoy(); if (!r) return;
+  const ses = sesion(), man = [GRUPO, GRUPO_MANUAL, GRUPO_DIA], sinNada = !!ses.start && !ses.log.length && !seriesSesion(), par = superserie();
+  LS.del('gym_rut_' + hoy()); if (par) LS.del('gym_super_' + hoy());
+  if (sinNada) { LS.del('gym_ses_' + hoy()); detenerRest(); soltarPantalla(); }   // el reloj que corría era de la que quitaste
+  OPEN = ''; DIA.zonas = []; DIA.editar = false; GRUPO_MANUAL = false; hap('tecla'); irPaso('tipo');
+  toast('Quitaste la rutina de ' + nombreRutina(r).toLowerCase() + (sinNada || !seriesSesion() ? '' : '. Lo que ya hiciste sigue guardado'), '', { txt: 'Deshacer', fn: () => {
+    guardarRutina(r); if (par) LS.set('gym_super_' + hoy(), par); if (sinNada && !sesion().start) guardarSesion(ses);
+    [GRUPO, GRUPO_MANUAL, GRUPO_DIA] = man; OPEN = ''; irPaso('');
+  } });
+}
+// Vuelve la que tenías antes de tocar otra (y la de ahora queda como la anterior, por si te arrepientes otra vez)
+function diaPrevia() {
+  const r = rutinaHoy(); if (!r || !r.previa) return;
+  const v = r.previa; v.cal.forEach(c => { const x = r.cal.find(y => y.id === c.id); if (x && x.ok) c.ok = true; });
+  v.previa = r.ej.length ? sinPrevia(r) : null; if (!v.previa) delete v.previa;
+  guardarRutina(v); OPEN = ''; if (GRUPOS3.concat(['Core']).includes(v.tipo)) { GRUPO = v.tipo; GRUPO_MANUAL = true; GRUPO_DIA = hoy(); }
+  hap('tecla'); irPaso('');
+}
+// La rutina de hoy no se borra hasta que la quitas o armas otra: si te arrepientes, «Seguir con tu rutina» te regresa
 function diaOtraRutina() { OPEN = ''; irPaso('tipo'); }
 // El siguiente ejercicio de tu rutina (lo usa guardar(), en series.js)
 function siguienteDia(actual) {

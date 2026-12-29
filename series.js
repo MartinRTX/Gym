@@ -953,7 +953,8 @@ function despedirTarjeta(base, luego) {
 // La tarjeta terminada se desliza a "Completados" en vez de saltar (Chrome; sin efecto si no lo soporta)
 function conTransicion(fn) {
   const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (document.startViewTransition && !quieto) document.startViewTransition(fn); else fn();
+  if (!document.startViewTransition || quieto) return fn();
+  document.startViewTransition(fn).ready.catch(() => {});   // otra empezó antes de que ésta acabara: solo se salta la animación
 }
 function quitarRegistro(name) {
   const st = state[name];
