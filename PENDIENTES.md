@@ -16,6 +16,11 @@ Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
 `SCRIPT_ESPERADO` (en `app.js`, junto a `VERSION_APP`) ≤ `SCRIPT_VERSION` en `AppGym.js`. El `versionName` del APK sale de `VERSION_APP`.
 
+## v13.7 (29/12): regresarse de una rutina que no era
+
+- «Quitar esta rutina» en la rutina, entrenando y en «¿Qué vamos a entrenar hoy?», siempre con Deshacer. Lo registrado no se toca; si no habías hecho nada, también para el reloj de la sesión.
+- Tocar otra ya no pierde la que tenías: queda en `r.previa` (solo una) y sale «Volver a la que tenías».
+
 ## v13.6 (29/12): peso para empezar en ejercicios nuevos
 
 - Un ejercicio con peso y sin historial muestra «Para empezar: 40 a 50 lb», de cuál sale y «Usar». Nunca se llena solo. Se apaga en Ajustes › Entrenamiento (`pesoInicio`). «De dónde sale» deja elegir otro de referencia (`gym_teorico`).
