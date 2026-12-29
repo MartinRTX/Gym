@@ -50,12 +50,16 @@ body[data-tab=Comida] #sync.ok { color: var(--text); background: var(--card); bo
 .cm-op button { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 2px 11px; border: 0; border-radius: 16px; background: var(--card2); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 650; }
 .cm-op .icon { width: 24px; height: 24px; }
 /* Tu día */
-#vComida .porcomida { padding: 16px 16px 8px; margin-top: 14px; } .porcomida > .row { align-items: baseline; gap: 10px; } .porcomida > .row .muted { text-align: right; }
-.cm-mom { padding: 12px 0; border-top: 1px solid var(--line); } .porcomida > .row + .cm-mom { border-top: 0; }
+#vComida .porcomida { padding: 16px 12px 12px; margin-top: 14px; } .porcomida > .row { align-items: baseline; gap: 10px; } .porcomida > .row .muted { text-align: right; }
+/* v13.4: cada comida en su recuadro; en la que estás anotando, borde del color de énfasis y «Se anota aquí» relleno.
+   El borde mide lo mismo en todas (2 px con la línea fina adentro): al cambiar de comida nada se mueve */
+.porcomida > .row { padding: 0 4px; }
+.cm-mom { margin-top: 10px; padding: 9px 12px; border: 2px solid transparent; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); }
+.cm-mom.on { border-color: var(--pri); background: color-mix(in srgb, var(--pri) 6%, var(--card)); box-shadow: none; }
 .cm-mh { display: flex; align-items: center; gap: 10px; }
 .cm-mt { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
 .cm-mt b { display: block; font-size: 16.5px; font-weight: 700; } .cm-mt small { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
-.cm-mt em { margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--pri-weak); color: var(--pri-t); font-size: 11.5px; font-style: normal; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+.cm-mt em { margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--pri); color: var(--on-pri); font-size: 11.5px; font-style: normal; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
 .cm-mas { flex: none; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--card2); color: var(--pri-t); font-size: 24px; font-weight: 600; line-height: 1; padding: 0 0 3px; } .cm-mom.on .cm-mas { background: var(--pri); color: var(--on-pri); }
 #vComida .eaten { display: block; margin-top: 6px; }
 #vComida .eaten button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 9px 0; border: 0; border-radius: 0; background: none; text-align: left; font-size: 14.5px; line-height: 1.3; }

@@ -53,6 +53,10 @@ En GitHub corren solas: "Pruebas" (revisar + unidad + pantalla), "APK Android" (
 En Gym-script: "Publicar script" (revisa en todas las ramas; en `main` hace `clasp push`, versión nueva,
 actualiza la MISMA implementación y prueba que conteste "Clave incorrecta").
 
+## v13.4 (29/12)
+
+- **Comida › Tu día:** cada comida va en su recuadro; en la que se está anotando, borde del color de énfasis y la etiqueta «Se anota aquí» rellena.
+
 ## v13.3 (28/12)
 
 - **Hora de cada aviso** en Ajustes › Avisos (`horaAviso` en `comida-dia.js`, guardada en `gym_cfg_hora_<aviso>`): peso, cintura, proteína, calorías, pasos, dormir y semana del reloj. De fábrica, peso y cintura salen a las 5 am (antes 7 y 8).
