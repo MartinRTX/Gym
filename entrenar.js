@@ -799,7 +799,7 @@ function verFotoMaq(name, borrar) {
 /* ----- Animación del movimiento (animaciones.js): se dibuja sola, sin video ni internet ----- */
 // Lugar para la animación: se monta sola en cuanto aparece en pantalla (ver montarAnimaciones)
 function placaAnimacion(ex, st, grande) {
-  if (!window.ANIM || !ajuste('animaciones', true) || !ex || ex.sinAnim) return '';   // sinAnim: no hay dibujo de ese movimiento (mejor nada que uno equivocado)
+  if (!window.ANIM || !ajuste('animaciones', true) || !ex || !tieneAnim(ex)) return '';   // sinAnim: no hay dibujo de ese movimiento (mejor nada que uno equivocado); se puede crear con IA (anim-ia.js)
   const sig = st && st.sets ? st.sets.find(x => !x.ok && x.t !== 'C') : null;
   return html`<div class="anim-ej${grande ? ' grande' : ''}" data-ej="${ex.name}" data-reps="${sig && Number(sig.r) > 0 ? Number(sig.r) : 0}"></div>`;
 }
@@ -811,7 +811,7 @@ function montarAnimaciones() {
     if (!ex) return;
     try {
       const fase = document.createElement('div'); fase.className = 'anim-fase';
-      ANIM.montar(el, ex, { reps: Number(el.getAttribute('data-reps')) || 0, textoFase: fase });
+      ANIM.montar(el, ex, { reps: Number(el.getAttribute('data-reps')) || 0, textoFase: fase, mov: movDe(ex) });
       el.appendChild(fase);
     } catch (e) { el.remove(); registrarError('Animación de ' + ex.ejercicio + ': ' + e.message, 'montarAnimaciones', e.stack); }
   });
@@ -884,8 +884,8 @@ function verTecnica(name) {
   const puntos = (ex.tecnica || '').split(/\s*·\s*/).filter(Boolean);
   const buscar = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.ejercicio + ' técnica correcta');
   $('sheet').innerHTML = html`<div class="row between"><div class="t2" style="padding-right:8px">${ex.ejercicio}</div><button class="btn ghost sm" ${on('cerrarModal')}>✕</button></div>` +
-    html`${placaAnimacion(ex, state[name] || null, true)}` +
-    (window.ANIM && ajuste('animaciones', true) ? html`<div class="muted anim-tempo">${ANIM.tempoTexto(ex.tempo)}${ex.tempo ? '' : ' · tempo de hipertrofia; cámbialo en el Catálogo (columna W, ej. 3-1-1-0)'}</div>` : '') +
+    html`${placaAnimacion(ex, state[name] || null, true)}${botonAnim(ex, true)}` +
+    (window.ANIM && ajuste('animaciones', true) && tieneAnim(ex) ? html`<div class="muted anim-tempo">${ANIM.tempoTexto(ex.tempo)}${ex.tempo ? '' : ' · tempo de hipertrofia; cámbialo en el Catálogo (columna W, ej. 3-1-1-0)'}</div>` : '') +
     html`${reproductor(ex.media)}` +
     (puntos.length ? html`<ol class="tecnica">${puntos.map(p => html`<li>${p.charAt(0).toUpperCase() + p.slice(1)}</li>`)}</ol>` : html`<div class="muted" style="margin:10px 0">Sin técnica escrita: agrégala en la columna R del Catálogo.</div>`) +
     html`<div class="muted" style="font-size:13.5px;margin:4px 0 2px"><b style="color:var(--text)">Cómo anotar el peso:</b> ${ex.howTo || '—'} · ${ex.min}–${ex.max} reps</div>` +

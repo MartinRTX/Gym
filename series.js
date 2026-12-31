@@ -163,6 +163,7 @@ function cuerpoEjercicio(ex, st) {
   const animH = placaAnimacion(ex, st, facil);
   let h = selectorMaquina(ex);
   h += fotoH || animH ? html`<div class="exvis${fotoH && animH ? ' dos' : ''}">${fotoH}${animH}</div>` : '';
+  h += botonAnim(ex, false);
   if (!foto && facil) h += html`<button class="exfoto-vacia" ${on('fotoParaEjercicio', fotoDeEj(ex))}>Tómale foto a tu máquina<small>Para reconocerla la próxima vez</small></button>`;
   h += html`<div class="row between" style="margin-bottom:10px"><div class="muted">${ex.min}–${ex.max} reps · ${ex.howTo}${
     vars.length ? html` <button class="equipo" ${on('elegirCambio', ex.name)}>${ex.modalidad || 'Equipo'} ⇄</button>` : ''}</div>` +

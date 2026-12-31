@@ -270,19 +270,39 @@ function proxSerieTexto() {
   const partes = [una(esPar(n) ? n : base, esPar(n) ? PAR.nombre + ' ' : 'Tú '), state[otro] && state[otro].sets.some(y => y.ok) ? una(otro, esPar(n) ? 'Tú ' : PAR.nombre + ' ') : ''].filter(Boolean);
   return partes.length ? ej.split(' (')[0] + ' · ' + partes.join(' · ') : '';
 }
-function programarAviso(r) {
-  if (!NATIVO || !r || !ajuste('reloj', true)) return;
+// v13.9: con el APK nuevo el descanso también se ve corriendo en la barra de notificaciones (Descanso.java), con +30 s y Omitir;
+// ahí mismo sale el aviso del final. Con uno anterior, solo el aviso del final, como siempre.
+let PIDIO_AVISOS = false;
+async function programarAviso(r) {
+  if (!NATIVO || !r) return;
+  const sigue = () => { const s = LS.get('gym_rest', null); return !!s && s.end === r.end; };
+  const pon = () => nativo('GymNativo', 'temporizador', { fin: r.end, texto: proxSerieTexto() || 'Prepárate para la siguiente serie', alFinal: proxSerieTexto() || 'Terminó tu descanso de ' + mmss(r.dur), avisar: ajuste('reloj', true) });
+  let x = await pon();
+  if (x && !x.ok && !PIDIO_AVISOS) { PIDIO_AVISOS = true; await nativo('LocalNotifications', 'requestPermissions'); if (sigue()) x = await pon(); }
+  if (x) quitarAvisoFinal(); else if (sigue()) avisoFinal(r);
+}
+const quitarAvisoFinal = () => nativo('LocalNotifications', 'cancel', { notifications: [{ id: AVISO_ID }] });
+// Le picaste a +30 s u Omitir en la notificación: la app se pone igual
+function sincronizarRest(x) {
+  const r = LS.get('gym_rest', null);
+  if (!r || !x) return;
+  if (x.omitido) return detenerRest();
+  if (x.fin > Date.now() && Math.abs(x.fin - r.end) > 500) { r.dur = Math.max(1, Math.round(r.dur + (x.fin - r.end) / 1000)); r.end = x.fin; r.fired = false; LS.set('gym_rest', r); arrancarRest(); }
+}
+function revisarRestNativo() { if (NATIVO && LS.get('gym_rest', null)) nativo('GymNativo', 'estadoTemporizador').then(sincronizarRest); }
+function avisoFinal(r) {
+  if (!ajuste('reloj', true)) return;
   const agendar = () => nativo('LocalNotifications', 'schedule', { notifications: [{
     id: AVISO_ID, title: '¡Siguiente serie!', body: proxSerieTexto() || 'Terminó tu descanso de ' + mmss(r.dur), channelId: 'descanso',
     schedule: { at: new Date(r.end), allowWhileIdle: true } }] });
-  nativo('LocalNotifications', 'cancel', { notifications: [{ id: AVISO_ID }] }).then(() => {
+  quitarAvisoFinal().then(() => {
     if (canalListo) return agendar();
     canalListo = true;
     return nativo('LocalNotifications', 'createChannel', { id: 'descanso', name: 'Fin del descanso',
       description: 'Te avisa cuando toca la siguiente serie', importance: 5, visibility: 1, vibration: true }).then(agendar);
   });
 }
-function cancelarAviso() { if (NATIVO) nativo('LocalNotifications', 'cancel', { notifications: [{ id: AVISO_ID }] }); }
+function cancelarAviso() { if (NATIVO) { quitarAvisoFinal(); nativo('GymNativo', 'quitarTemporizador'); } }
 function arrancarRest() { tickRest(); clearInterval(restInt); restInt = setInterval(tickRest, 250); }
 function sumarRest(seg) { const r = LS.get('gym_rest', null); if (!r) return; r.end += seg * 1000; r.dur += seg; r.fired = false; LS.set('gym_rest', r); programarAviso(r); tickRest(); }
 function detenerRest() { LS.del('gym_rest'); clearInterval(restInt); restInt = null; ocultarRest(); cancelarAviso(); enfoque(false); }

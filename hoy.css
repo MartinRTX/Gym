@@ -216,3 +216,19 @@ body[data-dia=foco] .ex.open .ex-name { font-size: 22px; line-height: 1.15; lett
 .dia-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 -6px; } .dia-cab .dia-volver { margin: 0 0 0 -6px; } .dia-cab .link { min-height: 44px; margin: 0; padding: 0 2px; color: var(--muted); }
 /* Respaldo (v13.8) */
 .copia > div { padding: 13px 16px; } .copia > div + div { border-top: 1.5px solid var(--line); } .copia small, .copia b, .copia span { display: block; } .copia small, .copia span { color: var(--muted); font-size: 14px; } .copia b { line-height: 1.35; } .aj2 > .btn.block + .btn.block { margin-top: 10px; } .aj-val { font-style: normal; color: var(--muted); font-weight: 600; white-space: nowrap; }
+/* Cuántos ejercicios lleva la rutina (v13.9) */
+.dia-cuantos { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 6px 8px 6px 16px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.dia-cuantos span { flex: 1; font-weight: 600; } .dia-cuantos b { min-width: 34px; text-align: center; font-size: 20px; }
+.dia-cuantos button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--pri-weak); color: var(--pri-t); font-size: 23px; font-weight: 600; line-height: 1; } .dia-cuantos button:disabled { background: var(--line); color: var(--muted); }
+/* Animaciones con IA (v13.9) */
+.an-nombre { margin: -2px 0 10px; font-size: 18px; font-weight: 700; } .an-link { display: block; min-height: 44px; margin: 0 auto; } #sheet #anVer { margin-bottom: 14px; }
+.an-crear { display: block; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--pri-weak); color: var(--pri-t); font: inherit; font-weight: 650; } .an-crear.grande { margin: 12px 0; }
+.an-esq { position: relative; height: 210px; border-radius: 18px; } .an-duda { padding: 14px 16px; border-radius: 18px; background: var(--pri-weak); } .an-duda p { margin: 4px 0 0; line-height: 1.35; }
+/* Compartir una rutina (v13.9) */
+.co-que { margin: 0 0 14px; } .co-que b { display: block; font-size: 20px; } .co-que span { color: var(--muted); }
+.co-como { margin-top: 18px; padding: 14px 16px; border-radius: 18px; background: var(--pri-weak); } .co-como p { margin: 2px 0 12px; font-size: 15px; line-height: 1.35; } .co-como p:last-child { margin-bottom: 0; }
+.co-lista { margin: 4px 0 16px; } .co-app { display: flex; align-items: center; justify-content: center; text-decoration: none; } .co-app + .nv-nota { margin: 10px 0; } .co-app ~ .co-lista { margin-top: 18px; }
+.co-fila { width: 100%; text-align: left; font: inherit; color: inherit; } .co-guardadas { margin-top: 8px; }
+.co-tit { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .co-btn { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--pri-weak); color: var(--pri-t); font: inherit; font-weight: 650; }
+.co-links { display: flex; gap: 18px; }
+.co-lista + .nv-nota { margin-bottom: 14px; }
