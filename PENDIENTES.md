@@ -16,6 +16,16 @@ Actualizado: 03/12/2026. Pega este archivo (o su link) al empezar un chat nuevo.
 Versiones que deben ir juntas: `VERSION_APP` en `app.js` = `VERSION` en `sw.js` (`herramientas/revisar.js` falla si no).
 `SCRIPT_ESPERADO` (en `app.js`, junto a `VERSION_APP`) ≤ `SCRIPT_VERSION` en `AppGym.js`. El `versionName` del APK sale de `VERSION_APP`.
 
+## v13.9 (30/12): compartir rutinas, animaciones con IA y el descanso en la barra
+
+- `compartir.js`: «Compartir» en la rutina (por empezar o empezada). La rutina va completa dentro del link, después de `#rutina=` (JSON comprimido en base64url): no se guarda en ningún servidor. Van ejercicios y sus animaciones, nunca pesos ni registros. `leerRutina`/`revisarRutina` limpian lo que llega; los ejercicios que faltan se crean al tocar «Usarla hoy» (`crearEjercicio`, en `nuevo.js`, celular u hoja).
+- Se manda con el menú de Android (plugin `compartir`, porque el WebView no trae `navigator.share`). Entre Pixel 6 o más nuevos se comparte juntando los teléfonos: eso lo hace Android, no la app. En el navegador, «Abrir en mi app Gym» usa `gymmb://rutina/…` (`preparar-android.js` lo registra).
+- `anim-ia.js`: la IA contesta posiciones del cuerpo (grados) al empezar y al terminar, y `animaciones.js` (`limpiarMovimiento`, `deMovimiento`) las revisa y las dibuja. Si le falta información, pregunta. Con clave propia acepta fotos; con hoja y sin clave usa la acción `chat` del script, solo texto. Se guardan en `gym_anim_ej`. 24 ya vienen listas (`MOV_LISTOS`).
+- `Descanso.java`: el descanso en la barra de notificaciones con cuenta regresiva, +30 s y Omitir; en Android 16 pide salir junto a la hora. También da el aviso del final. Permiso nuevo `USE_EXACT_ALARM` para que llegue a tiempo.
+- «Cuántos ejercicios» en la rutina: de 1 a 12, agrega el que mejor completa lo que falta.
+- **Hay que reinstalar el APK** para el descanso en la barra, el menú de compartir y abrir links en la app. Con el anterior todo lo demás funciona y «Compartir» copia el link.
+- Falta probar en teléfonos de verdad: juntar dos Pixel, la notificación en Android 16 y la IA real con ejercicios raros.
+
 ## v13.8 (29/12): respaldo que sí se puede restaurar
 
 - `respaldo.js`, Ajustes › Respaldo: guardar una copia, restaurarla (dice antes qué trae y qué se perdería), deshacer, y recordatorio sin hoja (nunca, semana o mes, y la hora). En un celular nuevo: «Tengo una copia de mis datos» en la primera pregunta.

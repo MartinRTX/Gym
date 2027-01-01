@@ -52,6 +52,8 @@ const ALMACEN = {
   gym_descarga: 'semana de descarga adelantada', gym_descarga_no_: 'no proponer descarga esta semana (por lunes)',
   gym_debrief_: 'resumen de la IA al terminar (por fecha)', gym_ready_: 'cómo llegaste al gym (por fecha)', gym_fotomaq: 'fotos de máquinas de antes (pasaron a IndexedDB)',
   gym_teorico: 'de cuál ejercicio elegiste calcular el peso para empezar en uno nuevo',
+  gym_anim_ej: 'animaciones que hiciste con la IA (por ejercicio)',
+  gym_compartidas: 'rutinas que te compartieron', gym_rut_link: 'una rutina compartida que abriste antes de terminar tu configuración',
   gym_maq_sel: 'en cuál máquina haces cada ejercicio que tiene varias (la última que elegiste)',
   // Entrenar en pareja
   gym_pareja: 'con quién entrenas hoy', gym_par_: 'lo último de tu compañero', gym_parmap_: 'qué ejercicio de él va con cuál tuyo (por fecha)',
@@ -235,6 +237,7 @@ async function consumirAccion() {
   if (r && r.url) abrirAccion(r.url);
 }
 function abrirAccion(url) {
+  if (/^gymmb:\/\/rutina\//.test(url)) return void recibirRutina(url);   // una rutina que te compartieron (compartir.js)
   const a = String(url || '').replace(/^gymmb:\/\/accion\//, '').split(/[/?#]/)[0];
   if (!DATA || !a) return;
   cerrarModal(); cerrarTeclado();
@@ -364,6 +367,7 @@ function iniciarNativo() {
   if (!NATIVO || NATIVO_LISTO) return;
   NATIVO_LISTO = true;
   try { window.Capacitor.addListener('GymNativo', 'accion', () => consumirAccion()); } catch (e) { /* APK anterior: sin widgets */ }
+  try { window.Capacitor.addListener('GymNativo', 'temporizador', sincronizarRest); } catch (e) { /* APK anterior: sin descanso en la barra */ }
   // Tocar un aviso (ej. el de pesarte) abre lo suyo
   try { window.Capacitor.addListener('LocalNotifications', 'localNotificationActionPerformed', e => {
     const a = e && e.notification && e.notification.extra && e.notification.extra.accion;
@@ -623,6 +627,8 @@ function arrancar() {
       toast('App configurada ✓');
     }
   }
+  const conRutinaLink = /^#rutina=/.test(location.hash) ? location.hash : '';
+  window.addEventListener('hashchange', () => { if (/^#rutina=/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', location.pathname); recibirRutina(h); } });
   const g = p.get('g');
   if (g) { GRUPO = g; OPEN = null; GRUPO_MANUAL = true; GRUPO_DIA = hoy(); }
   if (p.toString() || location.hash) history.replaceState(null, '', location.pathname);
@@ -651,6 +657,7 @@ function arrancar() {
       navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
     });
   }
+  if (conRutinaLink) setTimeout(() => recibirRutina(conRutinaLink), 300); else setTimeout(recibirPendiente, 600);
   if (!API || !KEY) return abrirInicio();   // primera vez: las preguntas y tu plan (bienvenida.js)
 
   limpiarDiasViejos(60);
@@ -663,7 +670,7 @@ function arrancar() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && RECARGA_PENDIENTE && !fotoOcupada()) return location.reload();   // la versión nueva, al salir de la app
     if (document.visibilityState === 'visible') {
-      revisarDia(); enviar(); refrescar(); tickRest();
+      revisarRestNativo(); revisarDia(); enviar(); refrescar(); tickRest();
       if (NATIVO && DATA) { consumirAccion(); tomarColaWidget(); leerSalud(); }
       if (sesionActiva()) pedirPantalla();
     }
@@ -671,11 +678,11 @@ function arrancar() {
   setInterval(enviar, 30000);
   setInterval(tickSesion, 15000);
   setTimeout(subirErrores, 8000);
-  if (LS.get('gym_rest', null)) arrancarRest();
+  if (LS.get('gym_rest', null)) { arrancarRest(); revisarRestNativo(); }
   if (sesionActiva()) pedirPantalla();
   if (DATA) avisarRestaurada();
 }
-const VERSION_APP = 'v13.8';
+const VERSION_APP = 'v13.9';
 // Versión del script de Apps Script que espera esta app (SCRIPT_VERSION en AppGym.js); si la hoja trae una anterior, Ajustes avisa
 const SCRIPT_ESPERADO = '9.4';
 const versionNum = v => String(v || '0').split('.').map(Number).reduce((a, x, i) => a + x / Math.pow(100, i), 0);

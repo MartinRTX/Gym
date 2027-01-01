@@ -736,6 +736,170 @@
     return POR_MUSCULO[sinAcento(ex.musculo)] || ({ Push: 'pressPlano', Pull: 'remoSentado', Legs: 'sentadilla', Core: 'crunch' })[ex.group] || 'curl';
   }
 
+  /* =============== Movimientos descritos (v13.9): los arma la IA o llegan en una rutina compartida ===============
+     Un movimiento son las posiciones de las articulaciones al empezar y al terminar, en grados de anatomía (cuánto se dobla
+     la rodilla, cuánto sube el brazo…), nunca código. limpiarMovimiento() deja pasar solo lo que un cuerpo puede hacer. */
+  const LADO = { torso: [-100, 120, 0], cadera: [-30, 135, 0], rodilla: [0, 145, 0], hombro: [-75, 190, 0], codo: [0, 150, 0], tobillo: [-50, 40, 0], encoge: [0, 1, 0], cadera2: [-60, 135, null], rodilla2: [0, 145, null] };
+  const FRENTE = { brazo: [-10, 180, 0], codo: [-150, 150, 0], fondo: [0.25, 1, 1], pierna: [-15, 80, 0], rodilla: [-70, 70, 0], inclina: [-45, 45, 0], giro: [-14, 14, 0], encoge: [0, 1, 0] };
+  const FIJO = ['pies', 'cadera', 'rodillas', 'manos'], APOYO = ['nada', 'piso', 'asiento', 'respaldo', 'pecho', 'muslos', 'brazos', 'barra', 'cajon'], CARGA = ['manos', 'espalda', 'cadera', 'tobillos', 'nada'], POLEA = ['', 'arriba', 'media', 'abajo'];
+  const de = (l, v, d) => l.includes(v) ? v : d;
+  function limpiarMovimiento(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const frase = v => typeof v === 'string' ? v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 48) : '';
+    if (o.familia && Object.prototype.hasOwnProperty.call(F, o.familia)) return { familia: String(o.familia) };
+    const vista = o.vista === 'frente' ? 'frente' : 'lado', T = vista === 'frente' ? FRENTE : LADO;
+    const puntas = [o.ini, o.fin].map(p => {
+      const x = {};
+      if (!p || typeof p !== 'object') return null;
+      Object.keys(T).forEach(k => { const n = p[k] === undefined || p[k] === null || p[k] === '' ? NaN : Number(p[k]), t = T[k]; if (isFinite(n)) x[k] = Math.round(Math.max(t[0], Math.min(t[1], n)) * 100) / 100; else if (t[2] !== null) x[k] = t[2]; });
+      return x;
+    });
+    if (!puntas[0] || !puntas[1]) return null;
+    // La otra pierna va en las dos puntas o en ninguna
+    if (vista === 'lado') { const con = puntas.some(p => p.cadera2 !== undefined || p.rodilla2 !== undefined); puntas.forEach(p => { if (con) { if (p.cadera2 === undefined) p.cadera2 = p.cadera; if (p.rodilla2 === undefined) p.rodilla2 = p.rodilla; } }); }
+    const aguante = o.aguante === true, mueve = Object.keys(puntas[0]).reduce((a, k) => a + Math.abs(puntas[1][k] - puntas[0][k]) * (k === 'encoge' || k === 'fondo' ? 30 : 1), 0);
+    if (!aguante && mueve < 10) return null;   // no se mueve nada: no es una animación
+    return { vista: vista, ini: puntas[0], fin: puntas[1], fijo: de(FIJO, o.fijo, 'pies'), apoyo: de(APOYO, o.apoyo, 'nada'), carga: de(CARGA, o.carga, 'manos'), polea: de(POLEA, o.polea, ''),
+      poleaAtras: o.poleaAtras === true, manosFijas: o.manosFijas === true, unBrazo: o.unBrazo === true, aguante: aguante, sube: frase(o.sube), baja: frase(o.baja) };
+  }
+  // Qué músculo se pinta: sale de los datos del ejercicio, no de la IA
+  /** @type {[RegExp, string][]} */
+  const PINTA = [[/pecho/, 'pecho'], [/triceps/, 'triceps'], [/biceps|braquial/, 'biceps'], [/antebrazo/, 'antebrazo'], [/deltoide|hombro|manguito/, 'deltoides'], [/trapecio|cuello/, 'trapecio'], [/lumbar|espalda baja/, 'lumbar'], [/dorsal|espalda|romboide|redondo/, 'dorsal'],
+    [/aductor/, 'aductor'], [/cuadriceps|pierna/, 'cuadriceps'], [/isquio|femoral/, 'isquios'], [/gluteo|abductor/, 'gluteo'], [/pantorrilla|soleo|tibial/, 'pantorrilla'], [/abdomen|oblicuo|core/, 'abdomen']];
+  function pintados(ex) {
+    const z = (ex && ex.zonas || []).slice().sort((a, b) => b.w - a.w).map(x => x.z).concat(ex && ex.musculo ? [ex.musculo] : []), l = [];
+    z.forEach(n => { const p = PINTA.find(x => x[0].test(sinAcento(n))); if (p && !l.includes(p[1])) l.push(p[1]); });
+    return l.slice(0, 3);
+  }
+  const MF = {   // de frente: los dos lados
+    pecho: (j, t) => [-1, 1].map(s => ({ d: miembro(P(j.medio.x + s * 4, j.hom[0].y + 14), P(j.medio.x + s * 18, j.hom[0].y + 12), 10, 14 + 3 * t, 10, 0.5), c: P(j.medio.x + s * 11, j.hom[0].y + 13) })),
+    abdomen: (j, t) => { const a = mezclaP(j.cad[0], j.cad[1], 0.5), b = P(j.medio.x, j.hom[0].y + 24); return [{ d: miembro(a, b, 14, 17 + 3 * t, 15, 0.5), c: mezclaP(a, b, 0.5) }]; },
+    dorsal: (j, t) => [0, 1].map(i => { const a = P(j.hom[i].x + (i ? -5 : 5), j.hom[i].y + 12), b = P(j.cad[i].x + (i ? 2 : -2), j.cad[i].y - 22); return { d: miembro(a, b, 9, 11 + 3 * t, 6, 0.3), c: mezclaP(a, b, 0.4) }; }),
+    trapecio: j => [0, 1].map(i => ({ d: miembro(j.hom[i], j.cuello, 8, 9, 6, 0.4), c: mezclaP(j.hom[i], j.cuello, 0.5) })),
+    deltoides: (j, t) => [0, 1].map(i => ({ d: circulo(P(j.hom[i].x, j.hom[i].y + 2), 7 + Math.round(t)), c: j.hom[i] })),
+    gluteo: j => [0, 1].map(i => ({ d: circulo(P(j.cad[i].x + (i ? 5 : -5), j.cad[i].y + 2), 8), c: j.cad[i] }))
+  };
+  const huesoF = (a, b, w) => (j, t) => [0, 1].map(i => ({ d: musculo(j[a][i], j[b][i], i ? 1 : -1, w, 0.15, 0.88, 1 + 0.2 * t), c: mezclaP(j[a][i], j[b][i], 0.5) }));
+  Object.assign(MF, { lumbar: MF.abdomen, biceps: huesoF('hom', 'codo', 11), triceps: huesoF('hom', 'codo', 11), antebrazo: huesoF('codo', 'mano', 9), cuadriceps: huesoF('cad', 'rod', 14), isquios: huesoF('cad', 'rod', 14), aductor: huesoF('cad', 'rod', 12), pantorrilla: huesoF('rod', 'tob', 11) });
+
+  // Las posiciones de un movimiento de lado en el instante t (de 0 a 1), con lo que está fijo en su lugar
+  function poseLado(m, t) {
+    const q = {}; Object.keys(m.ini).forEach(k => { q[k] = mezcla(m.ini[k], m.fin[k], t); });
+    const torso = -90 + q.torso, abajo = torso + 180, muslo = abajo - q.cadera, pierna = m.fijo === 'rodillas' && muslo > 30 ? 180 : muslo + q.rodilla, brazo = abajo - q.hombro;
+    const j = desdeCadera(P(0, 0), { muslo: muslo, pierna: pierna, torso: torso });
+    if (q.cadera2 !== undefined) { const m2 = abajo - q.cadera2; j.rodilla2 = mas(j.cadera, L.muslo, m2); j.tobillo2 = mas(j.rodilla2, L.pierna, m2 + q.rodilla2); }
+    j.pie = m.fijo === 'pies' && !m.apoyaOtra ? (q.tobillo < 0 ? q.tobillo : 0) : pierna - 90 - q.tobillo;
+    j.hombro = mas(j.cadera, L.torso + 9 * q.encoge, torso);
+    completar(j, { brazo: brazo, antebrazo: brazo - q.codo });
+    return j;
+  }
+  const PUNTOS = ['cadera', 'rodilla', 'tobillo', 'hombro', 'cuello', 'cabeza', 'codo', 'mano', 'talon', 'punta', 'rodilla2', 'tobillo2'];
+  const mover = (j, d) => { PUNTOS.forEach(k => { if (j[k]) j[k] = suma(j[k], d); }); return j; };
+  function lugarLado(m) {
+    const tumbado = Math.abs(m.ini.torso) > 50, y = { pies: PISO - 4, rodillas: PISO - 6, manos: m.apoyo === 'barra' ? 40 : m.apoyo === 'piso' ? PISO - 4 : 112, cadera: m.apoyo === 'piso' ? 233 : m.apoyo === 'nada' ? 158 : tumbado ? 186 : 198 }[m.fijo];
+    return { punto: { pies: m.apoyaOtra ? 'tobillo2' : 'tobillo', rodillas: 'rodilla', manos: 'mano', cadera: 'cadera' }[m.fijo], y: m.fijo === 'pies' && m.apoyo === 'cajon' ? y - 36 : y };
+  }
+  function familiaLado(m0, ex) {
+    // Con las dos piernas: si la que trabaja va en el aire (patadas, abducciones), el cuerpo se apoya en la otra
+    const cambia = k => Math.abs(m0.fin[k] - m0.ini[k]) + Math.abs(m0.fin[k.replace('cadera', 'rodilla')] - m0.ini[k.replace('cadera', 'rodilla')]), dos = m0.ini.cadera2 !== undefined;
+    const m = Object.assign({}, m0, { apoyaOtra: dos && m0.fijo === 'pies' && m0.apoyo !== 'cajon' && cambia('cadera') > 20 && cambia('cadera2') < 8 && m0.ini.rodilla2 < 40 });
+    const lug = lugarLado(m), cruda = t => { const j = poseLado(m, t); return mover(j, P(-j[lug.punto].x, lug.y - j[lug.punto].y)); };
+    const pasos = [0, 0.25, 0.5, 0.75, 1].map(cruda), xs = [], ys = [];
+    pasos.forEach(j => PUNTOS.forEach(k => { if (j[k]) { xs.push(j[k].x); ys.push(j[k].y); } }));
+    const dx = 156 - (Math.min(...xs) + Math.max(...xs)) / 2, dy = m.fijo === 'pies' ? 0 : Math.min(0, PISO - 3 - Math.max(...ys));
+    // Manos fijas (lagartijas, fondos en banco): se quedan donde están con los brazos estirados y el codo se dobla solo
+    const estirado = m.ini.codo <= m.fin.codo ? pasos[0] : pasos[4], agarre = m.manosFijas ? P(estirado.mano.x + dx, m.apoyo === 'piso' ? PISO - 5 : estirado.mano.y + dy) : null;
+    const pose = t => { const j = mover(cruda(t), P(dx, dy)); if (agarre) { const r = ik(j.hombro, agarre, L.brazo, L.antebrazo, 'atras'); j.codo = r.medio; j.mano = r.fin; } return j; };
+    const a = pose(0), b = pose(1), arriba = Math.min(...[0, 0.5, 1].map(t => Math.min(...PUNTOS.map(k => pose(t)[k] ? pose(t)[k].y : 99))));
+    const lleva = { manos: 'mano', espalda: 'hombro', cadera: 'cadera', tobillos: dos && !m.apoyaOtra && cambia('cadera2') > cambia('cadera') ? 'tobillo2' : 'tobillo' }[m.carga], sube = 36;
+    const poleaEn = P(m.poleaAtras ? 24 : 292, { arriba: 34, media: 150, abajo: PISO - 10 }[m.polea || 'media']);
+    // Una máquina de placas con cable (jalones): si el movimiento dice dónde está la polea, se dibuja el cable
+    const real = maq => { const imp = m.polea && maq === 'placas' ? 'polea' : maq; return m.carga === 'nada' || !imp || imp === 'corporal' ? '' : m.carga === 'tobillos' && imp !== 'polea' ? 'rodillo' : imp === 'discos' && m.carga !== 'manos' ? 'barra' : imp; };
+    // Lo que más se mueve deja su camino punteado
+    const guiado = ['mano', 'tobillo', 'rodilla', 'hombro', 'cadera'].map(k => ({ k: k, l: largo(resta(b[k], a[k])) })).sort((x, y) => y.l - x.l)[0].k;
+    return {
+      nombre: ex && ex.ejercicio || 'Movimiento', caja: arriba < 12 ? '0 ' + Math.floor(arriba - 14) + ' 320 ' + (260 - Math.floor(arriba - 14)) : null, estatico_: m.aguante, piernaAtras: m.ini.cadera2 !== undefined,
+      textos: Object.assign({}, m.sube ? { concentrica: m.sube } : {}, m.baja ? { excentrica: m.baja } : {}), pose: pose,
+      musculos: (j, t) => { const l = pintados(ex).map(k => M[k === 'aductor' ? 'cuadriceps' : k](j, t)); if (l[0]) l[0] = Object.assign({}, l[0], { principal: true }); return l; },
+      estatico(g, imp) {
+        const n = P(-Math.sin(rad(a.torso)), Math.cos(rad(a.torso))), alarga = (p, q, x) => mas(p, x, angulo(resta(p, q)));   // n: hacia el pecho
+        const cojin = (s, c1, c2) => { const p1 = P(c1.x + n.x * s, c1.y + n.y * s), p2 = P(c2.x + n.x * s, c2.y + n.y * s); g.add('path', { d: miembro(p1, p2, 10, 10, 10, 0.5), fill: 'var(--maq)' }); const c = mezclaP(p1, p2, 0.5); EQ.poste(g, c.x, Math.max(c.y, 20) + 3); };
+        if (m.apoyo === 'piso') g.add('rect', { x: 24, y: PISO - 4, width: 272, height: 5, rx: 2, fill: 'var(--maq2)' });
+        if (m.apoyo === 'cajon') { const p = b.tobillo.y < a.tobillo.y ? b : a; g.add('rect', { x: p.tobillo.x - 26, y: p.talon.y + 5, width: 60, height: Math.max(6, PISO - p.talon.y - 5), rx: 4, fill: 'var(--maq)' }); }
+        if (m.apoyo === 'barra') { const p = m.fijo === 'manos' || agarre ? a.mano : P(156, 40); EQ.poste(g, p.x - 52, p.y - 4); EQ.poste(g, p.x + 52, p.y - 4); g.add('rect', { x: p.x - 56, y: p.y - 4, width: 112, height: 7, rx: 3, fill: 'var(--maq)' }); }
+        if (m.apoyo === 'respaldo') cojin(-17, alarga(a.cadera, a.hombro, 6), a.hombro);
+        if (m.apoyo === 'muslos') { const u = resta(a.rodilla, a.cadera), f = P(u.y / L.muslo, -u.x / L.muslo), p = (c, x) => P(c.x + f.x * 14 + u.x * x, c.y + f.y * 14 + u.y * x); g.add('path', { d: miembro(p(a.cadera, 0.1), p(a.cadera, 0.8), 10, 10, 10, 0.5), fill: 'var(--maq)' }); const c = p(a.cadera, 0.5); EQ.poste(g, c.x, c.y + 4); }
+        if (agarre && m.apoyo !== 'piso' && m.apoyo !== 'barra') EQ.banco(g, agarre.x - 24, agarre.y + 9, agarre.x + 16, agarre.y + 9);
+        if (m.apoyo === 'pecho') cojin(17, mezclaP(a.cadera, a.hombro, 0.25), alarga(a.hombro, a.cadera, 4));
+        if (m.apoyo === 'brazos') { const h = mezclaP(a.hombro, a.codo, 0.3), u = resta(a.codo, a.hombro), f = P(-u.y / L.brazo, u.x / L.brazo), s = f.y < 0 ? -1 : 1; g.add('path', { d: miembro(P(h.x + f.x * 11 * s, h.y + f.y * 11 * s), P(a.codo.x + f.x * 11 * s + u.x * 0.2, a.codo.y + f.y * 11 * s + u.y * 0.2), 9, 9, 9, 0.5), fill: 'var(--maq)' }); EQ.poste(g, a.codo.x, a.codo.y + 14); }
+        if ((m.apoyo === 'asiento' || m.apoyo === 'respaldo' || m.apoyo === 'brazos') && m.fijo === 'cadera' && Math.abs(m.ini.torso) < 60) EQ.asiento(g, a.cadera.x + 12, a.cadera.y + 10, 58);
+        const r = real(imp);
+        if (r === 'polea') { EQ.poste(g, poleaEn.x + (m.poleaAtras ? -6 : 6), Math.min(poleaEn.y, 40)); g.add('circle', { cx: poleaEn.x, cy: poleaEn.y, r: 5, fill: 'var(--maq2)' }); }
+        else if (imp === 'placas') EQ.pila(g, 280);
+      },
+      vivo(g, imp) { const r = real(imp); if (r === 'polea') { EQ.cable(g); EQ.agarre(g); } else if (r === 'rodillo') EQ.rodillo(g); else if (r === 'placas') EQ.agarre(g); else if (r === 'mancuerna') EQ.mancuerna(g); else if (r === 'barra' || r === 'discos') EQ.disco(g); },
+      mover(g, j, t, imp) {
+        const r = real(imp), p = lleva ? j[lleva] : j.mano;
+        if (r === 'polea') { EQ.moverCable(g, [poleaEn, p]); EQ.moverAgarre(g, p); }
+        else if (r === 'rodillo') EQ.moverRodillo(g, p);
+        else if (r === 'placas') EQ.moverAgarre(g, p);
+        else if (r === 'mancuerna') EQ.moverMancuerna(g, p, m.carga === 'manos' ? angulo(resta(j.mano, j.codo)) : j.torso + 90);
+        else if (r === 'barra' || r === 'discos') EQ.moverDisco(g, m.carga === 'espalda' ? P(p.x - 3, p.y + 4) : m.carga === 'cadera' ? P(p.x + 2, p.y - 12) : p);
+        EQ.moverPila(g, sube * t);
+      },
+      guia() { if (m.aguante) return ''; let d = ''; for (let i = 0; i <= 12; i++) d += (i ? ' L' : 'M') + f1(pose(i / 12)[guiado]); return d; }
+    };
+  }
+  function familiaFrente(m, ex) {
+    const sentado = m.fijo === 'cadera';
+    const pose = (t, _ex, rep) => {
+      const q = {}, lado = rep % 2 ? -1 : 1; Object.keys(m.ini).forEach(k => { q[k] = mezcla(m.ini[k], m.fin[k], t); });
+      const br = 90 - q.brazo;
+      const j = frentePose(Object.assign({ pelvis: sentado ? 176 : 160, brazo: br, antebrazo: br - q.codo, prof: q.fondo, muslo: 90 - (sentado ? q.pierna - 8 : q.pierna), pierna: 90 - q.pierna + q.rodilla, profM: sentado ? 0.5 : 1, giro: q.giro * lado }, m.unBrazo ? { brazoI: 98, antebrazoI: 94 } : {}));
+      const pel = P(CX, j.cad[0].y), a = q.inclina * lado, gira = p => { const d = resta(p, pel); return mas(pel, largo(d), angulo(d) + a); }, sube = P(0, -9 * q.encoge);
+      ['hom', 'codo', 'mano'].forEach(k => { j[k] = j[k].map(p => gira(suma(p, sube))); });
+      ['cuello', 'cabeza'].forEach(k => { j[k] = gira(j[k]); });
+      // Los pies (o las manos, si cuelga) no se despegan de su lugar
+      const dy = m.fijo === 'manos' ? (m.apoyo === 'barra' ? 40 : 112) - Math.min(j.mano[0].y, j.mano[1].y) : sentado ? 0 : PISO - 4 - Math.max(j.tob[0].y, j.tob[1].y);
+      Object.keys(j).forEach(k => { if (Array.isArray(j[k])) j[k] = j[k].map(p => P(p.x, p.y + dy)); else if (j[k] && j[k].x !== undefined) j[k] = P(j[k].x, j[k].y + dy); });
+      j.medio = mezclaP(j.hom[0], j.hom[1], 0.5);
+      return j;
+    };
+    const a = pose(0, ex, 0), b = pose(1, ex, 0), arriba = Math.min(...[a, b].map(j => Math.min(j.cabeza.y - 10, j.mano[0].y, j.mano[1].y))), yP = { arriba: 34, media: 140, abajo: PISO - 12 }[m.polea || 'media'];
+    const real = imp => m.carga === 'nada' || imp === 'corporal' ? '' : imp === 'discos' ? 'barra' : m.polea && imp === 'placas' ? 'polea' : imp, manos = m.unBrazo ? [1] : [0, 1], punto = m.carga === 'tobillos' ? 'tob' : 'mano';
+    const guiado = ['mano', 'rod', 'hom'].map(k => ({ k: k, l: largo(resta(b[k][1], a[k][1])) })).sort((x, y) => y.l - x.l)[0].k;
+    return {
+      nombre: ex && ex.ejercicio || 'Movimiento', vista: 'frente', caja: arriba < 12 ? '0 ' + Math.floor(arriba - 14) + ' 320 ' + (260 - Math.floor(arriba - 14)) : null, estatico_: m.aguante,
+      textos: Object.assign({}, m.sube ? { concentrica: m.sube } : {}, m.baja ? { excentrica: m.baja } : {}), pose: pose,
+      musculos: (j, t) => { const l = [].concat(...pintados(ex).map(k => MF[k](j, t))); if (l.length) l[l.length > 1 ? 1 : 0].principal = true; return l; },
+      estatico(g, imp) {
+        if (sentado) { EQ.asiento(g, CX, a.cad[0].y + 5, 64); if (m.apoyo === 'respaldo') g.add('rect', { x: CX - 9, y: a.hom[0].y - 8, width: 18, height: a.cad[0].y - a.hom[0].y + 12, rx: 6, fill: 'var(--maq2)' }); }
+        if (m.apoyo === 'barra') { EQ.poste(g, 62, a.mano[0].y - 4); EQ.poste(g, 258, a.mano[0].y - 4); g.add('rect', { x: 58, y: a.mano[0].y - 4, width: 204, height: 7, rx: 3, fill: 'var(--maq)' }); }
+        const r = real(imp);
+        if (r === 'polea') manos.forEach(i => { const x = i ? 292 : 28; EQ.poste(g, x, Math.min(yP, 40)); g.add('circle', { cx: x, cy: yP, r: 5, fill: 'var(--maq2)' }); });
+        else if (imp === 'placas') EQ.pila(g, 280);
+      },
+      vivo(g, imp) {
+        const r = real(imp);
+        if (r === 'polea') g.v.cables = manos.map(() => g.add('path', { fill: 'none', stroke: 'var(--maq)', 'stroke-width': 2 }));
+        if (r === 'barra' && punto === 'mano') { g.v.barraF = g.add('path', { fill: 'var(--maq)' }); g.v.discos = [0, 1].map(() => g.add('path', { fill: 'var(--peso)' })); }
+        else if (r) g.v.punos = manos.map(() => g.add('path', { fill: r === 'mancuerna' ? 'var(--peso)' : 'var(--maq)' }));
+      },
+      mover(g, j, t) {
+        if (g.v.cables) g.v.cables.forEach((c, k) => { const i = manos[k]; c.setAttribute('d', 'M' + f1(j[punto][i]) + ' L' + (i ? 292 : 28) + ' ' + yP); });
+        if (g.v.barraF) {
+          const u = angulo(resta(j.mano[1], j.mano[0])), i = mas(j.mano[0], 26, u + 180), d = mas(j.mano[1], 26, u);
+          g.v.barraF.setAttribute('d', miembro(i, d, 5, 5, 5, 0.5)); [i, d].forEach((p, k) => g.v.discos[k].setAttribute('d', miembro(mas(p, 13, u + 90), mas(p, 13, u - 90), 9, 9, 9, 0.5)));
+        }
+        if (g.v.punos) g.v.punos.forEach((c, k) => { const p = j[punto][manos[k]]; c.setAttribute('d', miembro(P(p.x, p.y - 9), P(p.x, p.y + 9), 9, 7, 9, 0.5)); });
+        EQ.moverPila(g, 36 * t);
+      },
+      guia() { if (m.aguante) return ''; let d = ''; for (let i = 0; i <= 12; i++) d += (i ? ' L' : 'M') + f1(pose(i / 12, ex, 0)[guiado][1]); return d; }
+    };
+  }
+  // La familia lista para dibujar de un movimiento descrito; null si no sirve
+  function deMovimiento(o, ex) { const m = limpiarMovimiento(o); return !m ? null : m.familia ? F[m.familia] : m.vista === 'frente' ? familiaFrente(m, ex) : familiaLado(m, ex); }
+
   /* =============== Dibujo en pantalla =============== */
   const NS = 'http://www.w3.org/2000/svg';
   function grupo(padre, attrs) {
@@ -749,7 +913,7 @@
   class Animacion {
     constructor(cont, ex, o) {
       o = o || {};
-      this.ex = ex; this.fam = F[familiaDe(ex)]; this.imp = implemento(ex.modalidad); this.tempo = tempoDe(ex.tempo); this.reps = Number(o.reps) || 0;
+      this.ex = ex; this.fam = (o.mov && deMovimiento(o.mov, ex)) || F[familiaDe(ex)]; this.imp = implemento(ex.modalidad); this.tempo = tempoDe(ex.tempo); this.reps = Number(o.reps) || 0;
       this.cont = cont; this.visible = false; this.desfase = o.desfase || 0;
       cont.innerHTML = '';
       const svg = document.createElementNS(NS, 'svg');
@@ -868,7 +1032,7 @@
     if (corriendo) requestAnimationFrame(bucle);
   }
   function arrancar() { if (!corriendo && !document.hidden && !quieto()) { corriendo = true; requestAnimationFrame(bucle); } }
-  // cont: el elemento donde va la animación; ex: el ejercicio del Catálogo; o: { reps, textoFase }
+  // cont: el elemento donde va la animación; ex: el ejercicio del Catálogo; o: { reps, textoFase, mov: movimiento descrito }
   function montar(cont, ex, o) {
     const a = new Animacion(cont, ex, o);
     cont.__anim = a; vivas.add(a);
@@ -886,7 +1050,7 @@
     return 'Sube ' + s(t.concentrica) + ' · aprieta ' + s(t.pico) + ' · baja ' + s(t.excentrica);
   }
 
-  const ANIM = { familiaDe: familiaDe, tempoDe: tempoDe, tempoTexto: tempoTexto, fase: fase, ik: ik, implemento: implemento, montar: montar, FAMILIAS: F, TEMPO_BASE: TEMPO_BASE,
+  const ANIM = { familiaDe: familiaDe, tempoDe: tempoDe, tempoTexto: tempoTexto, fase: fase, ik: ik, implemento: implemento, montar: montar, FAMILIAS: F, TEMPO_BASE: TEMPO_BASE, limpiarMovimiento: limpiarMovimiento, deMovimiento: deMovimiento, LADO: LADO, FRENTE: FRENTE,
     // Para pruebas: la pose de una familia en t (sin dibujar)
     pose: (ex, t, rep) => F[familiaDe(ex)].pose(t, ex, rep || 0) };
   raiz.ANIM = ANIM;

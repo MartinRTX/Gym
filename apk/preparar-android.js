@@ -22,5 +22,19 @@ const quitar = [...new Set(delPlugin.concat(YA_NO.map(p => 'android.permission.h
   .filter(p => !SE_QUEDAN.includes(p));
 const lineas = quitar.map(p => `    <uses-permission android:name="${p}" tools:node="remove" />`).join('\n');
 if (!m.includes('tools:node="remove"')) m = m.replace('</manifest>', `\n    <!-- Health Connect: solo lectura del peso -->\n${lineas}\n</manifest>`);
+// Los links gymmb://rutina/… abren la app: así llega una rutina que te compartieron (v13.9)
+if (!m.includes('android:scheme="gymmb"')) {
+  const filtro = `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gymmb" android:host="rutina" />
+            </intent-filter>`;
+  // Va en la pantalla principal, junto al filtro con el que la abre el ícono
+  const nuevo = m.replace(/(<category android:name="android\.intent\.category\.LAUNCHER"\s*\/>\s*<\/intent-filter>)/, '$1' + filtro);
+  if (nuevo === m) { console.error('No encontré la pantalla principal en el manifiesto'); process.exit(1); }
+  m = nuevo;
+}
 fs.writeFileSync(MANIFEST, m);
 console.log('minSdk 26 · permisos de Health Connect que se quitan:', quitar.length, '· se quedan:', SE_QUEDAN.join(', '));

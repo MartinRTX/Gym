@@ -21,6 +21,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,14 +37,18 @@ import org.json.JSONObject;
  *  - Health Connect (solo lectura): permisos, lectura de pasos/sueño/carreras y el estado para el diagnóstico.
  *  - prepararArchivo y guardarArchivo: guardar la copia de tus datos donde tú elijas (el WebView no descarga archivos).
  *  - configurarPasos: el aviso de las 5 pm si vas atrasado en pasos.
+ *  - temporizador: el descanso entre series en la barra de notificaciones, con cuenta regresiva (Descanso.java).
+ *  - compartir: el menú de compartir de Android (el WebView no lo trae). Una rutina llega como gymmb://rutina/…
  */
 @CapacitorPlugin(name = "GymNativo")
 public class GymNativoPlugin extends Plugin {
 
     private String pendiente = null;
+    private static WeakReference<GymNativoPlugin> viva = new WeakReference<>(null);
 
     @Override
     public void load() {
+        viva = new WeakReference<>(this);
         if (getActivity() != null) tomarDeIntent(getActivity().getIntent());
         ponerAccesos(getContext());
         PasosAviso.programar(getContext());
@@ -74,6 +79,63 @@ public class GymNativoPlugin extends Plugin {
         JSObject ret = new JSObject();
         if (pendiente != null) ret.put("url", pendiente);
         pendiente = null;
+        call.resolve(ret);
+    }
+
+    /** El descanso en la barra de notificaciones. fin: a qué hora termina (ms). ok = false: las notificaciones están apagadas. */
+    @PluginMethod
+    public void temporizador(PluginCall call) {
+        // La hora en ms no cabe en un entero: puede llegar como Long o como Double
+        long fin = call.getData().optLong("fin", 0);
+        if (fin <= 0) {
+            call.reject("Falta la hora de fin");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("ok", Descanso.iniciar(getContext(), fin, call.getString("texto", ""), call.getString("alFinal", ""),
+            Boolean.TRUE.equals(call.getBoolean("avisar", true))));
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void quitarTemporizador(PluginCall call) {
+        Descanso.quitar(getContext(), false);
+        call.resolve();
+    }
+
+    /** Por si le picaste a +30 s u Omitir en la notificación mientras la app no estaba a la vista. */
+    @PluginMethod
+    public void estadoTemporizador(PluginCall call) {
+        call.resolve(Descanso.estado(getContext()));
+    }
+
+    static void avisarTemporizador(Context c) {
+        GymNativoPlugin p = viva.get();
+        if (p != null) p.notifyListeners("temporizador", Descanso.estado(c));
+    }
+
+    /** El menú de compartir de Android: WhatsApp, Quick Share o, entre Pixel, juntar los teléfonos. */
+    @PluginMethod
+    public void compartir(PluginCall call) {
+        String texto = call.getString("texto");
+        if (texto == null || texto.isEmpty()) {
+            call.reject("Falta qué compartir");
+            return;
+        }
+        String titulo = call.getString("titulo", "");
+        Intent i = new Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, texto)
+            .putExtra(Intent.EXTRA_SUBJECT, titulo)
+            .putExtra(Intent.EXTRA_TITLE, titulo);
+        try {
+            getActivity().startActivity(Intent.createChooser(i, titulo));
+        } catch (Exception e) {
+            call.reject("No se pudo abrir el menú de compartir");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("ok", true);
         call.resolve(ret);
     }
 

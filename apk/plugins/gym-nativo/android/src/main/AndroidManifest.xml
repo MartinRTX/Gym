@@ -3,7 +3,13 @@
     <!-- Health Connect: solo leer el peso (el de la báscula). Pasos, sueño y trotes salen del reloj Garmin -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- El descanso entre series en la barra, con su cuenta regresiva (Android 16: también junto a la hora) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Para que el fin del descanso llegue a tiempo: desde Android 14 la otra alarma exacta viene apagada -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <application>
+        <receiver android:name=".DescansoReceiver" android:exported="false" />
         <receiver android:name=".PasosReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

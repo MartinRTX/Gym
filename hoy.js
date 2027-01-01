@@ -158,7 +158,7 @@ function verTipos() {
   const r = rutinaHoy(), sigue = r && (r.ej.length || r.empezada) ? r : null, av = sigue ? avanceRutina(r) : null;
   const min = pl ? Math.round(pl.ej.reduce((a, n) => a + minEjercicio(n, true), 0) + 8) : 0;
   return html`<h1 class="dia-t">¿Qué vamos a entrenar hoy?</h1><div class="dia-cuad">${Object.keys(TIPOS_DIA).map(t => html`<button class="dia-op" ${on('diaTipo', t)}>${DIB(dib[t])}<b>${TIPOS_DIA[t][0]}</b><small>${TIPOS_DIA[t][1]}</small></button>`)}</div>` +
-    html`${sigue ? html`<button class="dia-plan" ${on('diaVolver')}><span><b>Seguir con tu rutina de ${(r.nombre || TIPOS_DIA[r.tipo][0]).toLowerCase()}</b><small>${r.empezada ? av.pct + ' % hecho' : plural(r.ej.length, 'ejercicio', 'ejercicios') + ', sin empezar'}</small></span>${ICO_FLECHA}</button>` : pl ? html`<button class="dia-plan" ${on('diaPlan')}><span><b>${pl.hoy ? 'Tu plan de hoy' : 'Hoy descansas. Lo que sigue'}: ${pl.nombre}</b><small>${pl.ej.length} ejercicios, ${min} min</small></span>${ICO_FLECHA}</button>` : ''}${sigue ? html`<button class="link dia-saltar" ${on('diaQuitarRutina')}>Quitar esta rutina</button>` : ''}`;
+    html`${sigue ? html`<button class="dia-plan" ${on('diaVolver')}><span><b>Seguir con tu rutina de ${(r.nombre || TIPOS_DIA[r.tipo][0]).toLowerCase()}</b><small>${r.empezada ? av.pct + ' % hecho' : plural(r.ej.length, 'ejercicio', 'ejercicios') + ', sin empezar'}</small></span>${ICO_FLECHA}</button>` : pl ? html`<button class="dia-plan" ${on('diaPlan')}><span><b>${pl.hoy ? 'Tu plan de hoy' : 'Hoy descansas. Lo que sigue'}: ${pl.nombre}</b><small>${pl.ej.length} ejercicios, ${min} min</small></span>${ICO_FLECHA}</button>` : ''}${sigue ? html`<button class="link dia-saltar" ${on('diaQuitarRutina')}>Quitar esta rutina</button>` : ''}${verCompartidas()}`;
 }
 /* ----- 2. Qué músculos, la sugerida o una pasada ----- */
 function verMusculos() {
@@ -171,12 +171,12 @@ function verMusculos() {
 /* ----- 3. La rutina: calentamiento, ejercicios y a qué hora terminas ----- */
 function verRutina(r) {
   const pas = r.origen === 'pasada' ? rutinasPasadas(r.tipo) : [], obj = OBJETIVO_TXT[perfilDia().objetivo];
-  const de = { sugerida: 'Sugerida para ' + obj, pasada: 'Lo que hiciste ese día', plan: 'De tu plan', nueva: 'Agrega los ejercicios que quieras' }[r.origen] || '';
-  return html`<div class="dia-cab">${volverDia('Cambiar')}<button class="link" ${on('diaQuitarRutina')}>Quitar esta rutina</button></div><h1 class="dia-t">${r.nombre || TIPOS_DIA[r.tipo][0]}</h1><p class="dia-s">${de}</p>${r.previa ? html`<button class="dia-plan" ${on('diaPrevia')}><span><b>Volver a la que tenías: ${nombreRutina(r.previa)}</b><small>${plural(r.previa.ej.length, 'ejercicio', 'ejercicios')}${r.previa.empezada ? ', ya empezada' : ''}</small></span>${ICO_FLECHA}</button>` : ''}${
+  const de = { sugerida: 'Sugerida para ' + obj, pasada: 'Lo que hiciste ese día', plan: 'De tu plan', compartida: 'Te la compartieron', nueva: 'Agrega los ejercicios que quieras' }[r.origen] || '';
+  return html`<div class="dia-cab">${volverDia('Cambiar')}<button class="link" ${on('diaQuitarRutina')}>Quitar esta rutina</button></div><div class="co-tit"><h1 class="dia-t">${r.nombre || TIPOS_DIA[r.tipo][0]}</h1>${r.ej.length ? html`<button class="co-btn" ${on('compartirRutina')}>Compartir</button>` : ''}</div><p class="dia-s">${de}</p>${r.previa ? html`<button class="dia-plan" ${on('diaPrevia')}><span><b>Volver a la que tenías: ${nombreRutina(r.previa)}</b><small>${plural(r.previa.ej.length, 'ejercicio', 'ejercicios')}${r.previa.empezada ? ', ya empezada' : ''}</small></span>${ICO_FLECHA}</button>` : ''}${
     pas.length ? html`<div class="dia-chips" role="group" aria-label="Rutinas pasadas">${pas.map(d => html`<button class="${d.k === r.k ? 'on' : ''}" aria-pressed="${d.k === r.k ? 'true' : 'false'}" ${on('diaPasada', d.k)}>${diaCorto(d.k)}</button>`)}</div>` : ''}` +
     html`${r.cal.length ? html`<h2 class="dia-h2">Calentamiento<span class="num">${r.cal.reduce((a, c) => a + c.min, 0)} min</span></h2><div class="dia-lista">${r.ej.length ? r.cal.map((c, i) => filaCal(c, i, false))
       : html`<div class="dia-fila">${DIB('cal_' + r.cal[0].id)}<div class="txt"><b>${plural(r.cal.length, 'movimiento', 'movimientos')} para entrar en calor</b><span>Van antes de tus ejercicios</span></div></div>`}</div>` : ''}` +
-    html`<h2 class="dia-h2">Ejercicios${r.ej.length ? html`<span class="num">${Math.round(r.ej.reduce((a, n) => a + minEjercicio(n), 0))} min</span>` : ''}</h2><div class="dia-lista">${r.ej.map((n, i) => filaEjercicio(n, i, r))}${filaMas(r.ej.length ? 'Agregar otro ejercicio' : 'Agregar ejercicio')}</div>` +
+    html`<h2 class="dia-h2">Ejercicios${r.ej.length ? html`<span class="num">${Math.round(r.ej.reduce((a, n) => a + minEjercicio(n), 0))} min</span>` : ''}</h2>${r.ej.length ? cuantosEj(r) : ''}<div class="dia-lista">${r.ej.map((n, i) => filaEjercicio(n, i, r))}${filaMas(r.ej.length ? 'Agregar otro ejercicio' : 'Agregar ejercicio')}</div>` +
     html`<div class="dia-pie" id="diaPie">${crudo(pieDia(r))}</div>`;
 }
 /* ----- Lista para elegir ejercicios: agregar varios, uno para hacer a la vez, o cambiar uno por otro ----- */
@@ -210,7 +210,7 @@ function verEntrenando(r) {
   const ses = sesion(), calOk = r.cal.filter(c => c.ok).length, pend = r.ej.filter(n => !cardDone(n)), sig = pend.find(n => state[n].sets.some(s => s.ok)) || pend[0], todo = r.ej.length > 0 && !pend.length;
   return html`${sesionActiva() ? html`<div class="sesbar"><span class="dotlive"></span><div><b id="sesT">${minutos(Date.now() - ses.start)}</b><div class="fin">${plural(seriesSesion(), 'serie', 'series')}<span id="diaFin">${finDia(r)}</span></div></div><button class="btn" ${on('terminarSesion')}>Terminar</button></div>` : ''}` +
     html`${todo ? html`<div class="dia-listo"><i>${crudo(ICO.check)}</i><h2>Terminaste tu rutina</h2><button class="btn block" ${on('terminarSesion')}>Ver mi resumen</button></div>` : ''}` +
-    html`<h2 class="dia-h2">${r.nombre || TIPOS_DIA[r.tipo][0]}${r.ej.length ? html`<button class="link" ${on('diaModoEditar')}>${DIA.editar ? 'Listo' : 'Editar'}</button>` : ''}</h2><div class="dia-lista">${
+    html`<h2 class="dia-h2">${r.nombre || TIPOS_DIA[r.tipo][0]}${r.ej.length ? html`<span class="co-links">${DIA.editar ? '' : html`<button class="link" ${on('compartirRutina')}>Compartir</button>`}<button class="link" ${on('diaModoEditar')}>${DIA.editar ? 'Listo' : 'Editar'}</button></span>` : ''}</h2>${DIA.editar ? cuantosEj(r) : ''}<div class="dia-lista">${
       r.cal.length && !DIA.editar ? html`<div class="dia-fila viva cal${calOk === r.cal.length ? ' ok' : ''}${!calOk && !r.ej.some(n => state[n].sets.some(s => s.ok) || cardDone(n)) ? ' sigue' : ''}"><button class="cuerpo" ${on('diaVer', 'cal')}>${DIB('cal_' + r.cal[0].id)}<div class="txt"><b>Calentamiento</b><span>${calOk ? calOk + ' de ' + r.cal.length + ' listos' : plural(r.cal.length, 'movimiento', 'movimientos')}</span></div></button><span class="min num">${r.cal.reduce((a, c) => a + c.min, 0)} min</span><button class="dia-chk" role="checkbox" aria-checked="${calOk === r.cal.length ? 'true' : 'false'}" aria-label="Calentamiento hecho" ${on('diaCalTodo')}>${crudo(ICO.check)}</button></div>` : ''}${
       r.ej.map((n, i) => DIA.editar && !cardDone(n) ? filaEjercicio(n, i, r) : filaViva(n, r, n === sig && (calOk || !r.cal.length || state[n].sets.some(s => s.ok) || pend.length < r.ej.length)))}${filaMas('Agregar otro ejercicio')}</div>` +
     html`${pend.length && !DIA.editar ? html`<button class="dia-plan" ${on('diaTodo')}><span><b>Registrar todo de una vez</b><small>Entrena sin el teléfono y al final solo confirmas</small></span>${ICO_FLECHA}</button>` : ''}<button class="link dia-saltar" ${on('diaOtraRutina')}>Entrenar otra cosa</button><button class="link dia-saltar quitar" ${on('diaQuitarRutina')}>Quitar esta rutina</button><div class="dia-pie fina" id="diaPie">${crudo(pieDia(r))}</div>`;
@@ -306,8 +306,45 @@ function diaQuitar(n) {
   const r = rutinaHoy(), i = r.ej.indexOf(n);
   // v12.10: también desde el ejercicio abierto a media rutina; si era el que veías, vuelves a la rutina (o al que haces a la vez)
   if (OPEN === n) OPEN = '';
-  conRutina(x => { x.ej.splice(i, 1); x.act = x.act.filter(y => y !== n); if (x.ver === n) { x.ver = x.act[0] || ''; OPEN = x.ver; } });
+  conRutina(x => { x.ej.splice(i, 1); x.no = (x.no || []).concat([n]); x.act = x.act.filter(y => y !== n); if (x.ver === n) { x.ver = x.act[0] || ''; OPEN = x.ver; } });
   toast(exDe(n).ejercicio + ': fuera de la rutina', '', { txt: 'Deshacer', fn: () => conRutina(x => { if (!x.ej.includes(n)) x.ej.splice(i, 0, n); }) });
+}
+/* ----- Cuántos ejercicios (v13.9): la sugerida trae los que caben en tu tiempo, pero tú decides si quieres más o menos ----- */
+const MIN_RUTINA = 1, MAX_RUTINA = 12;
+// Los que siguen para esa rutina: primero el músculo que menos lleva, sin repetir el mismo movimiento, y antes lo que ya conoces
+function siguientesDe(r) {
+  const p = perfilDia(), z = zonasElegidas(r.tipo, r.zonas || []).flat(), van = r.ej.map(exDe).filter(Boolean), nunca = DATA.cambios || {};
+  const cuenta = (f, v) => v ? van.filter(e => f(e) === v).length : 0, mov = e => e.variante || e.patron || '', cat = e => PLAN.CATALOGO.find(c => c.ejercicio === e.ejercicio);
+  const cabe = e => {
+    const c = cat(e);
+    return delDia(e, r.tipo) && trabajaZonas(e, z) && !r.ej.includes(e.name) && !cardDone(e.name) && nunca[e.ejercicio] === undefined && !(r.no || []).includes(e.name) && !/^Otro ejercicio/.test(e.ejercicio) &&
+      (!c || e.anterior.length > 0 || (c.eq.includes(p.equipo || 'c') && !c.ev.some(x => (p.molestias || []).includes(x)) && (p.exp || !c.niv)));
+  };
+  const peso = e => { const c = cat(e); return [cuenta(zonaDe, zonaDe(e)), cuenta(mov, mov(e)), e.anterior.length ? 0 : 1, !c || c.mas ? 1 : 0]; };
+  return DATA.exercises.filter(cabe).map((e, i) => ({ n: e.name, p: peso(e).concat([i]) }))
+    .sort((a, b) => { for (let i = 0; i < a.p.length; i++) if (a.p[i] !== b.p[i]) return a.p[i] - b.p[i]; return 0; }).map(x => x.n);
+}
+function diaCuantos(d) {
+  const r = rutinaHoy(); if (!r) return;
+  r.fuera = (r.fuera || []).filter(n => exDe(n) && !r.ej.includes(n) && !cardDone(n));
+  if (d > 0) {
+    // El que quitaste con el botón de menos es el primero en volver
+    const n = r.fuera.pop() || siguientesDe(r)[0];
+    if (r.ej.length >= MAX_RUTINA) return;
+    if (!n) return toast('Ya no hay más ejercicios para esta rutina. Agrégalo tú desde la lista');
+    r.ej.push(n);
+  } else {
+    // Se va el último que no has empezado
+    const n = r.ej.slice().reverse().find(x => !cardDone(x) && !state[x].sets.some(s => s.ok));
+    if (r.ej.length <= MIN_RUTINA) return;
+    if (!n) return toast('Los que quedan ya los empezaste');
+    r.ej.splice(r.ej.indexOf(n), 1); r.act = r.act.filter(x => x !== n); r.fuera.push(n);
+  }
+  r.meta = r.ej.length; DIA.edita = '';
+  guardarRutina(r); hap('tecla'); pintarEntrenar();
+}
+function cuantosEj(r) {
+  return html`<div class="dia-cuantos" role="group" aria-label="Cuántos ejercicios"><span>Cuántos ejercicios</span><button ${on('diaCuantos', -1)} aria-label="Uno menos"${r.ej.length > MIN_RUTINA ? '' : ' disabled'}>−</button><b class="num" aria-live="polite">${r.ej.length}</b><button ${on('diaCuantos', 1)} aria-label="Uno más"${r.ej.length < MAX_RUTINA ? '' : ' disabled'}>+</button></div>`;
 }
 function diaQuitarCal(i) { const c = rutinaHoy().cal[i]; conRutina(r => { r.cal.splice(i, 1); }); toast(c.t + ': fuera', '', { txt: 'Deshacer', fn: () => conRutina(r => { r.cal.splice(i, 0, c); }) }); }
 function diaElegir(modo, de) { const r = rutinaHoy(); DIA.vuelve = r && r.empezada ? 'entrenar' : 'rutina'; DIA.modo = modo || 'agregar'; DIA.de = de || ''; hap('tecla'); irPaso('elegir'); }

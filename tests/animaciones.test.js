@@ -152,3 +152,13 @@ test('Remo en máquina de placas: torso casi quieto contra el cojín; con polea 
   const p0 = A.pose({ ejercicio: 'Remo sentado en polea', modalidad: 'Polea' }, 0);
   assert.ok(p0.torso > -80, 'con polea se estira hacia adelante');
 });
+
+test('Movimientos descritos por la IA: se revisan antes de dibujarse', () => {
+  const buena = { vista: 'lado', ini: { torso: 0, cadera: 0, rodilla: 0, hombro: 0, codo: 0 }, fin: { torso: 0, cadera: 0, rodilla: 0, hombro: 90, codo: 0 }, fijo: 'pies', sube: 'Sube', baja: 'Baja' };
+  const m = A.limpiarMovimiento(buena); assert.ok(m && m.vista === 'lado');
+  assert.deepStrictEqual(A.limpiarMovimiento(m), m);   // revisar dos veces da lo mismo
+  assert.deepStrictEqual(A.limpiarMovimiento({ familia: 'curl' }), { familia: 'curl' });
+  [null, 5, 'x', [], {}, { familia: 'constructor' }, { familia: 'nada' }, { vista: 'lado' }, { vista: 'lado', ini: {}, fin: {} }].forEach(x => assert.strictEqual(A.limpiarMovimiento(x), null, JSON.stringify(x)));
+  const loca = A.limpiarMovimiento(Object.assign({}, buena, { fin: Object.assign({}, buena.fin, { hombro: 9999, codo: -500 }), apoyo: 'cohete', sube: 'x'.repeat(200) }));
+  assert.ok(loca.fin.hombro <= 200 && loca.fin.codo >= -20 && loca.sube.length <= 48);
+});

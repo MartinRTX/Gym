@@ -277,6 +277,31 @@ function pintarNuevo() {
   $('sheet').innerHTML = h;
   if (!$('modal').classList.contains('show') || !$('modal').classList.contains('completa')) abrirModal('completa');
 }
+// Agrega un ejercicio a los tuyos (en el celular o en tu hoja) y devuelve su nombre completo. También lo usa una rutina compartida
+async function crearEjercicio(o) {
+  const nombre = o.nombre, e = PLAN.propio(o), grupo = PLAN.diaDe(e), d = PLAN.dosis(perfilDia(), e, 2, false);
+  if (DATA.local) {
+    nuevoLocal(o);
+    const ex = ejercicioLocal(leerLocal(), grupo, PLAN.propio(o), d, false);
+    DATA.exercises.push(ex); state[ex.name] = nuevoEstado(ex, false, ''); state[ex.name].dia = diaReg(); LS.set('gym_data', DATA);
+    return ex.name;
+  }
+  if (!navigator.onLine) throw new Error('Necesitas señal para agregarlo a tu hoja');
+  // v12.10: una hoja grande puede tardar más de 30 s en meter la fila (y Apps Script a veces arranca lento). Si se acaba
+  // el tiempo, igual se pudo haber guardado: se vuelve a leer la hoja y, si ya está, cuenta como guardado. Reintentar no
+  // duplica: el script contesta «ya» si el ejercicio existe
+  try {
+    await apiPost('nuevoEjercicio', [{ grupo: grupo, ejercicio: nombre, series: d.series, min: d.min, max: d.max, anotar: e.howTo || 'Peso 0', musculo: e.musculo, secundario: '', zonas: e.zonas.map(x => x.z + ':' + x.w).join(', '), modalidad: o.modalidad, como: o.como }], null, 90000);
+  } catch (err) {
+    if (err.message !== 'tiempo') throw err;
+    await actualizar().catch(() => {});
+    if (!DATA.exercises.some(x => x.name === grupo + ': ' + nombre || igualNombre(x.ejercicio, nombre))) throw err;
+  }
+  // El script no guarda que el peso ayuda como tal (solo «Asistencia de la máquina» en cómo anotar): aquí se recuerda
+  if (e.asistida) { const m = LS.get('gym_ej_edit', {}); m[grupo + ': ' + nombre] = { ayuda: true }; LS.set('gym_ej_edit', m); }
+  await actualizar();
+  return grupo + ': ' + nombre;
+}
 async function guardarNuevo() {
   const N = NUEVO, f = N.f, nombre = f.nombre.replace(/\s+/g, ' ').trim();
   const falta = !nombre ? 'Ponle nombre' : !f.musculo ? 'Elige qué músculo trabaja más' : !f.modalidad ? 'Elige con qué se hace' : '';
@@ -284,36 +309,16 @@ async function guardarNuevo() {
   const igual = DATA.exercises.find(e => igualNombre(e.ejercicio, nombre));
   NUEVO.error = '';
   if (igual) { $('nvMal').textContent = 'Ya tienes uno con ese nombre. Cámbiale algo para distinguirlo'; return; }
-  const e = PLAN.propio(Object.assign({}, f, { nombre: nombre })), grupo = PLAN.diaDe(e), d = PLAN.dosis(perfilDia(), e, 2, false);
+  let name;
   try {
-    if (DATA.local) {
-      const o = { nombre: nombre, musculo: f.musculo, modalidad: f.modalidad, seg: !!f.seg && f.modalidad === 'Corporal', ayuda: !!f.ayuda && f.modalidad !== 'Corporal', apoyo: f.apoyo, como: f.como };
-      nuevoLocal(o);
-      const ex = ejercicioLocal(leerLocal(), grupo, PLAN.propio(o), d, false);
-      DATA.exercises.push(ex); state[ex.name] = nuevoEstado(ex, false, ''); state[ex.name].dia = diaReg(); LS.set('gym_data', DATA);
-    } else {
-      if (!navigator.onLine) throw new Error('Necesitas señal para agregarlo a tu hoja');
-      N.guardando = true; N.error = ''; pintarNuevo();
-      // v12.10: una hoja grande puede tardar más de 30 s en meter la fila (y Apps Script a veces arranca lento). Si se acaba
-      // el tiempo, igual se pudo haber guardado: se vuelve a leer la hoja y, si ya está, cuenta como guardado. Reintentar no
-      // duplica: el script contesta «ya» si el ejercicio existe
-      try {
-        await apiPost('nuevoEjercicio', [{ grupo: grupo, ejercicio: nombre, series: d.series, min: d.min, max: d.max, anotar: e.howTo || 'Peso 0', musculo: e.musculo, secundario: '', zonas: e.zonas.map(x => x.z + ':' + x.w).join(', '), modalidad: f.modalidad, como: f.como }], null, 90000);
-      } catch (err) {
-        if (err.message !== 'tiempo') throw err;
-        await actualizar().catch(() => {});
-        if (!DATA.exercises.some(x => x.name === grupo + ': ' + nombre || igualNombre(x.ejercicio, nombre))) throw err;
-      }
-      // El script no guarda que el peso ayuda como tal (solo «Asistencia de la máquina» en cómo anotar): aquí se recuerda
-      if (e.asistida) { const m = LS.get('gym_ej_edit', {}); m[grupo + ': ' + nombre] = { ayuda: true }; LS.set('gym_ej_edit', m); }
-      await actualizar();
-    }
+    if (!DATA.local && navigator.onLine) { N.guardando = true; N.error = ''; pintarNuevo(); }
+    name = await crearEjercicio({ nombre: nombre, musculo: f.musculo, modalidad: f.modalidad, seg: !!f.seg && f.modalidad === 'Corporal', ayuda: !!f.ayuda && f.modalidad !== 'Corporal', apoyo: f.apoyo, como: f.como });
   } catch (err) {
     N.guardando = false; N.error = /desconocida/i.test(err.message) ? 'Tu script todavía no puede agregar ejercicios: agrégale Maquina.gs'
       : err.message === 'tiempo' ? 'Tu hoja tardó mucho en contestar y no se alcanzó a guardar. Toca Guardar otra vez (no se duplica)' : 'No se guardó: ' + err.message;
     return NUEVO === N && pintarNuevo();
   }
-  const name = grupo + ': ' + nombre, foto = N.fotos.maquina || N.fotos.otra || N.fotos.etiqueta;
+  const foto = N.fotos.maquina || N.fotos.otra || N.fotos.etiqueta;
   if (foto) guardarFotoMaq(name, foto.chica);   // sale en su tarjeta, para reconocerla en el gym
   hap('ok'); usarNuevo(name, true);
 }
@@ -326,7 +331,7 @@ function usarNuevo(name, nuevo) {
   else if (puede && DIA.modo === 'cambio') diaCambiaPor(name);
   else if (puede) { DIA.q = ''; DIA.filtro = ''; DIA.mus = '*'; if (!DIA.eleg.includes(name)) DIA.eleg.push(name); pintarEntrenar(); }
   else pintarEntrenar();
-  if (nuevo && DIA.modo !== 'cambio') toast(exDe(name).ejercicio + ': ya está en tus ejercicios');
+  if (nuevo && DIA.modo !== 'cambio') toast(exDe(name).ejercicio + ': ya está en tus ejercicios', '', tieneAnim(exDe(name)) ? undefined : { txt: 'Crear animación', fn: () => crearAnimacion(name) });
 }
 function quitarPropio(name) {
   const b = leerLocal(), o = b.propios.find(x => x.nombre === exDe(name).ejercicio);
@@ -346,13 +351,17 @@ const GRUPOS_MUSCULO = [['Pecho y hombro', ['Pecho', 'Pecho superior', 'Pecho in
   ['Centro y todo el cuerpo', ['Abdomen', 'Abdomen bajo', 'Abdomen profundo', 'Oblicuos', 'Core completo', 'Cuerpo completo']]];
 // Las zonas que la app mide, con su nombre de gimnasio: [nombre, zona]
 const ZONAS_NUEVO = () => { const M = PLAN.MUSCULOS; return Object.keys(M).filter((k, i, l) => l.findIndex(x => M[x][0] === M[k][0]) === i).map(k => [k, M[k][0]]); };
+// Un ejercicio que ya tienes, con los datos de la ficha (músculo, equipo, apoyo…)
+const edicionDe = ex => { const b = DATA.local ? leerLocal() : null, mio = b && ex.propio ? b.propios.find(x => x.nombre === ex.ejercicio) : null; return { mio: mio, antes: mio || (b ? b.editados[ex.ejercicio] : LS.get('gym_ej_edit', {})[ex.name]) }; };
+function fichaDeEj(ex) {
+  const M = PLAN.MUSCULOS, antes = edicionDe(ex).antes, zona = zonaDe(ex), musculo = antes && antes.musculo || Object.keys(M).find(k => M[k][0] === zona) || '', delMusculo = [zona].concat((M[musculo] || [])[3] || []);
+  return { nombre: ex.ejercicio, musculo: musculo, modalidad: EQUIPOS_NUEVO.some(x => x[0] === ex.modalidad) ? ex.modalidad : ex.sinPeso ? 'Corporal' : '', seg: !!(antes ? antes.seg : ex.sinPeso && ex.min >= 20), ayuda: ex.inc < 0 || /asistencia/i.test(ex.howTo),
+    apoyo: (ex.zonas || []).map(x => x.z).filter(x => !delMusculo.includes(x)), como: ex.tecnica || '' };
+}
 function editarEjercicio(name) {
   const ex = exDe(name); if (!ex) return;
-  const M = PLAN.MUSCULOS, b = DATA.local ? leerLocal() : null, mio = b && ex.propio ? b.propios.find(x => x.nombre === ex.ejercicio) : null, antes = mio || (b ? b.editados[ex.ejercicio] : LS.get('gym_ej_edit', {})[name]);
-  const zona = zonaDe(ex), musculo = antes && antes.musculo || Object.keys(M).find(k => M[k][0] === zona) || '', delMusculo = [zona].concat((M[musculo] || [])[3] || []);
-  NUEVO = { paso: 'ficha', fotos: {}, galeria: false, desc: '', ia: null, error: '', edita: name, nombreLibre: !!mio, vuelve: !mio && !!antes, masMus: false,
-    f: { nombre: ex.ejercicio, musculo: musculo, modalidad: EQUIPOS_NUEVO.some(x => x[0] === ex.modalidad) ? ex.modalidad : ex.sinPeso ? 'Corporal' : '', seg: !!(antes ? antes.seg : ex.sinPeso && ex.min >= 20), ayuda: ex.inc < 0 || /asistencia/i.test(ex.howTo),
-      apoyo: (ex.zonas || []).map(x => x.z).filter(x => !delMusculo.includes(x)), como: ex.tecnica || '' } };
+  const d = edicionDe(ex);
+  NUEVO = { paso: 'ficha', fotos: {}, galeria: false, desc: '', ia: null, error: '', edita: name, nombreLibre: !!d.mio, vuelve: !d.mio && !!d.antes, masMus: false, f: fichaDeEj(ex) };
   pintarNuevo();
 }
 function guardarEdicion() {
